@@ -268,10 +268,6 @@ public class RateLimitAspect {
             return userId.toString();
         }
 
-        userId = request.getHeader("X-User-Id");
-        if (userId != null) {
-            return userId.toString();
-        }
 
         return "anonymous";
     }

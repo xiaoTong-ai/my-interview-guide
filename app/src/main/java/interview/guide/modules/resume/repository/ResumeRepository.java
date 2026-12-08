@@ -21,6 +21,11 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface ResumeRepository extends JpaRepository<ResumeEntity, Long> {
 
+    Optional<ResumeEntity> findByOwnerIdAndFileHash(String ownerId, String fileHash);
+    List<ResumeEntity> findByOwnerIdOrderByUploadedAtDesc(String ownerId);
+
+
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM ResumeEntity r WHERE r.id = :id")
     Optional<ResumeEntity> findByIdForUpdate(@Param("id") Long id);

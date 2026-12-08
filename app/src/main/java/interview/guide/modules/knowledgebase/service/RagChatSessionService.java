@@ -1,5 +1,6 @@
 package interview.guide.modules.knowledgebase.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.mapper.KnowledgeBaseMapper;
@@ -76,7 +77,8 @@ public class RagChatSessionService {
      * 获取会话列表
      */
     public List<SessionListItemDTO> listSessions() {
-        return sessionRepository.findAllOrderByPinnedAndUpdatedAtDesc()
+        return (CurrentUser.optionalId() == null ? sessionRepository.findAllOrderByPinnedAndUpdatedAtDesc()
+            : sessionRepository.findOwned(CurrentUser.require().id()))
             .stream()
             .map(ragChatMapper::toSessionListItemDTO)
             .toList();

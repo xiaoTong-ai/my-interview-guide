@@ -1,7 +1,10 @@
+import { mockAuthenticatedUser } from './helpers/auth';
 import { createServer as createHttpServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
+
+test.beforeEach(async ({ page }) => { await mockAuthenticatedUser(page); });
 
 let upstream: Server;
 let devServer: ViteDevServer;

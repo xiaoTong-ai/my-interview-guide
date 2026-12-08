@@ -1,4 +1,7 @@
+import { mockAuthenticatedUser } from './helpers/auth';
 import { expect, test, type Page, type Route } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => { await mockAuthenticatedUser(page); });
 
 const fixture = (name: string) => ({
   name,

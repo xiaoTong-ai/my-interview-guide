@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+
+test('登录保护、资料修改与密码变更撤销会话', async ({ page }) => {
+  let loggedIn = false;
+  let displayName = '候选人';
+  const mutations: string[] = [];
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.startsWith('/api/')) return route.continue();
+    const method = route.request().method();
+    const session = () => ({
+      user: { id: 'alice', username: 'alice', displayName, role: 'USER' },
+      csrfToken: 'csrf-alice',
+    });
+    let code = 200;
+    let message = 'success';
+    let data: unknown = [];
+    if (path === '/api/auth/me') {
+      code = loggedIn ? 200 : 401;
+      message = loggedIn ? 'success' : '请先登录或重新登录';
+      data = loggedIn ? session() : null;
+    } else if (path === '/api/auth/login') {
+      const body = route.request().postDataJSON();
+      if (body.password !== 'correct-password') {
+        code = 401; message = '账号或密码不正确'; data = null;
+      } else {
+        loggedIn = true; data = session();
+      }
+    } else if (path === '/api/auth/profile' && method === 'PUT') {
+      expect(route.request().headers()['x-csrf-token']).toBe('csrf-alice');
+      displayName = route.request().postDataJSON().displayName;
+      data = session().user;
+      mutations.push('profile');
+    } else if (path === '/api/auth/password' && method === 'PUT') {
+      expect(route.request().headers()['x-csrf-token']).toBe('csrf-alice');
+      expect(route.request().postDataJSON().newPassword).toBe('new-password-123');
+      loggedIn = false; data = null;
+      mutations.push('password');
+    }
+    await route.fulfill({ json: { code, message, data } });
+  });
+  await page.goto('/profile');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('账号', { exact: true }).fill('alice');
+  await page.getByLabel('密码', { exact: true }).fill('wrong-password');
+  await page.getByRole('button', { name: '登录', exact: true }).last().click();
+  await expect(page.getByRole('alert')).toContainText('账号或密码不正确');
+  await page.getByLabel('密码', { exact: true }).fill('correct-password');
+  await page.getByRole('button', { name: '登录', exact: true }).last().click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('link', { name: /管理模型和语音服务/ })).toHaveCount(0);
+  await page.getByLabel('昵称', { exact: true }).fill('新的昵称');
+  await page.getByRole('button', { name: '保存资料' }).click();
+  await expect(page.getByRole('status')).toContainText('个人资料已更新');
+  await page.getByLabel('当前密码', { exact: true }).fill('correct-password');
+  await page.getByLabel('新密码', { exact: true }).fill('new-password-123');
+  await page.getByLabel('确认新密码', { exact: true }).fill('new-password-123');
+  await page.getByRole('button', { name: '更新密码' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(mutations).toEqual(['profile', 'password']);
+});
+
+test('注册确认密码校验与自动登录', async ({ page }) => {
+  let registered = 0;
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.startsWith('/api/')) return route.continue();
+    if (path === '/api/auth/me') return route.fulfill({ json: { code: 401, message: '请先登录', data: null } });
+    if (path === '/api/auth/register') registered++;
+    const data = path === '/api/auth/login'
+      ? { user: { id: 'new', username: 'newuser', displayName: 'newuser', role: 'USER' }, csrfToken: 'csrf-new' }
+      : [];
+    return route.fulfill({ json: { code: 200, message: 'success', data } });
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: '注册', exact: true }).click();
+  await page.getByLabel('账号', { exact: true }).fill('newuser');
+  await page.getByLabel('密码', { exact: true }).fill('new-password-123');
+  await page.getByLabel('确认密码', { exact: true }).fill('other-password-123');
+  await page.getByRole('button', { name: '注册并登录' }).click();
+  await expect(page.getByRole('alert')).toContainText('两次输入的密码不一致');
+  expect(registered).toBe(0);
+  await page.getByLabel('确认密码', { exact: true }).fill('new-password-123');
+  await page.getByRole('button', { name: '注册并登录' }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  expect(registered).toBe(1);
+});

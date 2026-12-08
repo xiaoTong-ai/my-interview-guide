@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
+import { RequireAuth, RequireAdmin } from './contexts/AuthContext';
 import { useEffect, useState, Suspense, lazy } from 'react';
 import { historyApi, type InterviewDetail } from './api/history';
 import type { Difficulty } from './components/UnifiedInterviewModal';
@@ -10,6 +11,8 @@ import { createUuid } from './utils/uuid';
 
 // Lazy load components
 const UploadPage = lazy(() => import('./pages/UploadPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const HistoryList = lazy(() => import('./pages/HistoryPage'));
 const ResumeDetailPage = lazy(() => import('./pages/ResumeDetailPage'));
 const Interview = lazy(() => import('./pages/InterviewPage'));
@@ -186,7 +189,9 @@ function App() {
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
         <Routes>
-          <Route path="/" element={<Layout />}>
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
+            <Route path={ROUTES.profile.slice(1)} element={<ProfilePage />} />
             {/* 默认重定向到简历管理页面 */}
             <Route index element={<Navigate to="/history" replace />} />
 
@@ -243,7 +248,7 @@ function App() {
             <Route path="interview-schedule" element={<InterviewSchedulePage />} />
 
             {/* 设置 */}
-            <Route path="settings" element={<SettingsPage />} />
+            <Route path="settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
 
             {/* 问答助手（知识库聊天） */}
             <Route path="knowledgebase/chat" element={<KnowledgeBaseQueryPageWrapper />} />

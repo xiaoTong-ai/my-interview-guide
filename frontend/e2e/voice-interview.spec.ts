@@ -1,4 +1,7 @@
+import { mockAuthenticatedUser } from './helpers/auth';
 import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => { await mockAuthenticatedUser(page); });
 
 const SESSION_ID = 42;
 const USER_SUBTITLE = '我负责订单系统的幂等设计。';

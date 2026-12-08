@@ -13,6 +13,10 @@ import java.util.List;
 
 @Repository
 public interface InterviewScheduleRepository extends JpaRepository<InterviewScheduleEntity, Long> {
+
+    List<InterviewScheduleEntity> findByOwnerIdOrderByInterviewTimeAsc(String ownerId);
+
+
     List<InterviewScheduleEntity> findByStatusAndInterviewTimeBefore(InterviewStatus status, LocalDateTime time);
 
     List<InterviewScheduleEntity> findByStatus(InterviewStatus status);

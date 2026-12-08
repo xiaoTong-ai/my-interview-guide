@@ -7,3 +7,6 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+# RAG archives are verified by byte hashes and must keep their committed LF bytes.
+app/src/test/resources/rag-eval/** text eol=lf
+

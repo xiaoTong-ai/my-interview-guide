@@ -46,7 +46,7 @@ public class LlmProviderController {
   @GetMapping("/list")
   @RateLimit(dimension = RateLimit.Dimension.GLOBAL, count = 30)
   public Result<List<ProviderDTO>> listProviders() {
-    return Result.success(configService.listProviders());
+    return Result.success(configService.listVisibleProviders());
   }
 
   @GetMapping("/{id}")

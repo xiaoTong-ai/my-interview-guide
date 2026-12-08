@@ -1,5 +1,7 @@
 package interview.guide.modules.voiceinterview.handler;
 
+import interview.guide.modules.auth.service.LoginSessionService;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
@@ -199,7 +201,8 @@ class VoiceInterviewWebSocketHandlerTest {
         voiceContextCompressor,
         voiceHistoryLoader,
         properties,
-        meterRegistryProvider
+        meterRegistryProvider,
+        mock(LoginSessionService.class)
     );
   }
 

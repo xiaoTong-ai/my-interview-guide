@@ -1,5 +1,6 @@
 package interview.guide.modules.interview.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.constant.CommonConstants.InterviewDefaults;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
@@ -334,7 +335,8 @@ public class InterviewPersistenceService {
      * 获取所有面试记录（按创建时间倒序）
      */
     public List<InterviewSessionEntity> findAll() {
-        return sessionRepository.findAllByOrderByCreatedAtDesc();
+        return CurrentUser.optionalId() == null ? sessionRepository.findAllByOrderByCreatedAtDesc()
+            : sessionRepository.findByOwnerIdOrderByCreatedAtDesc(CurrentUser.require().id());
     }
     
     /**
@@ -393,7 +395,11 @@ public class InterviewPersistenceService {
      */
     public List<HistoricalQuestion> getHistoricalQuestions(String skillId, Long resumeId) {
         List<InterviewSessionEntity> sessions;
-        if (resumeId != null) {
+        if (CurrentUser.optionalId() != null) {
+            sessions = resumeId == null
+                ? sessionRepository.findTop10ByOwnerIdAndSkillIdOrderByCreatedAtDesc(CurrentUser.require().id(), skillId)
+                : sessionRepository.findTop10ByOwnerIdAndResumeIdAndSkillIdOrderByCreatedAtDesc(CurrentUser.require().id(), resumeId, skillId);
+        } else if (resumeId != null) {
             sessions = sessionRepository.findTop10ByResumeIdAndSkillIdOrderByCreatedAtDesc(resumeId, skillId);
         } else {
             sessions = sessionRepository.findTop10BySkillIdOrderByCreatedAtDesc(skillId);

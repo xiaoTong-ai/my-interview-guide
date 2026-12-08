@@ -17,6 +17,12 @@ import java.util.Optional;
 @Repository
 public interface RagChatMessageRepository extends JpaRepository<RagChatMessageEntity, Long> {
 
+    @Query("SELECT COUNT(m) FROM RagChatMessageEntity m WHERE m.type = :type "
+        + "AND m.session.ownerId = :owner")
+    long countOwned(@Param("type") MessageType type, @Param("owner") String owner);
+
+
+
     /**
      * 获取会话的所有消息（按顺序）
      */

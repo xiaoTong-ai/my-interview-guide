@@ -1,5 +1,6 @@
 package interview.guide.modules.resume.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.file.FileHashService;
@@ -46,7 +47,9 @@ public class ResumePersistenceService {
     public Optional<ResumeEntity> findExistingResume(MultipartFile file) {
         try {
             String fileHash = fileHashService.calculateHash(file);
-            Optional<ResumeEntity> existing = resumeRepository.findByFileHash(fileHash);
+            Optional<ResumeEntity> existing = CurrentUser.optionalId() == null
+                ? resumeRepository.findByFileHash(fileHash)
+                : resumeRepository.findByOwnerIdAndFileHash(CurrentUser.require().id(), fileHash);
             
             if (existing.isPresent()) {
                 log.info("检测到重复简历: hash={}", fileHash);
@@ -168,7 +171,8 @@ public class ResumePersistenceService {
      * 获取所有简历列表
      */
     public List<ResumeEntity> findAllResumes() {
-        return resumeRepository.findAll();
+        return CurrentUser.optionalId() == null ? resumeRepository.findAll()
+            : resumeRepository.findByOwnerIdOrderByUploadedAtDesc(CurrentUser.require().id());
     }
     
     /**

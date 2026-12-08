@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.constant.CommonConstants.InterviewDefaults;
 import interview.guide.common.exception.BusinessException;
@@ -77,7 +78,7 @@ public class VoiceInterviewService {
             : null;
 
         VoiceInterviewSessionEntity session = VoiceInterviewSessionEntity.builder()
-                .userId(DEFAULT_USER_ID)
+                .userId(CurrentUser.optionalId() == null ? DEFAULT_USER_ID : CurrentUser.require().id())
                 .roleType(effectiveSkillId)
                 .skillId(effectiveSkillId)
                 .difficulty(request.getDifficulty() != null ? request.getDifficulty() : InterviewDefaults.DIFFICULTY)
@@ -454,7 +455,8 @@ public class VoiceInterviewService {
      * @return List of session metadata
      */
     public List<SessionMetaDTO> getAllSessions(String userId, String status) {
-        userId = userId != null ? userId : DEFAULT_USER_ID;
+        userId = CurrentUser.optionalId() == null
+            ? (userId != null ? userId : DEFAULT_USER_ID) : CurrentUser.require().id();
 
         List<VoiceInterviewSessionEntity> sessions;
         if (status != null && !status.isEmpty()) {

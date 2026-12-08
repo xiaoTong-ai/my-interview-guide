@@ -1,5 +1,7 @@
 package interview.guide.modules.llmprovider.service;
 
+import interview.guide.common.security.CurrentUser;
+
 import interview.guide.common.ai.ApiPathResolver;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.config.LlmProviderProperties;
@@ -62,6 +64,17 @@ import java.util.regex.Pattern;
 @Service
 @Slf4j
 public class LlmProviderConfigService {
+
+  public List<ProviderDTO> listVisibleProviders() {
+    List<ProviderDTO> providers = listProviders();
+    if (CurrentUser.optional() == null || "ADMIN".equals(CurrentUser.require().role())) {
+      return providers;
+    }
+    return providers.stream().map(provider -> new ProviderDTO(
+        provider.id(), "", "", provider.model(), provider.embeddingModel(),
+        provider.embeddingDimensions(), provider.supportsEmbedding(), provider.temperature(),
+        provider.defaultChatProvider(), provider.defaultEmbeddingProvider())).toList();
+  }
 
   private final LlmProviderProperties properties;
   private final LlmProviderRegistry registry;

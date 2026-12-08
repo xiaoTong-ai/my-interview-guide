@@ -1,5 +1,6 @@
 package interview.guide.modules.knowledgebase.model;
 
+import interview.guide.common.security.OwnedEntity;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -9,17 +10,17 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "knowledge_bases", indexes = {
-    @Index(name = "idx_kb_hash", columnList = "fileHash", unique = true),
+    @Index(name = "idx_kb_owner_hash", columnList = "owner_id,fileHash", unique = true),
     @Index(name = "idx_kb_category", columnList = "category")
 })
-public class KnowledgeBaseEntity {
+public class KnowledgeBaseEntity extends OwnedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     // 文件内容的SHA-256哈希值，用于去重
-    @Column(nullable = false, unique = true, length = 64)
+    @Column(nullable = false, length = 64)
     private String fileHash;
 
     // 知识库名称（用户自定义或从文件名提取）

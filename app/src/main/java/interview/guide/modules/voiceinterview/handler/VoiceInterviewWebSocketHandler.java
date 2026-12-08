@@ -1,5 +1,11 @@
 package interview.guide.modules.voiceinterview.handler;
 
+import interview.guide.common.security.VoiceAuthenticationInterceptor;
+import interview.guide.common.security.AuthenticationRevoked;
+import interview.guide.common.security.CurrentUser;
+import interview.guide.modules.auth.service.LoginSessionService;
+import org.springframework.transaction.event.TransactionalEventListener;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -66,6 +72,25 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private final interview.guide.modules.voiceinterview.context.VoiceHistoryLoader voiceHistoryLoader;
     private final VoiceInterviewProperties voiceInterviewProperties;
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
+    private final LoginSessionService loginSessions;
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void closeRevokedConnections(AuthenticationRevoked event) {
+        sessions.values().forEach(connection -> {
+            Object token = connection.getAttributes().get(VoiceAuthenticationInterceptor.TOKEN);
+            Object identity = connection.getAttributes().get(CurrentUser.ATTRIBUTE);
+            boolean revoked = event.token() != null && event.token().equals(token);
+            revoked |= event.userId() != null && identity instanceof CurrentUser.Identity user
+                && event.userId().equals(user.id());
+            if (revoked) {
+                try {
+                    connection.close(CloseStatus.POLICY_VIOLATION.withReason("登录已失效"));
+                } catch (Exception e) {
+                    log.warn("关闭失效语音连接失败", e);
+                }
+            }
+        });
+    }
 
     /**
      * 合并多段 STT 定稿后再触发 LLM 的延迟调度（与 {@link VoiceInterviewProperties#getUserUtteranceDebounceMs()} 配合）
@@ -308,6 +333,11 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+        Object token = session.getAttributes().get(VoiceAuthenticationInterceptor.TOKEN);
+        if (token instanceof String value && loginSessions.resolve(value) == null) {
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("登录已失效"));
+            return;
+        }
         String sessionId = extractSessionId(session);
 
         try {

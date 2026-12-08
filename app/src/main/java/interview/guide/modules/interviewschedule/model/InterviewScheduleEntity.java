@@ -1,13 +1,16 @@
 package interview.guide.modules.interviewschedule.model;
 
+import interview.guide.common.security.OwnedEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "interview_schedule")
 @Data
-public class InterviewScheduleEntity {
+@EqualsAndHashCode(callSuper = false)
+public class InterviewScheduleEntity extends OwnedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

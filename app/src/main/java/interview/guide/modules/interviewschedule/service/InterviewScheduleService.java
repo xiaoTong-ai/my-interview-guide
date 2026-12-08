@@ -1,5 +1,6 @@
 package interview.guide.modules.interviewschedule.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.modules.interviewschedule.model.CreateInterviewRequest;
@@ -58,7 +59,12 @@ public class InterviewScheduleService {
     public List<InterviewScheduleDTO> getAll(String status, LocalDateTime start, LocalDateTime end) {
         List<InterviewScheduleEntity> entities;
 
-        if (start != null && end != null) {
+        if (CurrentUser.optionalId() != null) {
+            entities = repository.findByOwnerIdOrderByInterviewTimeAsc(CurrentUser.require().id()).stream()
+                .filter(e -> status == null || e.getStatus().name().equals(status))
+                .filter(e -> start == null || !e.getInterviewTime().isBefore(start))
+                .filter(e -> end == null || !e.getInterviewTime().isAfter(end)).toList();
+        } else if (start != null && end != null) {
             entities = repository.findByInterviewTimeBetween(start, end);
         } else if (status != null) {
             entities = repository.findByStatus(InterviewStatus.valueOf(status));

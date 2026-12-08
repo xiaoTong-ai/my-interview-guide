@@ -1,4 +1,6 @@
 export const ROUTES = {
+  login: '/login',
+  profile: '/profile',
   interview: '/interview',
   interviewCreate: (requestId: string) => `/interview/create/${requestId}`,
   interviewSession: (sessionId: string) => `/interview/session/${sessionId}`,

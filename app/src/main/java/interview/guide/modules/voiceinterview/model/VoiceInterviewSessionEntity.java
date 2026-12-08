@@ -1,11 +1,13 @@
 package interview.guide.modules.voiceinterview.model;
 
+import interview.guide.common.security.OwnedEntity;
 import interview.guide.common.model.AsyncTaskStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Builder.Default;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -13,10 +15,11 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "voice_interview_sessions")
 @Data
+@EqualsAndHashCode(callSuper = false)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VoiceInterviewSessionEntity {
+public class VoiceInterviewSessionEntity extends OwnedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

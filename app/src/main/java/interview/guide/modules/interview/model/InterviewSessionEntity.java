@@ -1,5 +1,6 @@
 package interview.guide.modules.interview.model;
 
+import interview.guide.common.security.OwnedEntity;
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.modules.resume.model.ResumeEntity;
 import jakarta.persistence.*;
@@ -17,7 +18,7 @@ import java.util.List;
     @Index(name = "idx_interview_session_resume_status_created", columnList = "resume_id,status,created_at"),
     @Index(name = "idx_interview_session_skill_created", columnList = "skillId,createdAt")
 })
-public class InterviewSessionEntity {
+public class InterviewSessionEntity extends OwnedEntity {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

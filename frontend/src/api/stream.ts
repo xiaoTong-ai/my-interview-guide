@@ -1,4 +1,5 @@
 import { API_BASE_URL, getErrorMessage, getResultError, parseResultPayload } from './request';
+import { authHeaders } from './authSession';
 
 type SseParseMode = 'line' | 'event';
 
@@ -270,7 +271,11 @@ async function readStream(response: Response, options: StreamSseOptions): Promis
 
 export async function streamSse(options: StreamSseOptions): Promise<void> {
   try {
-    const response = await fetch(toApiUrl(options.url), options.init);
+    const headers = new Headers(options.init.headers);
+    for (const [name, value] of Object.entries(authHeaders())) headers.set(name, value);
+    const response = await fetch(toApiUrl(options.url), {
+      ...options.init, credentials: 'include', headers,
+    });
     await assertStreamResponse(response);
     await readStream(response, options);
     options.onComplete();

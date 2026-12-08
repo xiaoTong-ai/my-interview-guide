@@ -1,5 +1,6 @@
 package interview.guide.modules.resume.model;
 
+import interview.guide.common.security.OwnedEntity;
 import interview.guide.common.model.AsyncTaskStatus;
 import jakarta.persistence.*;
 
@@ -11,16 +12,16 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "resumes", indexes = {
-    @Index(name = "idx_resume_hash", columnList = "fileHash", unique = true)
+    @Index(name = "idx_resume_owner_hash", columnList = "owner_id,fileHash", unique = true)
 })
-public class ResumeEntity {
+public class ResumeEntity extends OwnedEntity {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
     // 文件内容的SHA-256哈希值，用于去重
-    @Column(nullable = false, unique = true, length = 64)
+    @Column(nullable = false, length = 64)
     private String fileHash;
     
     // 原始文件名

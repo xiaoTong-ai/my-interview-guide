@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
+import { authHeaders, notifyAuthExpired } from './authSession';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -23,6 +24,14 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 const instance: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
+  withCredentials: true,
+});
+
+instance.interceptors.request.use(config => {
+  if (!['get', 'head', 'options'].includes(config.method ?? 'get')) {
+    for (const [name, value] of Object.entries(authHeaders())) config.headers.set(name, value);
+  }
+  return config;
 });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -39,6 +48,7 @@ export function getResultError(value: unknown): Error | null {
   if (!isResult(value) || value.code === SUCCESS_CODE) {
     return null;
   }
+  if (value.code === 401) notifyAuthExpired();
   return new Error(value.message || '请求失败');
 }
 
@@ -86,6 +96,7 @@ export async function resolveBlobDownload(blob: Blob): Promise<Blob> {
   }
 
   if (result.code !== SUCCESS_CODE) {
+    if (result.code === 401) notifyAuthExpired();
     throw new Error(result.message || '文件下载失败');
   }
 
@@ -126,7 +137,10 @@ instance.interceptors.response.use(
         return response;
       }
       // 失败：直接抛出 message
-      return Promise.reject(new Error(result.message || '请求失败'));
+      if (response.config.url?.startsWith('/api/auth/')) {
+        return Promise.reject(new Error(result.message || '请求失败'));
+      }
+      return Promise.reject(getResultError(result));
     }
     
     // 非 Result 格式，直接返回

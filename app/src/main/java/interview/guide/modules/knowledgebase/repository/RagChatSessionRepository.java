@@ -16,6 +16,12 @@ import java.util.Optional;
 @Repository
 public interface RagChatSessionRepository extends JpaRepository<RagChatSessionEntity, Long> {
 
+    @Query("SELECT s FROM RagChatSessionEntity s WHERE s.ownerId = :owner "
+        + "ORDER BY s.isPinned DESC, s.updatedAt DESC")
+    List<RagChatSessionEntity> findOwned(@Param("owner") String owner);
+
+
+
     /**
      * 按更新时间倒序获取所有活跃会话
      */

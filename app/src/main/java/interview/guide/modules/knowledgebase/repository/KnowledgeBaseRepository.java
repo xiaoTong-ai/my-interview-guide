@@ -23,6 +23,18 @@ import java.util.Optional;
 @Repository
 public interface KnowledgeBaseRepository extends JpaRepository<KnowledgeBaseEntity, Long> {
 
+    Optional<KnowledgeBaseEntity> findByOwnerIdAndFileHash(String ownerId, String fileHash);
+    List<KnowledgeBaseEntity> findByOwnerIdOrderByUploadedAtDesc(String ownerId);
+    @Query("SELECT DISTINCT k.category FROM KnowledgeBaseEntity k WHERE k.ownerId = :owner "
+        + "AND k.category IS NOT NULL ORDER BY k.category")
+    List<String> findOwnedCategories(@Param("owner") String owner);
+    @Query("SELECT k FROM KnowledgeBaseEntity k WHERE k.ownerId = :owner AND "
+        + "(LOWER(k.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
+        + "LOWER(k.originalFilename) LIKE LOWER(CONCAT('%', :keyword, '%'))) ORDER BY k.uploadedAt DESC")
+    List<KnowledgeBaseEntity> searchOwned(@Param("owner") String owner, @Param("keyword") String keyword);
+
+
+
     /**
      * 根据文件哈希查找知识库（用于去重）
      */

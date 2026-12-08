@@ -19,6 +19,14 @@ import java.util.Optional;
 @Repository
 public interface InterviewSessionRepository extends JpaRepository<InterviewSessionEntity, Long> {
 
+    List<InterviewSessionEntity> findByOwnerIdOrderByCreatedAtDesc(String ownerId);
+    List<InterviewSessionEntity> findTop10ByOwnerIdAndSkillIdOrderByCreatedAtDesc(
+        String ownerId, String skillId);
+    List<InterviewSessionEntity> findTop10ByOwnerIdAndResumeIdAndSkillIdOrderByCreatedAtDesc(
+        String ownerId, Long resumeId, String skillId);
+
+
+
     /**
      * 根据会话ID查找
      */

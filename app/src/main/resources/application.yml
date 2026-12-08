@@ -95,6 +95,11 @@ spring:
 
 # Application custom configuration
 app:
+  auth:
+    session-ttl: ${APP_AUTH_SESSION_TTL:12h}
+    secure-cookie: ${APP_AUTH_SECURE_COOKIE:false}
+    admin-username: ${APP_AUTH_ADMIN_USERNAME:}
+    admin-password: ${APP_AUTH_ADMIN_PASSWORD:}
   ai:
     default-provider: ${APP_AI_DEFAULT_PROVIDER:dashscope}
     default-embedding-provider: dashscope

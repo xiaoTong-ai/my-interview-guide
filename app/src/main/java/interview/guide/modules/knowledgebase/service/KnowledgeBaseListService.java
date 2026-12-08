@@ -1,5 +1,6 @@
 package interview.guide.modules.knowledgebase.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.file.FileStorageService;
@@ -44,7 +45,10 @@ public class KnowledgeBaseListService {
         List<KnowledgeBaseEntity> entities;
         
         // 如果指定了状态，按状态过滤
-        if (vectorStatus != null) {
+        if (CurrentUser.optionalId() != null) {
+            entities = knowledgeBaseRepository.findByOwnerIdOrderByUploadedAtDesc(CurrentUser.require().id())
+                .stream().filter(k -> vectorStatus == null || k.getVectorStatus() == vectorStatus).toList();
+        } else if (vectorStatus != null) {
             entities = knowledgeBaseRepository.findByVectorStatusOrderByUploadedAtDesc(vectorStatus);
         } else {
             // 否则获取所有知识库
@@ -105,7 +109,8 @@ public class KnowledgeBaseListService {
      * 获取所有分类
      */
     public List<String> getAllCategories() {
-        return knowledgeBaseRepository.findAllCategories();
+        return CurrentUser.optionalId() == null ? knowledgeBaseRepository.findAllCategories()
+            : knowledgeBaseRepository.findOwnedCategories(CurrentUser.require().id());
     }
 
     /**
@@ -113,7 +118,11 @@ public class KnowledgeBaseListService {
      */
     public List<KnowledgeBaseListItemDTO> listByCategory(String category) {
         List<KnowledgeBaseEntity> entities;
-        if (category == null || category.isBlank()) {
+        if (CurrentUser.optionalId() != null) {
+            entities = knowledgeBaseRepository.findByOwnerIdOrderByUploadedAtDesc(CurrentUser.require().id())
+                .stream().filter(k -> category == null || category.isBlank()
+                    ? k.getCategory() == null : category.equals(k.getCategory())).toList();
+        } else if (category == null || category.isBlank()) {
             entities = knowledgeBaseRepository.findByCategoryIsNullOrderByUploadedAtDesc();
         } else {
             entities = knowledgeBaseRepository.findByCategoryOrderByUploadedAtDesc(category);
@@ -143,7 +152,8 @@ public class KnowledgeBaseListService {
             return listKnowledgeBases();
         }
         return knowledgeBaseMapper.toListItemDTOList(
-            knowledgeBaseRepository.searchByKeyword(keyword.trim())
+            CurrentUser.optionalId() == null ? knowledgeBaseRepository.searchByKeyword(keyword.trim())
+                : knowledgeBaseRepository.searchOwned(CurrentUser.require().id(), keyword.trim())
         );
     }
 
@@ -181,6 +191,15 @@ public class KnowledgeBaseListService {
      * 总提问次数从用户消息数统计，确保多知识库提问只算一次
      */
     public KnowledgeBaseStatsDTO getStatistics() {
+        if (CurrentUser.optionalId() != null) {
+            String owner = CurrentUser.require().id();
+            List<KnowledgeBaseEntity> owned = knowledgeBaseRepository.findByOwnerIdOrderByUploadedAtDesc(owner);
+            return new KnowledgeBaseStatsDTO(owned.size(),
+                ragChatMessageRepository.countOwned(MessageType.USER, owner),
+                owned.stream().mapToLong(k -> k.getAccessCount() == null ? 0 : k.getAccessCount()).sum(),
+                owned.stream().filter(k -> k.getVectorStatus() == VectorStatus.COMPLETED).count(),
+                owned.stream().filter(k -> k.getVectorStatus() == VectorStatus.PROCESSING).count());
+        }
         return new KnowledgeBaseStatsDTO(
             knowledgeBaseRepository.count(),
             ragChatMessageRepository.countByType(MessageType.USER),  // 真正的提问次数

@@ -1,5 +1,6 @@
 package interview.guide.modules.interview.service;
 
+import interview.guide.common.security.CurrentUser;
 import interview.guide.common.constant.CommonConstants.InterviewDefaults;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.exception.BusinessException;
@@ -228,7 +229,7 @@ public class InterviewSessionService {
         if (!normalized.matches("[A-Za-z0-9_-]{8,64}")) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "requestId 格式不正确");
         }
-        return normalized;
+        return CurrentUser.scopeKey(normalized);
     }
 
     /**
