@@ -26,7 +26,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run dev --host 127.0.0.1 --port 4173',
+    // 直接使用本地 Vite，兼容 npm/pnpm 启动测试，无需全局包管理器。
+    command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

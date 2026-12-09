@@ -13,22 +13,46 @@ export default function LoginPage() {
   const [confirm, setConfirm] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [invalidField, setInvalidField] = useState<'username' | 'password' | 'confirm' | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const destination = from?.startsWith('/') && !from.startsWith('//') && from !== ROUTES.login ? from : '/history';
   if (!loading && user) return <Navigate to={destination} replace />;
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (register && password !== confirm) { setError('两次输入的密码不一致'); return; }
-    setSubmitting(true); setError('');
+    if (submitting || loading) return;
+    setError('');
+    setInvalidField(null);
+    const credentials = { username: username.trim(), password };
+    const showFieldError = (field: 'username' | 'password' | 'confirm', message: string) => {
+      setError(message);
+      setInvalidField(field);
+      const input = event.currentTarget.elements.namedItem(field);
+      if (input instanceof HTMLElement) input.focus();
+    };
+    if (!credentials.username) { showFieldError('username', '请输入账号'); return; }
+    if (!/^[A-Za-z0-9_]{3,40}$/.test(credentials.username)) {
+      showFieldError('username', '账号需为 3–40 位字母、数字或下划线'); return;
+    }
+    if (!password.trim()) { showFieldError('password', '请输入密码'); return; }
+    if (password.length < 10 || password.length > 128) {
+      showFieldError('password', '密码长度需为 10–128 位字符'); return;
+    }
+    if (register && !confirm) { showFieldError('confirm', '请再次输入密码'); return; }
+    if (register && password !== confirm) {
+      showFieldError('confirm', '两次输入的密码不一致'); return;
+    }
+    setSubmitting(true);
     try {
-      const credentials = { username: username.trim(), password };
       if (register) { await authApi.register(credentials); setRegister(false); }
       await login(credentials);
       navigate(destination, { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '操作失败，请重试');
+      const message = reason instanceof Error ? reason.message : '操作失败，请重试';
+      const accountTaken = register && message === '该账号不可用，请更换账号';
+      setError(accountTaken ? '该账号已被注册，请更换账号' : message);
+      if (accountTaken) setInvalidField('username');
     } finally { setSubmitting(false); }
   };
   return (
@@ -52,18 +76,20 @@ export default function LoginPage() {
           <h2 className="text-3xl font-semibold text-slate-900 dark:text-white">{register ? '创建账号' : '欢迎回来'}</h2>
           <p className="mt-3 text-slate-500 dark:text-slate-400">{register ? '开始积累属于你的学习与练习记录。' : '登录后继续你的面试准备。'}</p>
           <div className="flex gap-2 mt-8 mb-7 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={submitting} onClick={() => { setRegister(mode); setError(''); }} className={'flex-1 py-2.5 rounded-lg text-sm font-medium transition ' + (register === mode ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500')}>{mode ? '注册' : '登录'}</button>)}
+            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={submitting} onClick={() => { setRegister(mode); setError(''); setInvalidField(null); }} className={'flex-1 py-2.5 rounded-lg text-sm font-medium transition ' + (register === mode ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500')}>{mode ? '注册' : '登录'}</button>)}
           </div>
           {startupError && <div role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-amber-800 text-sm">{startupError}<button type="button" className="ml-3 underline" onClick={() => void refresh()}>重新连接</button></div>}
-          <form onSubmit={submit} className="space-y-5">
+          <form noValidate onSubmit={submit} className="space-y-5">
             <label className="block text-sm text-slate-700 dark:text-slate-200">账号
-              <div className="relative mt-2"><UserRound className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input autoComplete="username" required pattern="[A-Za-z0-9_]{3,40}" minLength={3} maxLength={40} value={username} onChange={e => setUsername(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="3–40 位字母、数字或下划线" /></div>
+              <div className="relative mt-2"><UserRound aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="username" autoComplete="username" required pattern="[A-Za-z0-9_]{3,40}" minLength={3} maxLength={40} aria-invalid={invalidField === 'username'} aria-describedby={invalidField === 'username' ? 'auth-form-error' : undefined} value={username} onChange={e => setUsername(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="3–40 位字母、数字或下划线" /></div>
             </label>
             <label className="block text-sm text-slate-700 dark:text-slate-200">密码
-              <div className="relative mt-2"><LockKeyhole className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="至少 10 位字符" /></div>
+              <div className="relative mt-2"><LockKeyhole aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} aria-invalid={invalidField === 'password'} aria-describedby={invalidField === 'password' ? 'auth-form-error' : undefined} value={password} onChange={e => setPassword(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="10–128 位字符" /></div>
             </label>
-            {register && <label className="block text-sm text-slate-700 dark:text-slate-200">确认密码<input type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} disabled={submitting} className="mt-2 w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="再次输入密码" /></label>}
-            {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {register && <label className="block text-sm text-slate-700 dark:text-slate-200">确认密码
+              <div className="relative mt-2"><LockKeyhole aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} aria-invalid={invalidField === 'confirm'} aria-describedby={invalidField === 'confirm' ? 'auth-form-error' : undefined} value={confirm} onChange={e => setConfirm(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="再次输入密码" /></div>
+            </label>}
+            {error && <p id="auth-form-error" role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
             <button disabled={submitting || loading} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition">{submitting || loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}{submitting ? '正在处理…' : register ? '注册并登录' : '登录'}</button>
           </form>
           <p className="text-xs text-slate-400 mt-7 leading-relaxed">简历、知识库和面试记录按账号独立保存。</p>
