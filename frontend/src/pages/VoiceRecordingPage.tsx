@@ -17,6 +17,7 @@ const archiveLabels: Record<string, string> = {
 };
 const turnLabels: Record<string, string> = {
   SUBMITTED: '已提交', GENERATED: '已生成', RECORDING: '进行中', INTERRUPTED: '已中断',
+  PENDING_SUBMISSION: '提交尚未确认',
 };
 
 export default function VoiceRecordingPage() {
@@ -98,6 +99,7 @@ export default function VoiceRecordingPage() {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <button onClick={() => void load()} disabled={refreshing} className="flex items-center gap-1 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />刷新</button>
         <Link to={ROUTES.voiceEvaluation(sessionId)} className="flex items-center gap-1 text-primary-600"><FileText className="h-4 w-4" />评估报告</Link>
+        <Link to={ROUTES.interviewReview('VOICE', sessionId)} className="text-primary-600">逐题复盘与学习资料</Link>
         {ended && timeline?.turns.some(t => t.clips.length > 0 && t.archiveStatus !== 'DELETED') &&
           <button onClick={() => setConfirm(true)} className="flex items-center gap-1 text-red-600"><Trash2 className="h-4 w-4" />删除录音</button>}
       </div>

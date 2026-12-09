@@ -23,6 +23,7 @@ import {ROUTES} from '../constants/routes';
 import DeleteConfirmDialog from '../components/DeleteConfirmDialog';
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle,
   ChevronRight,
   Clock,
@@ -795,6 +796,10 @@ export default function InterviewHistoryPage({
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        <button onClick={e => { e.stopPropagation(); navigate(ROUTES.interviewReview(item.type === 'voice' ? 'VOICE' : 'TEXT', item.type === 'voice' ? item.voiceSessionId! : item.sessionId)); }}
+                          title="逐题复盘与学习资料" aria-label="逐题复盘与学习资料" className="rounded-lg p-2 text-slate-400 hover:bg-primary-50 hover:text-primary-500">
+                          <BookOpen className="h-4 w-4" />
+                        </button>
                         {item.type === 'voice' && item.voiceSessionId && <button
                           onClick={e => { e.stopPropagation(); navigate(ROUTES.voiceRecordings(item.voiceSessionId!)); }}
                           title="查看问答与录音" aria-label="查看问答与录音"

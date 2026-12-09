@@ -3,6 +3,8 @@ package interview.guide.modules.voiceinterview.service;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.evaluation.UnifiedEvaluationService;
 import interview.guide.modules.interview.skill.InterviewSkillService;
+import interview.guide.modules.dynamicinterview.repository.DynamicSessionRepository;
+import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewEvaluationEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewEvaluationRepository;
@@ -19,6 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -49,8 +52,27 @@ class VoiceInterviewEvaluationServiceTest {
     @Mock
     private InterviewSkillService skillService;
 
+    @Mock
+    private DynamicSessionRepository dynamicSessions;
+
+    @Mock
+    private VoiceEvaluationStore evaluationStore;
+
     @InjectMocks
     private VoiceInterviewEvaluationService evaluationService;
+
+    @Test
+    @DisplayName("动态语音跳过上一题后，下一题的回答仍对应自己的问题")
+    void dynamicSkippedQuestionMustNotStealNextAnswer() {
+        var skipped = VoiceInterviewMessageEntity.builder().sequenceNum(0)
+            .aiGeneratedText("解释缓存穿透").build();
+        var answered = VoiceInterviewMessageEntity.builder().sequenceNum(1)
+            .aiGeneratedText("解释数据库索引").userRecognizedText("索引使用 B+ 树").build();
+        var records = evaluationService.buildQaRecords(List.of(skipped, answered), true);
+        assertThat(records.get(0).userAnswer()).isNull();
+        assertThat(records.get(1).question()).isEqualTo("解释数据库索引");
+        assertThat(records.get(1).userAnswer()).isEqualTo("索引使用 B+ 树");
+    }
 
     @Test
     @DisplayName("没有有效对话时应显示暂无评分而不是零分")
@@ -61,8 +83,8 @@ class VoiceInterviewEvaluationServiceTest {
             .startTime(LocalDateTime.now())
             .build();
         when(evaluationRepository.findBySessionId(1L)).thenReturn(Optional.empty());
-
-        evaluationService.saveEmptyEvaluationTransactional(1L, session);
+        when(sessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
+        new VoiceEvaluationStore(sessionRepository, evaluationRepository, objectMapper).save(1L, null);
 
         ArgumentCaptor<VoiceInterviewEvaluationEntity> captor =
             ArgumentCaptor.forClass(VoiceInterviewEvaluationEntity.class);

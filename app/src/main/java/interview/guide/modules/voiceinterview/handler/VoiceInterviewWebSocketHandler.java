@@ -760,11 +760,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         long mergeWaitMs = Math.max(0, System.currentTimeMillis() - mergeStartAt);
         recordTimerMillis("app.voice.interview.asr.merge_wait", mergeWaitMs, "status", "success");
         state.setAccumulatedText(userText);
-        // 正式提交先保存原始回答；即使 LLM 失败，用户的回答和录音也不会消失。
+        // 先保存真实输入；动态状态机确认接受后才标记正式提交。
         try {
-            recordings.submitUser(sessionId, userText);
+            if (dynamic.voiceState(Long.valueOf(sessionId), socketOwner(session)) != null) {
+                state.pendingRecordingTurnId = recordings.prepareUser(sessionId, userText);
+            } else {
+                recordings.submitUser(sessionId, userText);
+            }
         } catch (Exception e) {
             state.setMergeBufferDirectly(userText);
+            if (state.submissionId != null) state.submissions.remove(state.submissionId);
             state.isProcessing().set(false);
             log.error("保存语音回答失败: session={}", sessionId, e);
             sendError(session, "回答保存失败，请重新提交");
@@ -823,6 +828,9 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 dynamicTurn = true;
                 dynamic.voiceSubmit(Long.valueOf(sessionId), socketOwner(session), new AnswerRequest(
                     state.dynamicQuestionId, state.submissionId, state.dynamicRevision, userText));
+                long acceptedTurn = state.pendingRecordingTurnId;
+                state.pendingRecordingTurnId = 0;
+                recordings.confirmUser(acceptedTurn, true);
                 sendSubtitle(session, userText, true);
                 state.setAccumulatedText("");
                 return;
@@ -1027,6 +1035,18 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 sendError(session, "AI响应失败: " + e.getMessage());
             }
         } finally {
+            long unconfirmedTurn = state.pendingRecordingTurnId;
+            state.pendingRecordingTurnId = 0;
+            if (unconfirmedTurn != 0) {
+                try {
+                    recordings.confirmUser(unconfirmedTurn, false);
+                } catch (RuntimeException e) {
+                    log.error("保存未确认语音提交状态失败: session={}, turn={}", sessionId, unconfirmedTurn, e);
+                }
+                if (state.submissionId != null) state.submissions.remove(state.submissionId);
+                String rejectedText = state.getAccumulatedText();
+                if (rejectedText != null && !rejectedText.isBlank()) state.setMergeBufferDirectly(rejectedText);
+            }
             if (dynamicTurn) {
                 synchronized (state) {
                     if (state.dynamicGeneration.get() == dynamicGeneration) state.aiSpeaking.set(false);
@@ -1573,6 +1593,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         private volatile boolean capturePaused;
         private final Set<String> submissions = ConcurrentHashMap.newKeySet();
         private volatile String submissionId;
+        private volatile long pendingRecordingTurnId;
         private volatile String dynamicQuestionId;
         private volatile long dynamicRevision = -1;
         private volatile String dynamicDeliveredQuestion;

@@ -1,4 +1,5 @@
 export const ROUTES = {
+  interviewReview: (kind: 'TEXT' | 'VOICE', sessionId: string | number) => `/interviews/review/${kind}/${encodeURIComponent(sessionId)}`,
   voiceRecordings: (sessionId: number) => `/voice-interview/${sessionId}/recordings`,
   voiceEvaluation: (sessionId: number) => `/voice-interview/${sessionId}/evaluation`,
   dynamicCreate: (requestId: string) => `/interview/dynamic/create/${requestId}`,
@@ -14,6 +15,7 @@ export const ROUTES = {
 } as const;
 
 export const ROUTE_PATTERNS = {
+  interviewReview: 'interviews/review/:kind/:sessionId',
   voiceRecordings: 'voice-interview/:sessionId/recordings',
   interviewCreate: 'interview/create/:requestId',
   interviewSession: 'interview/session/:activeSessionId',

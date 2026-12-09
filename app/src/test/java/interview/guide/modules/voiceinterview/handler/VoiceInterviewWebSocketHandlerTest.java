@@ -12,6 +12,7 @@ import interview.guide.modules.voiceinterview.service.QwenTtsService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import interview.guide.modules.voiceinterview.service.VoiceRecordingService;
 import interview.guide.modules.dynamicinterview.service.DynamicInterviewService;
+import interview.guide.modules.dynamicinterview.dto.DynamicSessionResponse;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
@@ -47,6 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
@@ -78,6 +80,27 @@ class VoiceInterviewWebSocketHandlerTest {
   private ObjectProvider<MeterRegistry> meterRegistryProvider;
 
   private VoiceInterviewWebSocketHandler handler;
+
+  @Test
+  @DisplayName("动态状态机拒绝过期回答时，不能将预存录音确认为已提交")
+  void rejectsStaleDynamicRecording() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var socket = mock(WebSocketSession.class);
+    when(socket.isOpen()).thenReturn(true);
+    prepareSttState("42", socket, false);
+    Object state = fieldMap("sessionStates").get("42");
+    ReflectionTestUtils.invokeMethod(state, "setAccumulatedText", "过期问题的回答");
+    ReflectionTestUtils.setField(state, "pendingRecordingTurnId", 123L);
+    ReflectionTestUtils.setField(state, "submissionId", "submission");
+    when(interviewService.getSession(42L)).thenReturn(VoiceInterviewSessionEntity.builder().id(42L).build());
+    var dynamic = (DynamicInterviewService) ReflectionTestUtils.getField(handler, "dynamic");
+    when(dynamic.voiceState(eq(42L), any())).thenReturn(mock(DynamicSessionResponse.class));
+    when(dynamic.voiceSubmit(eq(42L), any(), any())).thenThrow(
+        new BusinessException(ErrorCode.BAD_REQUEST, "当前问题已变化"));
+    ReflectionTestUtils.invokeMethod(handler, "triggerLlmResponse", "42", socket, state);
+    verify(recordings).confirmUser(123L, false);
+    verify(recordings, never()).confirmUser(123L, true);
+  }
 
   @AfterEach
   void tearDown() {

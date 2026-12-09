@@ -244,6 +244,7 @@ export default function VoiceInterviewEvaluationPage() {
           </div>
         </div>
         <InterviewDetailPanel interview={interviewDetail} />
+        <Link to={ROUTES.interviewReview('VOICE', Number(sessionId))} className="mt-5 mr-5 inline-block text-primary-600">逐题复盘与学习资料</Link>
         <Link to={ROUTES.voiceRecordings(Number(sessionId))} className="mt-5 inline-block text-primary-600">查看原始问答与录音</Link>
       </div>
     </div>

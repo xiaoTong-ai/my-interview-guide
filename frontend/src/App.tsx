@@ -30,6 +30,7 @@ const VoiceInterviewPage = lazy(() => import('./pages/VoiceInterviewPage'));
 const VoiceInterviewEvaluationPage = lazy(() => import('./pages/VoiceInterviewEvaluationPage'));
 const VoiceRecordingPage = lazy(() => import('./pages/VoiceRecordingPage'));
 const TextInterviewTimeline = lazy(() => import('./components/TextInterviewTimeline'));
+const InterviewReviewPage = lazy(() => import('./pages/InterviewReviewPage'));
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const InterviewHubPage = lazy(() => import('./pages/InterviewHubPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -240,6 +241,7 @@ function App() {
             {/* 语音面试评估报告 */}
             <Route path="voice-interview/:sessionId/evaluation" element={<VoiceInterviewEvaluationPage />} />
             <Route path={ROUTE_PATTERNS.voiceRecordings} element={<VoiceRecordingPage />} />
+            <Route path={ROUTE_PATTERNS.interviewReview} element={<InterviewReviewPage />} />
 
             {/* 知识库管理 */}
             <Route path="knowledgebase" element={<KnowledgeBaseManagePageWrapper />} />
@@ -395,6 +397,7 @@ function InterviewDetailPageWrapper() {
       </div>
       {sessionId?.startsWith("dyn-") && <DynamicInterviewHistory id={sessionId} />}
       <TextInterviewTimeline sessionId={sessionId!} />
+      <button onClick={() => navigate(ROUTES.interviewReview('TEXT', sessionId!))} className="mb-5 rounded-xl bg-primary-500 px-5 py-3 text-sm text-white">逐题复盘与学习资料</button>
       <InterviewDetailPanel interview={interview} />
     </div>
   );

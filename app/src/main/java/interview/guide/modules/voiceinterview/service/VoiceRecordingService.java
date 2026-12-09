@@ -104,17 +104,30 @@ public class VoiceRecordingService implements DisposableBean {
   }
 
   public void submitUser(String sessionId, String submittedText) {
+    confirmUser(prepareUser(sessionId, submittedText), true);
+  }
+
+  /** 动态面试先归档真实输入，等待状态机接受后再确认为正式提交。 */
+  public long prepareUser(String sessionId, String submittedText) {
     long sid = Long.parseLong(sessionId);
     Capture capture = captures.computeIfAbsent(sid, ignored -> new Capture());
     synchronized (capture) {
       if (capture.user == null) capture.user = store.begin(sid, "USER");
       flushUser(capture);
       store.text(capture.user.getId(), capture.rawText, submittedText);
-      store.finish(capture.user.getId(), "SUBMITTED", null);
+      long turnId = capture.user.getId();
+      store.finish(turnId, "PENDING_SUBMISSION", null);
       capture.user = null;
       capture.rawText = "";
       capture.userIndex = 0;
+      return turnId;
     }
+  }
+
+  public void confirmUser(long turnId, boolean accepted) {
+    if (turnId == 0) return;
+    store.finish(turnId, accepted ? "SUBMITTED" : "INTERRUPTED",
+        accepted ? null : "本次提交未被面试进度接受，已保留实际录音与文字");
   }
 
   public void beginAi(String sessionId) {

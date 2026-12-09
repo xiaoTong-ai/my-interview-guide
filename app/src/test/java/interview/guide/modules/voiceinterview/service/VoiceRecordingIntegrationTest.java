@@ -63,6 +63,32 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 @DisplayName("S2 原始轮次与录音归档集成测试")
 class VoiceRecordingIntegrationTest {
+  @Test
+  @DisplayName("动态回答被进度拒绝时保留真实录音，但不标记为正式提交")
+  void rejectedSubmissionIsNotOfficial() {
+    String id = sessionId.toString();
+    service.recognized(id, "原始识别文字");
+    long turnId = service.prepareUser(id, "准备提交的回答");
+    assertThat(turns.findById(turnId).orElseThrow().getStatus()).isEqualTo("PENDING_SUBMISSION");
+    service.confirmUser(turnId, false);
+    var turn = turns.findById(turnId).orElseThrow();
+    assertThat(turn.getStatus()).isEqualTo("INTERRUPTED");
+    assertThat(turn.getOriginalText()).isEqualTo("原始识别文字");
+    assertThat(turn.getCaptureError()).contains("未被面试进度接受");
+  }
+
+  @Test
+  @DisplayName("动态最后一题提交后即使面试立即结束，正式提交状态仍正确保存")
+  void acceptedSubmissionSurvivesEndBoundary() {
+    String id = sessionId.toString();
+    service.recognized(id, "最后的回答");
+    long turnId = service.prepareUser(id, "最后的回答");
+    service.interrupt(id);
+    var parent = sessions.findById(sessionId).orElseThrow();
+    parent.setEndTime(LocalDateTime.now()); sessions.save(parent);
+    service.confirmUser(turnId, true);
+    assertThat(turns.findById(turnId).orElseThrow().getStatus()).isEqualTo("SUBMITTED");
+  }
   @ImportAutoConfiguration({DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class})
   @EnableTransactionManagement
   @EntityScan(basePackageClasses = VoiceTurnEntity.class)

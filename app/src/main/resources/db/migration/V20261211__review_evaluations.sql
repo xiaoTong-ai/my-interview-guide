@@ -1,0 +1,27 @@
+CREATE TABLE review_evaluations (
+  id VARCHAR(36) PRIMARY KEY,
+  owner_id VARCHAR(36) NOT NULL,
+  text_session_id VARCHAR(255) REFERENCES interview_sessions(session_id) ON DELETE CASCADE,
+  voice_session_id BIGINT REFERENCES voice_interview_sessions(id) ON DELETE CASCADE,
+  question_key VARCHAR(255) NOT NULL,
+  version INTEGER NOT NULL,
+  request_id VARCHAR(255) NOT NULL,
+  status VARCHAR(255) NOT NULL,
+  question_json TEXT NOT NULL,
+  evaluated_answer TEXT NOT NULL,
+  corrected BOOLEAN NOT NULL,
+  knowledge_base_ids_json TEXT NOT NULL,
+  result_json TEXT,
+  provider VARCHAR(255),
+  model VARCHAR(255),
+  rule_version VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  lease_until TIMESTAMP WITH TIME ZONE,
+  task_token VARCHAR(36),
+  error VARCHAR(500),
+  CHECK ((text_session_id IS NULL) <> (voice_session_id IS NULL)),
+  UNIQUE(owner_id, request_id),
+  UNIQUE(text_session_id, question_key, version),
+  UNIQUE(voice_session_id, question_key, version)
+);
+CREATE INDEX idx_review_due ON review_evaluations(status, lease_until, created_at);
