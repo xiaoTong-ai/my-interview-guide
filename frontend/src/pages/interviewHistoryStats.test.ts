@@ -39,3 +39,20 @@ test('没有限定方向的知识库面试显示为全部方向', () => {
   assert.equal(getKnowledgeBaseInterviewCategoryLabel(''), '全部方向');
   assert.equal(getKnowledgeBaseInterviewCategoryLabel('操作系统'), '操作系统');
 });
+
+test('缺失语音分数不按零分参与平均分，真实零分仍计入', () => {
+  const items = [
+    { status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 59 },
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 66 },
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null },
+    { status: 'COMPLETED', evaluateStatus: 'FAILED', overallScore: 99 },
+  ];
+  assert.equal(calculateInterviewStats(items, items, false).averageScore, 63);
+  const withZero = [...items, { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 0 }];
+  assert.equal(calculateInterviewStats(withZero, withZero, false).averageScore, 42);
+});
+
+test('没有可靠分数时平均分为空，不能显示为零分', () => {
+  const items = [{ status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null }];
+  assert.equal(calculateInterviewStats(items, items, false).averageScore, null);
+});

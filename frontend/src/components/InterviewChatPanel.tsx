@@ -43,9 +43,9 @@ export default function InterviewChatPanel({
   const virtuosoRef = useRef<VirtuosoHandle>(null);
 
   const progress = useMemo(() => {
-    if (!session || !currentQuestion) return 0;
-    return ((currentQuestion.questionIndex + 1) / session.totalQuestions) * 100;
-  }, [session, currentQuestion]);
+    if (!session.totalQuestions) return 0;
+    return Math.min(100, Math.max(0, session.currentQuestionIndex / session.totalQuestions * 100));
+  }, [session]);
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -60,13 +60,15 @@ export default function InterviewChatPanel({
             className="bg-white dark:bg-slate-800 rounded-2xl p-6 mb-4 shadow-sm dark:shadow-slate-900/50 border border-slate-100 dark:border-slate-700">
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            题目 {currentQuestion ? currentQuestion.questionIndex + 1 : 0} / {session.totalQuestions}
+            当前第 {currentQuestion ? currentQuestion.questionIndex + 1 : 0} / {session.totalQuestions} 题
+            <span className="ml-3 font-normal text-slate-500">已提交 {session.currentQuestionIndex} / {session.totalQuestions}</span>
           </span>
             <span className="text-sm text-slate-500 dark:text-slate-400">
-            {Math.round(progress)}%
+            已完成 {Math.round(progress)}%
           </span>
         </div>
-            <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div role="progressbar" aria-label="面试作答进度" aria-valuemin={0} aria-valuemax={session.totalQuestions}
+              aria-valuenow={session.currentQuestionIndex} className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
           <motion.div
             className="h-full bg-gradient-to-r from-primary-500 to-primary-600 rounded-full"
             initial={{ width: 0 }}
@@ -128,7 +130,7 @@ export default function InterviewChatPanel({
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    提交
+                    {currentQuestion?.questionIndex === session.totalQuestions - 1 ? '提交并交卷' : '提交'}
                   </>
                 )}
               </motion.button>

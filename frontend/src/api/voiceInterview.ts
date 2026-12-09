@@ -73,6 +73,7 @@ export interface EvaluationStatusResponse {
  * Session metadata for history list
  */
 export interface SessionMeta {
+  overallScore?: number | null;
   sessionId: number;
   roleType: string;
   status: string;

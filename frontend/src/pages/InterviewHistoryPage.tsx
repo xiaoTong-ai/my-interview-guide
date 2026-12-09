@@ -325,7 +325,7 @@ export default function InterviewHistoryPage({
         evaluateStatus: session.evaluateStatus,
         evaluateError: session.evaluateError,
         evaluateStatusUpdatedAt: session.updatedAt,
-        overallScore: null,
+        overallScore: session.overallScore ?? null,
         actualDuration: session.actualDuration,
         createdAt: session.createdAt,
         voiceSessionId: session.sessionId,
@@ -535,7 +535,7 @@ export default function InterviewHistoryPage({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard icon={Users} label="面试总数" value={stats.totalCount} color="bg-primary-500" />
           <StatCard icon={CheckCircle} label="已完成" value={stats.completedCount} color="bg-emerald-500" />
-          <StatCard icon={TrendingUp} label="平均分数" value={stats.averageScore} suffix="分" color="bg-indigo-500" />
+          <StatCard icon={TrendingUp} label="平均分数" value={stats.averageScore ?? '—'} suffix={stats.averageScore == null ? undefined : '分'} color="bg-indigo-500" />
         </div>
       )}
 

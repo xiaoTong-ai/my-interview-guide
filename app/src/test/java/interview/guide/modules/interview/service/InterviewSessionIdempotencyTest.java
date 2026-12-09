@@ -23,6 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -145,6 +146,37 @@ class InterviewSessionIdempotencyTest {
     writes.verify(sessionCache).saveProgress(session, List.of(first.withAnswer("正式回答"), second),
         1, SessionStatus.IN_PROGRESS);
     verifyNoInteractions(evaluateStreamProducer);
+  }
+
+  @Test
+  @DisplayName("第十二题包含追问时，提交最后一个回答即交卷，不返回第十三题")
+  void finalFollowUpCompletesInterview() {
+    executeLockedOperation();
+    var questions = IntStream.range(0, 12).mapToObj(i -> InterviewQuestionDTO.create(
+        i, "题目" + i, "Java", "Java", null, i % 2 == 1, i % 2 == 1 ? i - 1 : null)).toList();
+    var session = new CachedSession("sid", "", null, null, null, questions,
+        11, SessionStatus.IN_PROGRESS, objectMapper);
+    when(sessionCache.getSession("sid")).thenReturn(Optional.of(session));
+    var request = new SubmitAnswerRequest("sid", 11, "最后一题的正式回答");
+    var response = service.submitAnswer(request);
+    assertThat(response.hasNextQuestion()).isFalse();
+    assertThat(response.nextQuestion()).isNull();
+    assertThat(response.currentIndex()).isEqualTo(12);
+    assertThat(response.totalQuestions()).isEqualTo(12);
+    verify(persistenceService).submitAnswer(request, questions.getLast(), 12, true);
+    verify(evaluateStreamProducer).sendEvaluateTask("sid");
+  }
+
+  @Test
+  @DisplayName("已交卷会话即使保留中途题号，也不能再次返回作答题目")
+  void completedSessionHasNoCurrentQuestion() {
+    executeLockedOperation();
+    var question = InterviewQuestionDTO.create(0, "主问题", "Java", "Java");
+    var session = new CachedSession("sid", "", null, null, null, List.of(question),
+        0, SessionStatus.COMPLETED, objectMapper);
+    when(sessionCache.getSession("sid")).thenReturn(Optional.of(session));
+    assertThat(service.getCurrentQuestion("sid")).isNull();
+    verifyNoInteractions(persistenceService);
   }
 
   @Test

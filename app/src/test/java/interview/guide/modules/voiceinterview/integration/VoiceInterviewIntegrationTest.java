@@ -15,6 +15,12 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import interview.guide.modules.voiceinterview.service.RecordingStore;
+import interview.guide.modules.voiceinterview.model.VoiceInterviewEvaluationEntity;
+import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewEvaluationRepository;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewMessageRepository;
+import interview.guide.common.model.AsyncTaskStatus;
+import java.util.List;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -117,6 +123,45 @@ class VoiceInterviewIntegrationTest {
 
     @Autowired
     private VoiceInterviewProperties properties;
+    @Autowired
+    private VoiceInterviewEvaluationRepository evaluationRepository;
+    @Autowired
+    private VoiceInterviewMessageRepository messageRepository;
+
+    @Test
+    @DisplayName("历史列表批量返回真实语音评分，空评估与评估中不产生分数，也不混入其他用户")
+    void historyIncludesCompletedScores() {
+        var scored = VoiceInterviewSessionEntity.builder().userId("score-owner")
+            .roleType("java-backend").currentPhase(VoiceInterviewSessionEntity.InterviewPhase.COMPLETED)
+            .evaluateStatus(AsyncTaskStatus.COMPLETED).build();
+        var empty = VoiceInterviewSessionEntity.builder().userId("score-owner")
+            .roleType("java-backend").currentPhase(VoiceInterviewSessionEntity.InterviewPhase.COMPLETED)
+            .evaluateStatus(AsyncTaskStatus.COMPLETED).build();
+        var pending = VoiceInterviewSessionEntity.builder().userId("score-owner")
+            .roleType("java-backend").currentPhase(VoiceInterviewSessionEntity.InterviewPhase.TECH)
+            .evaluateStatus(AsyncTaskStatus.PROCESSING).build();
+        var other = VoiceInterviewSessionEntity.builder().userId("other-owner")
+            .roleType("java-backend").currentPhase(VoiceInterviewSessionEntity.InterviewPhase.COMPLETED)
+            .evaluateStatus(AsyncTaskStatus.COMPLETED).build();
+        sessionRepository.saveAllAndFlush(List.of(scored, empty, pending, other));
+        evaluationRepository.saveAllAndFlush(List.of(
+            VoiceInterviewEvaluationEntity.builder().sessionId(scored.getId()).overallScore(66).build(),
+            VoiceInterviewEvaluationEntity.builder().sessionId(empty.getId()).build(),
+            VoiceInterviewEvaluationEntity.builder().sessionId(pending.getId()).overallScore(99).build(),
+            VoiceInterviewEvaluationEntity.builder().sessionId(other.getId()).overallScore(100).build()));
+        messageRepository.saveAllAndFlush(List.of(
+            VoiceInterviewMessageEntity.builder().sessionId(scored.getId()).messageType("DIALOGUE")
+                .sequenceNum(1).aiGeneratedText("提问").userRecognizedText("回答").build(),
+            VoiceInterviewMessageEntity.builder().sessionId(scored.getId()).messageType("SUMMARY")
+                .sequenceNum(-1).aiGeneratedText("摘要").build()));
+        var history = voiceInterviewService.getAllSessions("score-owner", null);
+        assertEquals(3, history.size());
+        var score = history.stream().filter(item -> item.getSessionId().equals(scored.getId())).findFirst().orElseThrow();
+        assertEquals(66, score.getOverallScore());
+        assertEquals(1L, score.getMessageCount());
+        assertTrue(history.stream().filter(item -> !item.getSessionId().equals(scored.getId()))
+            .allMatch(item -> item.getOverallScore() == null));
+    }
 
     @BeforeEach
     void setUp() {

@@ -60,6 +60,7 @@ export default function Interview({
   const [isCreating, setIsCreating] = useState(false);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const startedRef = useRef(false);
+  const submittingRef = useRef(false);
 
   const questionCount = initialConfig?.questionCount ?? 8;
   const llmProvider = initialConfig?.llmProvider ?? '';
@@ -100,8 +101,7 @@ export default function Interview({
         requestId,
       });
 
-      initSession(newSession);
-      onSessionCreated?.(newSession.sessionId);
+      if (initSession(newSession)) onSessionCreated?.(newSession.sessionId);
     } catch (err) {
       setError('创建面试失败，请重试');
       console.error(err);
@@ -133,6 +133,14 @@ export default function Interview({
 
   const initSession = (s: InterviewSession) => {
     setSession(s);
+    setError('');
+    if (s.status === 'COMPLETED' || s.status === 'EVALUATED'
+      || (s.questions.length > 0 && s.currentQuestionIndex >= s.questions.length)) {
+      setCurrentQuestion(null);
+      setMessages([]);
+      onInterviewComplete();
+      return false;
+    }
 
     if (s.questions.length > 0) {
       const idx = Math.min(s.currentQuestionIndex, s.questions.length - 1);
@@ -158,18 +166,20 @@ export default function Interview({
       }
       setMessages(restoredMessages);
     }
+    return true;
   };
 
   const handleSubmitAnswer = async () => {
-    if (!answer.trim() || !session || !currentQuestion) return;
+    if (submittingRef.current || !answer.trim() || !session || !currentQuestion) return;
 
+    submittingRef.current = true;
     setIsSubmitting(true);
+    setError('');
 
     const userMessage: Message = {
       type: 'user',
       content: answer
     };
-    setMessages(prev => [...prev, userMessage]);
 
     try {
       const response = await interviewApi.submitAnswer({
@@ -179,6 +189,15 @@ export default function Interview({
       });
 
       setAnswer('');
+      setMessages(prev => [...prev, userMessage]);
+      setSession(previous => previous ? {
+        ...previous,
+        totalQuestions: response.totalQuestions,
+        currentQuestionIndex: response.currentIndex,
+        status: response.hasNextQuestion ? 'IN_PROGRESS' : 'COMPLETED',
+        questions: previous.questions.map(question => question.questionIndex === currentQuestion.questionIndex
+          ? { ...question, userAnswer: answer.trim() } : question),
+      } : previous);
 
       if (response.hasNextQuestion && response.nextQuestion) {
         setCurrentQuestion(response.nextQuestion);
@@ -189,19 +208,30 @@ export default function Interview({
           questionIndex: response.nextQuestion!.questionIndex
         }]);
       } else {
+        setCurrentQuestion(null);
         onInterviewComplete();
       }
     } catch (err) {
-      setError('提交答案失败，请重试');
+      // 响应丢失时，后端可能已完成保存；恢复真实进度，避免再次作答最后一题。
+      const saved = await interviewApi.getSession(session.sessionId).catch(() => null);
+      if (saved && (saved.currentQuestionIndex > currentQuestion.questionIndex
+        || saved.status === 'COMPLETED' || saved.status === 'EVALUATED')) {
+        setAnswer('');
+        initSession(saved);
+      } else {
+        setError(err instanceof Error ? err.message : '提交答案失败，请重试');
+      }
       console.error(err);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleCompleteEarly = async () => {
-    if (!session) return;
+    if (!session || submittingRef.current) return;
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       await interviewApi.completeInterview(session.sessionId);
@@ -211,6 +241,7 @@ export default function Interview({
       setError('提前交卷失败，请重试');
       console.error(err);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -266,6 +297,7 @@ export default function Interview({
 
   return (
     <div className="pb-10">
+      {error && <p role="alert" className="mx-auto mb-4 max-w-4xl rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}
       <InterviewPageHeader
         title={title}
         subtitle={subtitle}

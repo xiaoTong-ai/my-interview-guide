@@ -31,6 +31,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -481,6 +483,14 @@ public class VoiceInterviewService {
             sessions = sessionRepository.findByUserIdOrderByUpdatedAtDesc(userId);
         }
 
+        if (sessions.isEmpty()) return List.of();
+        List<Long> sessionIds = sessions.stream().map(VoiceInterviewSessionEntity::getId).toList();
+        Map<Long, Integer> scores = new HashMap<>();
+        evaluationRepository.findScoresBySessionIds(sessionIds).forEach(score -> {
+            if (score.getOverallScore() != null) scores.put(score.getSessionId(), score.getOverallScore());
+        });
+        Map<Long, Long> counts = messageRepository.countMessagesBySessionIds(sessionIds).stream()
+            .collect(Collectors.toMap(item -> item.getSessionId(), item -> item.getMessageCount()));
         return sessions.stream()
             .map(session -> SessionMetaDTO.builder()
                 .sessionId(session.getId())
@@ -490,9 +500,11 @@ public class VoiceInterviewService {
                 .createdAt(session.getCreatedAt())
                 .updatedAt(session.getUpdatedAt())
                 .actualDuration(session.getActualDuration())
-                .messageCount(countDialogueMessages(session.getId()))
+                .messageCount(counts.getOrDefault(session.getId(), 0L))
                 .evaluateStatus(session.getEvaluateStatus() != null ? session.getEvaluateStatus().name() : null)
                 .evaluateError(session.getEvaluateError())
+                .overallScore(session.getEvaluateStatus() == AsyncTaskStatus.COMPLETED
+                    ? scores.get(session.getId()) : null)
                 .build())
             .collect(Collectors.toList());
     }

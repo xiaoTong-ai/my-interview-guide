@@ -382,6 +382,9 @@ public class InterviewSessionService {
 
     private InterviewQuestionDTO readCurrentQuestion(String sessionId) {
         CachedSession session = getOrRestoreSession(sessionId);
+        if (session.getStatus() == SessionStatus.COMPLETED || session.getStatus() == SessionStatus.EVALUATED) {
+            return null;
+        }
         List<InterviewQuestionDTO> questions = session.getQuestions(objectMapper);
 
         if (session.getCurrentIndex() >= questions.size()) {

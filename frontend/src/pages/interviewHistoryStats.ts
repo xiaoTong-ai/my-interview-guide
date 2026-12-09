@@ -7,7 +7,7 @@ export interface InterviewStatsItem {
 export interface InterviewStats {
   totalCount: number;
   completedCount: number;
-  averageScore: number;
+  averageScore: number | null;
 }
 
 export function isCompletedStatus(status: string): boolean {
@@ -31,11 +31,12 @@ export function calculateInterviewStats<T extends InterviewStatsItem>(
 ): InterviewStats {
   const source = isKnowledgeBaseView ? filteredItems : allItems;
   const evaluated = source.filter(isEvaluateCompleted);
-  const totalScore = evaluated.reduce((sum, item) => sum + (item.overallScore ?? 0), 0);
+  const scored = evaluated.filter(item => typeof item.overallScore === 'number' && Number.isFinite(item.overallScore));
+  const totalScore = scored.reduce((sum, item) => sum + item.overallScore!, 0);
 
   return {
     totalCount: source.length,
     completedCount: evaluated.length,
-    averageScore: evaluated.length > 0 ? Math.round(totalScore / evaluated.length) : 0,
+    averageScore: scored.length > 0 ? Math.round(totalScore / scored.length) : null,
   };
 }

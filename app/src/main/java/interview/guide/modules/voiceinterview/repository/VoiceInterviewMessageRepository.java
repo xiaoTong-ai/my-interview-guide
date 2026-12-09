@@ -4,6 +4,8 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Query;
+import java.util.Collection;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +15,15 @@ import java.util.Optional;
  */
 @Repository
 public interface VoiceInterviewMessageRepository extends JpaRepository<VoiceInterviewMessageEntity, Long> {
+    interface SessionMessageCount {
+        Long getSessionId();
+        Long getMessageCount();
+    }
+
+    @Query("select m.sessionId as sessionId, count(m.id) as messageCount "
+        + "from VoiceInterviewMessageEntity m where m.sessionId in :sessionIds "
+        + "and m.messageType <> 'SUMMARY' group by m.sessionId")
+    List<SessionMessageCount> countMessagesBySessionIds(Collection<Long> sessionIds);
 
     /**
      * 根据会话ID查找所有消息，按序号升序排列
