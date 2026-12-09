@@ -92,12 +92,13 @@ public class VoiceInterviewProperties {
         private int minQuestions;
         private int maxQuestions;
 
-        public DurationConfig(int min, int suggested, int max, int minQ, int maxQ) {
-            this.minDuration = min;
-            this.suggestedDuration = suggested;
-            this.maxDuration = max;
-            this.minQuestions = minQ;
-            this.maxQuestions = maxQ;
+        public DurationConfig(int minDuration, int suggestedDuration, int maxDuration,
+                              int minQuestions, int maxQuestions) {
+            this.minDuration = minDuration;
+            this.suggestedDuration = suggestedDuration;
+            this.maxDuration = maxDuration;
+            this.minQuestions = minQuestions;
+            this.maxQuestions = maxQuestions;
         }
     }
 

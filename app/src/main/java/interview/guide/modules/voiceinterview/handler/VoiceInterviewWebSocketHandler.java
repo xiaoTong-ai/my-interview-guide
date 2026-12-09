@@ -119,7 +119,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     /**
-     * 合并多段 STT 定稿后再触发 LLM 的延迟调度（与 {@link VoiceInterviewProperties#getUserUtteranceDebounceMs()} 配合）
+     * 手动提交的重试与 ASR 就绪检查调度；STT 定稿仅累计文本，不自动提交。
      */
     private final ScheduledExecutorService utteranceMergeScheduler = createUtteranceMergeScheduler();
 

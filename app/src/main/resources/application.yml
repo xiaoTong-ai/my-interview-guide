@@ -8,12 +8,6 @@ logging:
 
 server:
   port: 8080
-  # 明确指定HTTP响应编码
-  servlet:
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
 
 # SpringDoc OpenAPI / Swagger配置
 springdoc:
@@ -60,6 +54,11 @@ spring:
     baseline-version: 1
 
   servlet:
+    # Spring Boot 4 使用 spring.servlet.encoding 配置 HTTP 请求与响应编码。
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
     multipart:
       enabled: true
       max-file-size: 50MB  # 支持知识库上传（简历限制在业务层检查）
@@ -307,10 +306,6 @@ app:
         min-questions: ${APP_VOICE_INTERVIEW_PHASE_HR_MIN_QUESTIONS:2}
         max-questions: ${APP_VOICE_INTERVIEW_PHASE_HR_MAX_QUESTIONS:5}
 
-    # TTS configuration
-    tts:
-      default-voice: ${APP_VOICE_INTERVIEW_TTS_DEFAULT_VOICE:siyue}  # 思悦 - 温柔自然的女声
-
     # Qwen3 Realtime ASR Configuration
     qwen:
       asr:
@@ -339,14 +334,6 @@ app:
         speech-rate: 1.0
         volume: 60
 
-    # 用户说完一小段 STT 定稿后，再等多久（毫秒）才触发面试官回复；需大于 VAD 静音阈值以确保用户继续说话时 partials 能取消
-    user-utterance-debounce-ms: ${APP_VOICE_USER_UTTERANCE_DEBOUNCE_MS:2500}
-    # 触发提交前要求的最小静音时长（毫秒），从最后一次 STT 活动（含 partial）算起
-    min-silence-before-commit-ms: ${APP_VOICE_MIN_SILENCE_BEFORE_COMMIT_MS:2500}
-    # 当内容较短时先不提交，等待继续说（字符数）
-    min-commit-chars: ${APP_VOICE_MIN_COMMIT_CHARS:20}
-    # 最长等待用户继续补充的时间（毫秒），超时后强制提交
-    max-wait-for-continuation-ms: ${APP_VOICE_MAX_WAIT_FOR_CONTINUATION_MS:7000}
     # 语音面试单轮面试官回复最大长度（字符）
     ai-question-max-chars: ${APP_VOICE_AI_QUESTION_MAX_CHARS:120}
     # 是否按句子边合成边推送语音；开启后首段语音不用等待完整回复生成结束

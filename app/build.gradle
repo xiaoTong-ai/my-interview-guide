@@ -85,6 +85,8 @@ dependencies {
     implementation "org.mapstruct:mapstruct:${libs.versions.mapstruct.get()}"
     annotationProcessor "org.mapstruct:mapstruct-processor:${libs.versions.mapstruct.get()}"
     annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+    // 为 IDEA 和其他编辑器生成自定义 @ConfigurationProperties 的配置提示。
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
