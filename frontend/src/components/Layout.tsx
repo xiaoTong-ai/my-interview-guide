@@ -3,6 +3,7 @@ import {motion} from 'framer-motion';
 import {BookOpen, Calendar, ChevronRight, Database, FileStack, MessageSquare, Moon, Settings, Sparkles, Sun, Users,} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
 import {useState} from 'react';
+import { dynamicConfig } from '../utils/dynamicInterview';
 import UnifiedInterviewModal, {UnifiedInterviewConfig} from './UnifiedInterviewModal';
 import {ROUTES} from '../constants/routes';
 import { createUuid } from '../utils/uuid';
@@ -48,6 +49,10 @@ export default function Layout() {
 
   const handleInterviewStart = (config: UnifiedInterviewConfig) => {
     setInterviewModalPreset(null);
+    if (config.dynamicEnabled) {
+      navigate(ROUTES.dynamicCreate(createUuid()), { state: { dynamicConfig: dynamicConfig(config) } });
+      return;
+    }
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {

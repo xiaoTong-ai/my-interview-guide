@@ -1,3 +1,5 @@
+import DynamicInterviewHistory from '../components/DynamicInterviewHistory';
+import { dynamicInterviewApi } from '../api/dynamicInterview';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, FileText, Loader2, Mic, RefreshCw, Trash2 } from 'lucide-react';
@@ -22,6 +24,15 @@ export default function VoiceRecordingPage() {
   const sessionId = Number(value);
   const [timeline, setTimeline] = useState<RecordingTimeline | null>(null);
   const [legacy, setLegacy] = useState<InterviewMessage[]>([]);
+  const [dynamicId, setDynamicId] = useState<string>();
+  const [dynamicError, setDynamicError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setDynamicId(undefined);
+    dynamicInterviewApi.voice(sessionId).then(data => { if (active) { setDynamicId(data?.id); setDynamicError(''); } })
+      .catch(err => { if (active) setDynamicError(err instanceof Error ? err.message : '读取动态追问依据失败，请刷新重试'); });
+    return () => { active = false; };
+  }, [sessionId]);
   const [ended, setEnded] = useState(false);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -76,6 +87,8 @@ export default function VoiceRecordingPage() {
   };
 
   return <div className="mx-auto max-w-5xl pb-12">
+    {dynamicError && <p role="alert" className="mb-3 text-sm text-red-600">{dynamicError}</p>}
+    {dynamicId && <DynamicInterviewHistory id={dynamicId} />}
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Link to="/interviews" aria-label="返回面试记录" className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-700"><ArrowLeft className="h-5 w-5" /></Link>

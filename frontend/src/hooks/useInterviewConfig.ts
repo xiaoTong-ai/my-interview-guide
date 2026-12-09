@@ -52,6 +52,9 @@ export function useInterviewConfig(options?: {
   const [showMore, setShowMore] = useState(false);
   const [resumeId, setResumeId] = useState<number | undefined>(undefined);
   const [resumes, setResumes] = useState<ResumeListItem[]>([]);
+  const [dynamicEnabled, setDynamicEnabled] = useState(false);
+  const [style, setStyle] = useState<import('../types/dynamicInterview').InterviewerStyle>('STANDARD');
+  const [maxFollowUps, setMaxFollowUps] = useState(2);
   const [questionCount, setQuestionCount] = useState<number>(6);
   const [plannedDuration, setPlannedDuration] = useState(30);
   const [llmProvider, setLlmProvider] = useState(DEFAULT_LLM_PROVIDER);
@@ -128,6 +131,7 @@ export function useInterviewConfig(options?: {
     showMore, setShowMore,
     resumeId, setResumeId,
     resumes,
+    dynamicEnabled, setDynamicEnabled, style, setStyle, maxFollowUps, setMaxFollowUps,
     questionCount, setQuestionCount,
     plannedDuration, setPlannedDuration,
     llmProvider, setLlmProvider,

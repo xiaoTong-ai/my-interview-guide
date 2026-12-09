@@ -1,6 +1,8 @@
 export const ROUTES = {
   voiceRecordings: (sessionId: number) => `/voice-interview/${sessionId}/recordings`,
   voiceEvaluation: (sessionId: number) => `/voice-interview/${sessionId}/evaluation`,
+  dynamicCreate: (requestId: string) => `/interview/dynamic/create/${requestId}`,
+  dynamicSession: (id: string) => `/interview/dynamic/${id}`,
   login: '/login',
   profile: '/profile',
   interview: '/interview',

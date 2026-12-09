@@ -21,6 +21,11 @@ import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import interview.guide.modules.voiceinterview.service.VoiceRecordingService;
 import interview.guide.modules.voiceinterview.service.VoiceSessionBoundary;
+import interview.guide.modules.dynamicinterview.service.DynamicInterviewService;
+import interview.guide.modules.dynamicinterview.service.DynamicChanged;
+import interview.guide.modules.dynamicinterview.dto.DynamicRequests.AnswerRequest;
+import interview.guide.modules.dynamicinterview.dto.DynamicRequests.ControlRequest;
+import interview.guide.modules.dynamicinterview.dto.DynamicRequests.Action;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +45,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -77,6 +83,68 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
     private final LoginSessionService loginSessions;
     private final VoiceRecordingService recordings;
+    private final DynamicInterviewService dynamic;
+
+    @TransactionalEventListener
+    public void onDynamicQuestion(DynamicChanged event) {
+        if (event.voiceSessionId() == null || event.questionId() == null) return;
+        String id = event.voiceSessionId().toString();
+        WebSocketSession socket = sessions.get(id);
+        if (socket != null && socket.isOpen()) {
+            voicePipelineExecutor.execute(() -> deliverDynamicQuestion(id, socket, event.questionId(), false));
+        }
+    }
+
+    private String socketOwner(WebSocketSession socket) {
+        Object identity = socket.getAttributes().get(CurrentUser.ATTRIBUTE);
+        return identity instanceof CurrentUser.Identity user ? user.id() : null;
+    }
+
+    private void deliverDynamicQuestion(String id, WebSocketSession socket, String expected, boolean repeat) {
+        SessionState state = sessionStates.get(id);
+        if (state == null || !socket.isOpen()) return;
+        boolean generated = false;
+        long turnId = 0;
+        long generation = 0;
+        try {
+            String text;
+            synchronized (state) {
+                var progress = dynamic.voiceState(Long.valueOf(id), socketOwner(socket));
+                if (progress == null || !Set.of("ACTIVE", "GRACE").contains(progress.state())
+                    || !expected.equals(progress.currentQuestionId())) return;
+                if (!repeat && expected.equals(state.dynamicDeliveredQuestion)) return;
+                state.dynamicDeliveredQuestion = expected;
+                generation = state.dynamicGeneration.incrementAndGet();
+                text = progress.questions().stream().filter(q -> q.id().equals(expected))
+                    .findFirst().orElseThrow().question();
+                state.aiSpeaking.set(true);
+                recordings.beginAi(id);
+                turnId = recordings.currentAiTurn(id);
+                sendTextMessage(socket, text, true);
+            }
+            byte[] pcm = ttsService.synthesize(text);
+            synchronized (state) {
+                var current = dynamic.voiceState(Long.valueOf(id), socketOwner(socket));
+                if (state.dynamicGeneration.get() == generation && current != null
+                    && Set.of("ACTIVE", "GRACE").contains(current.state())
+                    && expected.equals(current.currentQuestionId()) && socket.isOpen()) {
+                    if (pcm != null && pcm.length > 0) sendAudio(socket, convertPcmToWav(pcm), text);
+                    generated = true;
+                }
+            }
+        } catch (Exception e) {
+            log.error("动态面试语音播报失败: {}", id, e);
+            sendError(socket, "问题已保存，语音播报失败，可重复播放或查看文字");
+        } finally {
+            synchronized (state) {
+                recordings.finishAiIfMatches(id, turnId, generated);
+                if (generation != 0 && state.dynamicGeneration.get() == generation) {
+                    state.aiSpeaking.set(false);
+                    state.aiSpeakEndAt.set(System.currentTimeMillis() + AI_SPEAK_COOLDOWN_MS);
+                }
+            }
+        }
+    }
 
     @TransactionalEventListener(fallbackExecution = true)
     public void onSessionBoundary(VoiceSessionBoundary event) {
@@ -268,8 +336,15 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
     private void triggerOpeningQuestionIfNeeded(String sessionId, WebSocketSession session) {
         voicePipelineExecutor.execute(() -> {
+            boolean openingStarted = false;
             try {
                 if (session == null || !session.isOpen()) {
+                    return;
+                }
+
+                var dynamicState = dynamic.voiceState(Long.valueOf(sessionId), socketOwner(session));
+                if (dynamicState != null) {
+                    deliverDynamicQuestion(sessionId, session, dynamicState.currentQuestionId(), false);
                     return;
                 }
 
@@ -296,6 +371,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
                 // 先落库再推前端，确保用户提交时 DB 中已有该条消息
                 recordings.beginAi(sessionId);
+                openingStarted = true;
                 saveMessage(sessionId, null, aiReply);
                 sendTextMessage(session, aiReply, true);
 
@@ -309,7 +385,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             } catch (Exception e) {
                 log.error("Failed to send opening question for session {}", sessionId, e);
             } finally {
-                recordings.finishAi(sessionId, session != null && session.isOpen());
+                if (openingStarted) recordings.finishAi(sessionId, session != null && session.isOpen());
             }
         });
     }
@@ -450,7 +526,9 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
             // WebSocket 异常断开时自动结束会话，防止状态永远停留在 IN_PROGRESS
             try {
-                interviewService.endSessionIfInProgress(sessionId);
+                if (!dynamic.disconnected(Long.valueOf(sessionId))) {
+                    interviewService.endSessionIfInProgress(sessionId);
+                }
             } catch (Exception endEx) {
                 log.warn("Failed to auto-end session {} after disconnect: {}", sessionId, endEx.getMessage());
             }
@@ -716,6 +794,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private void triggerLlmResponse(String sessionId, WebSocketSession session, SessionState state) {
         long turnStartNanos = System.nanoTime();
         boolean generated = false;
+        boolean dynamicTurn = false;
+        long dynamicGeneration = state.dynamicGeneration.get();
         state.aiSpeaking.set(true);
         try {
             if (!session.isOpen()) {
@@ -738,6 +818,15 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 return;
             }
 
+            var dynamicState = dynamic.voiceState(Long.valueOf(sessionId), socketOwner(session));
+            if (dynamicState != null) {
+                dynamicTurn = true;
+                dynamic.voiceSubmit(Long.valueOf(sessionId), socketOwner(session), new AnswerRequest(
+                    state.dynamicQuestionId, state.submissionId, state.dynamicRevision, userText));
+                sendSubtitle(session, userText, true);
+                state.setAccumulatedText("");
+                return;
+            }
             List<String> conversationHistory = getHistory(sessionId, sessionEntity.getLlmProvider());
             interviewService.saveMessage(sessionId, userText, null);
             recordings.beginAi(sessionId);
@@ -938,9 +1027,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 sendError(session, "AI响应失败: " + e.getMessage());
             }
         } finally {
-            recordings.finishAi(sessionId, generated);
-            state.aiSpeaking.set(false);
-            state.aiSpeakEndAt.set(System.currentTimeMillis() + AI_SPEAK_COOLDOWN_MS);
+            if (dynamicTurn) {
+                synchronized (state) {
+                    if (state.dynamicGeneration.get() == dynamicGeneration) state.aiSpeaking.set(false);
+                }
+            }
+            if (!dynamicTurn) {
+                recordings.finishAi(sessionId, generated);
+                state.aiSpeaking.set(false);
+                state.aiSpeakEndAt.set(System.currentTimeMillis() + AI_SPEAK_COOLDOWN_MS);
+            }
         }
     }
 
@@ -981,6 +1077,12 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                     || submittingState.isProcessing().get()) return;
                 if (control.getData() != null && control.getData().get("submissionId") instanceof String id
                     && !submittingState.submissions.add(id)) return;
+                submittingState.submissionId = control.getData() != null
+                    && control.getData().get("submissionId") instanceof String id ? id : UUID.randomUUID().toString();
+                submittingState.dynamicQuestionId = control.getData() != null
+                    && control.getData().get("questionId") instanceof String id ? id : null;
+                submittingState.dynamicRevision = control.getData() != null
+                    && control.getData().get("revision") instanceof Number version ? version.longValue() : -1;
                 if (control.getData() != null) {
                     Object textObj = control.getData().get("text");
                     if (textObj instanceof String text && !text.isBlank()) {
@@ -1003,6 +1105,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 break;
             case "end_interview":
                 interviewService.endSession(sessionId);
+                break;
+            case "dynamic_repeat":
+                WebSocketSession socket = sessions.get(sessionId);
+                if (socket != null && control.getData() != null
+                    && control.getData().get("revision") instanceof Number version) {
+                    var progress = dynamic.voiceControl(Long.valueOf(sessionId), socketOwner(socket),
+                        new ControlRequest(UUID.randomUUID().toString(), version.longValue(), Action.REPEAT, null));
+                    voicePipelineExecutor.execute(() -> deliverDynamicQuestion(sessionId, socket,
+                        progress.currentQuestionId(), true));
+                }
                 break;
             case "start_phase":
                 interviewService.startPhase(sessionId, control.getPhase());
@@ -1460,6 +1572,11 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private static class SessionState {
         private volatile boolean capturePaused;
         private final Set<String> submissions = ConcurrentHashMap.newKeySet();
+        private volatile String submissionId;
+        private volatile String dynamicQuestionId;
+        private volatile long dynamicRevision = -1;
+        private volatile String dynamicDeliveredQuestion;
+        private final AtomicLong dynamicGeneration = new AtomicLong();
         private final AtomicBoolean asrConfigurationFailed = new AtomicBoolean();
         private final AtomicReference<String> accumulatedText = new AtomicReference<>("");
         private final AtomicBoolean processing = new AtomicBoolean(false);

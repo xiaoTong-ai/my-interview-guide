@@ -1,5 +1,5 @@
 import { mockAuthenticatedUser } from './helpers/auth';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => { await mockAuthenticatedUser(page); });
 
@@ -11,6 +11,7 @@ const NEXT_USER_SUBTITLE = '当前这一轮我会使用唯一索引保证幂等�
 test.describe('语音面试', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    await page.route('**/api/dynamic-interviews/voice/*', route => route.fulfill({ json: { code: 200, message: 'success', data: null } }));
 
     await page.addInitScript(() => {
       type SocketMessage = {
@@ -179,4 +180,92 @@ test.describe('语音面试', () => {
     await page.getByTestId('voice-end-interview').click();
     await expect(page).toHaveURL(/\/interviews$/);
   });
+
+  test('动态语音提交绑定问题和进度版本，重复问题不提交回答', async ({ page }) => {
+    const progress = {
+      id: 'dyn-voice-browser', voiceSessionId: 42, state: 'ACTIVE', style: 'STANDARD',
+      skillId: 'java-backend', difficulty: 'mid', revision: 7, mainNumber: 1, mainTotal: 3,
+      maxFollowUps: 2, remainingSeconds: 300, graceSeconds: 0, error: null, currentQuestionId: 'voice-q1',
+      questions: [{ id: 'voice-q1', question: '介绍你的项目', followUpRound: 0, answer: null }], events: [],
+    };
+    await page.route('**/api/dynamic-interviews/**', route => route.fulfill({ json: { code: 200, message: 'success', data: progress } }));
+    await page.goto('/voice-interview?skillId=java-backend&duration=15');
+    await expect(page.getByRole('region', { name: '动态面试控制' })).toBeVisible();
+    await page.getByRole('button', { name: '重复问题', exact: true }).click();
+    const recordButton = page.getByTestId('voice-recorder-toggle');
+    await expect(recordButton).toBeEnabled();
+    await recordButton.click();
+    await expect(page.getByTestId('voice-current-user-text')).toHaveText(USER_SUBTITLE);
+    await page.getByTestId('voice-submit-answer').click();
+    const sent = await page.evaluate(() => (window as Window & {
+      __voiceTestSentMessages?: { type: string; action?: string; data?: Record<string, unknown> }[];
+    }).__voiceTestSentMessages);
+    const submitted = sent?.filter(message => message.action === 'submit') ?? [];
+    expect(submitted).toHaveLength(1);
+    expect(submitted[0].data).toMatchObject({ questionId: 'voice-q1', revision: 7, text: USER_SUBTITLE });
+    expect(sent?.some(message => message.action === 'dynamic_repeat' && message.data?.revision === 7)).toBe(true);
+  });
+
+  async function mockAgentInterview(page: Page, dynamic: boolean, paused = false) {
+    const creations: Record<string, unknown>[] = [];
+    const session = { sessionId: 42, skillId: 'ai-agent-dev', roleType: 'JAVA_BACKEND',
+      currentPhase: 'TECH', status: paused ? 'PAUSED' : 'IN_PROGRESS', plannedDuration: 30,
+      webSocketUrl: '/ws/voice-interview/42' };
+    const progress = { id: 'dyn-agent-title', voiceSessionId: 42, skillId: 'ai-agent-dev',
+      state: 'ACTIVE', style: 'STANDARD', difficulty: 'mid', revision: 0, mainNumber: 1, mainTotal: 6,
+      maxFollowUps: 2, remainingSeconds: 1800, graceSeconds: 0, error: null, currentQuestionId: 'agent-q1',
+      questions: [{ id: 'agent-q1', question: '如何设计 Agent 的工具调用？', followUpRound: 0, answer: null }], events: [] };
+    await page.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (!path.startsWith('/api/') || path === '/api/auth/me') return route.fallback();
+      let data: unknown = [];
+      if (path === '/api/interview/skills') data = [
+        { id: 'java-backend', name: 'Java 后端开发', description: 'Java', categories: [] },
+        { id: 'ai-agent-dev', name: 'AI Agent 开发', description: 'Agent', categories: [] },
+      ];
+      if (path === '/api/voice-interview/sessions' && route.request().method() === 'POST') {
+        creations.push(route.request().postDataJSON()); data = session;
+      }
+      if (path === '/api/voice-interview/sessions/42') data = session;
+      if (path.endsWith('/42/resume')) data = { ...session, status: 'IN_PROGRESS' };
+      if (path.startsWith('/api/dynamic-interviews')) {
+        data = dynamic ? progress : null;
+        if (path === '/api/dynamic-interviews' && route.request().method() === 'POST') creations.push(route.request().postDataJSON());
+      }
+      return route.fulfill({ json: { code: 200, message: 'success', data } });
+    });
+    return creations;
+  }
+
+  for (const dynamic of [false, true]) {
+    test(`${dynamic ? '动态' : '普通'}语音面试从岗位选择进入后显示 AI Agent，刷新后仍保持一致`, async ({ page }) => {
+      const creations = await mockAgentInterview(page, dynamic);
+      await page.goto('/interview-hub');
+      await page.getByRole('button', { name: 'AI Agent 开发', exact: true }).click();
+      await page.getByRole('button', { name: /语音面试 实时语音对话/ }).click();
+      if (dynamic) await page.getByLabel('动态追问模式').check();
+      await page.getByRole('button', { name: '开始语音面试', exact: true }).click();
+      const title = page.getByRole('heading', { name: 'AI Agent 开发', exact: true });
+      await expect(title).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Java 后端开发', exact: true })).toHaveCount(0);
+      expect(creations).toHaveLength(1);
+      expect(creations[0].skillId).toBe('ai-agent-dev');
+      if (dynamic) expect(creations[0].kind).toBe('VOICE');
+      await page.reload();
+      await expect(title).toBeVisible();
+    });
+  }
+
+  for (const paused of [false, true]) {
+    test(`恢复${paused ? '已暂停' : '进行中'}的语音面试使用会话岗位，忽略过期的 URL 岗位`, async ({ page }) => {
+      const creations = await mockAgentInterview(page, false, paused);
+      await page.addInitScript(() => {
+        window.history.replaceState({ usr: { voiceSessionId: 42 }, key: 'agent-resume', idx: 0 }, '');
+      });
+      await page.goto('/voice-interview?skillId=java-backend');
+      await expect(page.getByRole('heading', { name: 'AI Agent 开发', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Java 后端开发', exact: true })).toHaveCount(0);
+      expect(creations).toHaveLength(0);
+    });
+  }
 });

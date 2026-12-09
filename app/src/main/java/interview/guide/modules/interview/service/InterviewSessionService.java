@@ -417,6 +417,9 @@ public class InterviewSessionService {
     }
 
     private SubmitAnswerResponse submitCurrentAnswer(SubmitAnswerRequest request) {
+        if (request.sessionId().startsWith("dyn-")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "请通过动态面试入口提交回答");
+        }
         CachedSession session = getOrRestoreSession(request.sessionId());
         List<InterviewQuestionDTO> questions = session.getQuestions(objectMapper);
 
@@ -486,6 +489,9 @@ public class InterviewSessionService {
     }
 
     private void saveCurrentDraft(SubmitAnswerRequest request) {
+        if (request.sessionId().startsWith("dyn-")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "动态面试草稿在当前页面填写，正式提交后保存");
+        }
         CachedSession session = getOrRestoreSession(request.sessionId());
         List<InterviewQuestionDTO> questions = session.getQuestions(objectMapper);
 
@@ -534,6 +540,9 @@ public class InterviewSessionService {
     }
 
     private void completeSession(String sessionId) {
+        if (sessionId.startsWith("dyn-")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "请通过动态面试入口结束面试");
+        }
         CachedSession session = getOrRestoreSession(sessionId);
 
         if (session.getStatus() == SessionStatus.COMPLETED || session.getStatus() == SessionStatus.EVALUATED) {

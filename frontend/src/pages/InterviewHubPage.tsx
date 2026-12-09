@@ -1,3 +1,5 @@
+import DynamicInterviewOptions from '../components/DynamicInterviewOptions';
+import { dynamicConfig } from '../utils/dynamicInterview';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -98,6 +100,14 @@ export default function InterviewHubPage() {
       return;
     }
 
+    if (config.dynamicEnabled) {
+      navigate(ROUTES.dynamicCreate(createUuid()), { state: { dynamicConfig: dynamicConfig({
+        ...config, skillName, techEnabled: true, projectEnabled: true, hrEnabled: true,
+        customJdText: config.isCustomSkill ? config.parsedCustomJdText : undefined,
+        customCategories: config.isCustomSkill ? config.customCategories : undefined,
+      }) } });
+      return;
+    }
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {
@@ -348,7 +358,8 @@ export default function InterviewHubPage() {
             </div>
           </div>
 
-          {/* 更多选项 */}
+          <DynamicInterviewOptions config={config} />
+                {/* 更多选项 */}
           <button
             onClick={() => config.setShowMore(!config.showMore)}
             className="w-full flex items-center gap-2 py-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
@@ -389,7 +400,7 @@ export default function InterviewHubPage() {
                 </div>
 
                 {/* 文字面试 - 题目数 */}
-                {config.mode === 'text' && (
+                {!config.dynamicEnabled && config.mode === 'text' && (
                   <div>
                     <label className="flex items-center gap-2 mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
                       题目数量
@@ -413,7 +424,7 @@ export default function InterviewHubPage() {
                 )}
 
                 {/* 语音面试 - 时长 */}
-                {config.mode === 'voice' && (
+                {!config.dynamicEnabled && config.mode === 'voice' && (
                   <div className="bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
                     <div className="flex items-center justify-between mb-3">
                       <p className="font-semibold text-sm text-slate-900 dark:text-white">计划面试时长</p>

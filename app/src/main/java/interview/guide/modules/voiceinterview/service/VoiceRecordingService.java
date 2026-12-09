@@ -121,6 +121,7 @@ public class VoiceRecordingService implements DisposableBean {
     long sid = Long.parseLong(sessionId);
     Capture capture = captures.computeIfAbsent(sid, ignored -> new Capture());
     synchronized (capture) {
+      if (capture.ai != null) store.finish(capture.ai.getId(), "INTERRUPTED", "已切换到下一次播报");
       capture.ai = store.begin(sid, "AI");
       capture.aiIndex = 0;
     }
@@ -168,6 +169,15 @@ public class VoiceRecordingService implements DisposableBean {
     synchronized (capture) {
       if (capture.ai != null) store.finish(capture.ai.getId(), "RECORDING",
           "部分面试官语音未生成，已保留实际收到的片段与文字");
+    }
+  }
+
+  /** 过期的异步播报只能结束自己的录音，不能关闭后续问题的录音。 */
+  public void finishAiIfMatches(String sessionId, long turnId, boolean completed) {
+    Capture capture = captures.get(Long.parseLong(sessionId));
+    if (capture == null || turnId == 0) return;
+    synchronized (capture) {
+      if (capture.ai != null && capture.ai.getId() == turnId) finishAi(sessionId, completed);
     }
   }
 

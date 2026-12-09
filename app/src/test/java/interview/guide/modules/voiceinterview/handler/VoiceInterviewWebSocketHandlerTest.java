@@ -11,6 +11,7 @@ import interview.guide.modules.voiceinterview.service.QwenAsrService;
 import interview.guide.modules.voiceinterview.service.QwenTtsService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import interview.guide.modules.voiceinterview.service.VoiceRecordingService;
+import interview.guide.modules.dynamicinterview.service.DynamicInterviewService;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
@@ -210,7 +211,8 @@ class VoiceInterviewWebSocketHandlerTest {
         properties,
         meterRegistryProvider,
         mock(LoginSessionService.class),
-        recordings
+        recordings,
+        mock(DynamicInterviewService.class)
     );
   }
 

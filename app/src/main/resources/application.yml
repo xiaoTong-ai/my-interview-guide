@@ -94,6 +94,11 @@ spring:
 
 # Application custom configuration
 app:
+  dynamic-interview:
+    answer-grace-seconds: ${APP_DYNAMIC_ANSWER_GRACE_SECONDS:60}
+    decision-lease-seconds: ${APP_DYNAMIC_DECISION_LEASE_SECONDS:120}
+    disconnect-seconds: ${APP_DYNAMIC_DISCONNECT_SECONDS:20}
+    duplicate-similarity: ${APP_DYNAMIC_DUPLICATE_SIMILARITY:0.78}
   voice-recording:
     staging-directory: ${APP_VOICE_RECORDING_STAGING_DIRECTORY:./data/voice-staging}
     segment-seconds: ${APP_VOICE_RECORDING_SEGMENT_SECONDS:5}

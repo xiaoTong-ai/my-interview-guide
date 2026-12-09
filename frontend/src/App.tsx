@@ -10,6 +10,9 @@ import { ROUTE_PATTERNS, ROUTES } from './constants/routes';
 import { createUuid } from './utils/uuid';
 
 // Lazy load components
+const DynamicInterviewPage = lazy(() => import('./pages/DynamicInterviewPage'));
+const DynamicInterviewCreatePage = lazy(() => import('./pages/DynamicInterviewCreatePage'));
+const DynamicInterviewHistory = lazy(() => import('./components/DynamicInterviewHistory'));
 const UploadPage = lazy(() => import('./pages/UploadPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -151,6 +154,8 @@ function InterviewWrapper() {
     navigate(ROUTES.interviewSession(sessionId), { replace: true, state: entryState });
   };
 
+  const dynamicId = activeSessionId ?? entryState.sessionIdToResume;
+  if (dynamicId?.startsWith('dyn-')) return <Navigate to={ROUTES.dynamicSession(dynamicId)} replace />;
   if (!requestId && !activeSessionId && !entryState.sessionIdToResume) {
     return (
       <Navigate
@@ -219,6 +224,8 @@ function App() {
             <Route path={ROUTES.interview.slice(1)} element={<InterviewWrapper />} />
 
             {/* 创建中的文本面试，请求 ID 用于刷新幂等 */}
+            <Route path="interview/dynamic/create/:requestId" element={<DynamicInterviewCreatePage />} />
+            <Route path="interview/dynamic/:id" element={<DynamicInterviewPage />} />
             <Route path={ROUTE_PATTERNS.interviewCreate} element={<InterviewWrapper />} />
 
             {/* 进行中的文本面试，刷新时按会话 ID 恢复 */}
@@ -386,6 +393,7 @@ function InterviewDetailPageWrapper() {
           面试详情 #{sessionId!.slice(-8)}
         </h1>
       </div>
+      {sessionId?.startsWith("dyn-") && <DynamicInterviewHistory id={sessionId} />}
       <TextInterviewTimeline sessionId={sessionId!} />
       <InterviewDetailPanel interview={interview} />
     </div>

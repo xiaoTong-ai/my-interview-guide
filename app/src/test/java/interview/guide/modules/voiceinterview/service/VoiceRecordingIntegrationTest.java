@@ -132,6 +132,24 @@ class VoiceRecordingIntegrationTest {
   }
 
   @Test
+  @DisplayName("过期播报不能结束新问题录音，被替换的旧播报标记中断")
+  void stalePlaybackCannotCloseNewTurn() {
+    String id = sessionId.toString();
+    service.beginAi(id);
+    long old = service.currentAiTurn(id);
+    service.aiText(id, "旧问题", true);
+    service.beginAi(id);
+    long current = service.currentAiTurn(id);
+    service.aiText(id, "新问题", true);
+    service.finishAiIfMatches(id, old, true);
+    assertThat(service.currentAiTurn(id)).isEqualTo(current);
+    assertThat(turns.findById(old).orElseThrow().getStatus()).isEqualTo("INTERRUPTED");
+    service.finishAiIfMatches(id, current, true);
+    assertThat(service.currentAiTurn(id)).isZero();
+    assertThat(turns.findById(current).orElseThrow().getStatus()).isEqualTo("GENERATED");
+  }
+
+  @Test
   @DisplayName("保存主问题和十秒录音的两个分段，原始转写与提交文本独立，归档可重入")
   void archiveAndReplay() {
     String id = sessionId.toString();

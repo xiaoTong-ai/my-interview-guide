@@ -1,3 +1,5 @@
+import DynamicVoiceControls from '../components/DynamicVoiceControls';
+import type { DynamicSession } from '../types/dynamicInterview';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Clock, PhoneOff, AlertCircle, Bot, Mic, ArrowLeft, SendHorizonal } from 'lucide-react';
@@ -47,8 +49,8 @@ export default function VoiceInterviewPage() {
         plannedDuration: Number.isFinite(urlDuration) && urlDuration > 0 ? urlDuration : 15,
       }
     : undefined;
-  const presetVoiceConfig = entryState.voiceConfig ?? queryVoiceConfig;
-  const effectiveSkillId = presetVoiceConfig?.skillId ?? urlSkillId ?? 'java-backend';
+  const presetVoiceConfig = resumeSessionId ? undefined : entryState.voiceConfig ?? queryVoiceConfig;
+  const [sessionSkillId, setSessionSkillId] = useState<string>();
 
   const [isRecording, setIsRecording] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -62,11 +64,15 @@ export default function VoiceInterviewPage() {
   const [aiAudio, setAiAudio] = useState('');
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [templateName, setTemplateName] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAsrReady, setIsAsrReady] = useState(false);
 
+  const [dynamicProgress, setDynamicProgress] = useState<DynamicSession | null>(null);
+  const dynamicRef = useRef<DynamicSession | null>(null);
+  const pendingAnswerRef = useRef<string>('');
   const [skills, setSkills] = useState<SkillDTO[]>([]);
+  const effectiveSkillId = dynamicProgress?.skillId || sessionSkillId || presetVoiceConfig?.skillId;
+  const templateName = effectiveSkillId ? getTemplateName(effectiveSkillId, skills) : '正在加载面试岗位…';
 
   // Refs
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -290,13 +296,6 @@ export default function VoiceInterviewPage() {
     skillApi.listSkills().then(setSkills).catch(console.error);
   }, []);
 
-  // Derive template name from skills
-  useEffect(() => {
-    if (skills.length > 0 && effectiveSkillId) {
-      setTemplateName(getTemplateName(effectiveSkillId, skills));
-    }
-  }, [skills, effectiveSkillId]);
-
   // Cleanup on unmount — 自动暂停未结束的 session
   useEffect(() => {
     return () => {
@@ -378,18 +377,23 @@ export default function VoiceInterviewPage() {
     if (!wsRef.current || !wsRef.current.isConnected()) {
       return;
     }
+    if (dynamicRef.current && !['ACTIVE', 'GRACE'].includes(dynamicRef.current.state)) return;
     if (!userText.trim() || isAiSpeakingRef.current || isSubmitting) {
       return;
     }
     setIsRecording(false);
     setSubmitting(true);
     const text = userText.trim();
-    setMessages(prev => [
+    if (!dynamicRef.current) setMessages(prev => [
       ...prev,
       { role: 'user', text, id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
     ]);
     setUserText('');
-    wsRef.current.sendControl('submit', { text, submissionId: createUuid() });
+    pendingAnswerRef.current = text;
+    const dynamic = dynamicRef.current;
+    wsRef.current.sendControl('submit', { text, submissionId: createUuid(),
+      ...(dynamic ? { questionId: dynamic.currentQuestionId, revision: dynamic.revision } : {}),
+    });
   }, [userText, isSubmitting, setSubmitting]);
 
   const createWebSocketHandlers = useCallback(() => ({
@@ -405,6 +409,7 @@ export default function VoiceInterviewPage() {
       }
       // isFinal=true 由 triggerLlmResponse 触发，表示本轮用户回答已提交到 LLM
       if (isFinal && text.trim()) {
+        pendingAnswerRef.current = '';
         setMessages(prev => {
           const last = prev[prev.length - 1];
           if (last?.role === 'user' && last.text.trim() === text.trim()) {
@@ -524,6 +529,9 @@ export default function VoiceInterviewPage() {
     },
     onErrorMessage: (message: string) => {
       setError(message || '语音面试服务异常，请稍后重试');
+      setSubmitting(false);
+      setAiSpeaking(false);
+      if (pendingAnswerRef.current) { setUserText(pendingAnswerRef.current); pendingAnswerRef.current = ''; }
       if (message.includes('语音识别')) {
         setIsAsrReady(false);
       }
@@ -581,6 +589,7 @@ export default function VoiceInterviewPage() {
       });
 
       setSessionId(session.sessionId);
+      setSessionSkillId(session.skillId || config.skillId || session.roleType);
       setCurrentPhase(session.currentPhase);
 
       connectWithHandlers(session.sessionId);
@@ -600,10 +609,14 @@ export default function VoiceInterviewPage() {
 
     try {
       const [session, history] = await Promise.all([
-        voiceInterviewApi.resumeSession(id),
+        voiceInterviewApi.getSession(id).then(session => {
+          if (session.status === 'COMPLETED') throw new Error('面试已结束，请到面试记录查看报告');
+          return session.status === 'IN_PROGRESS' ? session : voiceInterviewApi.resumeSession(id);
+        }),
         voiceInterviewApi.getMessages(id),
       ]);
       setSessionId(session.sessionId);
+      setSessionSkillId(session.skillId || session.roleType);
       setCurrentPhase(session.currentPhase);
 
       if (session.startTime) {
@@ -747,9 +760,41 @@ export default function VoiceInterviewPage() {
     navigate('/history');
   };
 
+  const onDynamicProgress = useCallback((data: DynamicSession) => {
+    const previous = dynamicRef.current;
+    dynamicRef.current = data;
+    setDynamicProgress(data);
+    const question = data.questions.find(item => item.id === data.currentQuestionId);
+    if (question && previous?.currentQuestionId !== data.currentQuestionId && !isAiSpeakingRef.current) {
+      commitAiMessage(question.question);
+    }
+    if (['PAUSED', 'FAILED', 'COMPLETED'].includes(data.state)) {
+      setIsRecording(false);
+      audioPlayerRef.current?.pause();
+      if (chunkPlaybackSourceRef.current) {
+        chunkPlaybackSourceRef.current.onended = null;
+        chunkPlaybackSourceRef.current.stop();
+        chunkPlaybackSourceRef.current = null;
+      }
+      chunkQueueRef.current = [];
+      isChunkPlayingRef.current = false;
+      aiAudioPendingRef.current = false;
+      setAiAudio('');
+      reportPlayback('INTERRUPTED');
+      clearPendingAiTextCommit();
+      clearAudioPlaybackWatchdog();
+      setSubmitting(false);
+      setAiSpeaking(false);
+    }
+    if (data.state === 'ACTIVE' && previous?.state === 'PAUSED' && !wsRef.current?.isConnected()) {
+      connectWithHandlers(data.voiceSessionId!);
+    }
+    if (data.state === 'COMPLETED') navigate('/interviews', { replace: true });
+  }, [clearPendingAiTextCommit, clearAudioPlaybackWatchdog, setSubmitting, setAiSpeaking, connectWithHandlers, commitAiMessage, reportPlayback, navigate]);
+  const dynamicCanAnswer = !dynamicProgress || ['ACTIVE', 'GRACE'].includes(dynamicProgress.state);
   // 提交按钮是否可用
-  const canSubmit = !!userText.trim() && !isAiSpeaking && !isSubmitting && connectionStatus === 'connected';
-  const canRecord = connectionStatus === 'connected' && isAsrReady && !isAiSpeaking && !isSubmitting;
+  const canSubmit = dynamicCanAnswer && !!userText.trim() && !isAiSpeaking && !isSubmitting && connectionStatus === 'connected';
+  const canRecord = dynamicCanAnswer && connectionStatus === 'connected' && isAsrReady && !isAiSpeaking && !isSubmitting;
   const recorderHint = connectionStatus !== 'connected'
     ? '正在连接服务器...'
     : !isAsrReady
@@ -800,6 +845,8 @@ export default function VoiceInterviewPage() {
           icon={<Mic className="w-6 h-6 text-white" />}
         />
 
+        {sessionId && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
+          onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); }} />}
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4" />
@@ -820,7 +867,7 @@ export default function VoiceInterviewPage() {
                     <ArrowLeft className="w-4 h-4" />
                   </button>
                   <div>
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{templateName || effectiveSkillId}</h2>
+                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{templateName}</h2>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs px-2 py-0.5 bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 rounded-full">
                         {getPhaseLabel(currentPhase)}
@@ -894,7 +941,7 @@ export default function VoiceInterviewPage() {
 
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
               <div className="flex items-center justify-center gap-6">
-                <button
+                {!dynamicProgress && <button
                   onClick={() => {
                     const choice = window.confirm('暂停面试？\n确定 = 短暂停（5分钟）\n取消 = 离开并保存');
                     handlePause(choice ? 'short' : 'long');
@@ -904,7 +951,7 @@ export default function VoiceInterviewPage() {
                   title="暂停"
                 >
                   暂停
-                </button>
+                </button>}
 
                 <AudioRecorder
                   isRecording={isRecording}
@@ -933,6 +980,7 @@ export default function VoiceInterviewPage() {
                 </button>
 
                 <button
+                  hidden={!!dynamicProgress}
                   data-testid="voice-end-interview"
                   onClick={handleEndInterview}
                   disabled={connectionStatus !== 'connected'}

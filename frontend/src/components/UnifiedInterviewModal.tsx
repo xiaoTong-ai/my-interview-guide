@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import DynamicInterviewOptions from './DynamicInterviewOptions';
+import type { InterviewerStyle } from '../types/dynamicInterview';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X, Sparkles, FileText, Mic,
@@ -12,6 +14,9 @@ export type { InterviewMode, Difficulty };
 export { DIFFICULTY_OPTIONS };
 
 export interface UnifiedInterviewConfig {
+  dynamicEnabled?: boolean;
+  style?: InterviewerStyle;
+  maxFollowUps?: number;
   mode: InterviewMode;
   skillId: string;
   skillName: string;
@@ -74,6 +79,7 @@ export default function UnifiedInterviewModal({
     }
 
     onStart({
+      dynamicEnabled: config.dynamicEnabled, style: config.style, maxFollowUps: config.maxFollowUps,
       mode: config.mode,
       skillId: config.skillId,
       skillName: selectedSkill?.name || '自定义',
@@ -346,6 +352,7 @@ export default function UnifiedInterviewModal({
                   </div>
                 </div>
 
+                <DynamicInterviewOptions config={config} />
                 {/* 更多选项 */}
                 <button
                   onClick={() => config.setShowMore(!config.showMore)}
@@ -387,7 +394,7 @@ export default function UnifiedInterviewModal({
                       </div>
 
                       {/* 文字面试 - 题目数 */}
-                      {config.mode === 'text' && (
+                      {!config.dynamicEnabled && config.mode === 'text' && (
                         <div>
                           <label className="flex items-center gap-2 mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
                             题目数量
@@ -411,7 +418,7 @@ export default function UnifiedInterviewModal({
                       )}
 
                       {/* 语音面试 - 时长 */}
-                      {config.mode === 'voice' && (
+                      {!config.dynamicEnabled && config.mode === 'voice' && (
                         <div className="bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
                           <div className="flex items-center justify-between mb-3">
                             <p className="font-semibold text-sm text-slate-900 dark:text-white">计划面试时长</p>
