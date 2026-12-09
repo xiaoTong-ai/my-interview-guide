@@ -4,6 +4,7 @@ import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.config.LlmProviderProperties;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
+import interview.guide.common.security.CurrentUser;
 import interview.guide.modules.llmprovider.dto.CreateProviderRequest;
 import interview.guide.modules.llmprovider.dto.DefaultProviderDTO;
 import interview.guide.modules.llmprovider.dto.UpdateProviderRequest;
@@ -16,8 +17,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -88,6 +94,43 @@ class LlmProviderConfigServiceTest {
         assertEquals(List.of("deployment-model", "other-model"), preset.models());
         assertEquals("deployment-embedding", preset.embeddingModel());
     }
+
+  @ParameterizedTest
+  @CsvSource({"USER, false", "ADMIN, true"})
+  @DisplayName("普通用户看不到服务连接配置，管理员可查看且模型选择信息保持完整")
+  void filtersProviderConnectionSettingsByRole(String role, boolean canViewSettings) {
+    var config = new LlmProviderProperties.ProviderConfig();
+    config.setBaseUrl("https://provider.example/v1");
+    config.setApiKey("sk-test-example-key");
+    config.setModel("chat-model");
+    config.setEmbeddingModel("embedding-model");
+    when(properties.getProviders()).thenReturn(Map.of("custom", config));
+    when(properties.getDefaultProvider()).thenReturn("custom");
+    when(properties.getDefaultEmbeddingProvider()).thenReturn("custom");
+    var request = new MockHttpServletRequest();
+    request.setAttribute(CurrentUser.ATTRIBUTE,
+        new CurrentUser.Identity("test-user", "tester", role, 0, "csrf"));
+    RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+    try {
+      var providers = service.listVisibleProviders();
+      assertEquals(1, providers.size());
+      var provider = providers.getFirst();
+      assertEquals(canViewSettings ? config.getBaseUrl() : "", provider.baseUrl());
+      assertEquals(canViewSettings ? service.maskApiKey(config.getApiKey()) : "",
+          provider.maskedApiKey());
+      assertEquals("custom", provider.id());
+      assertEquals("chat-model", provider.model());
+      assertEquals("embedding-model", provider.embeddingModel());
+      assertTrue(provider.supportsEmbedding());
+      assertTrue(provider.defaultChatProvider());
+      assertTrue(provider.defaultEmbeddingProvider());
+      assertEquals("https://provider.example/v1", config.getBaseUrl());
+      assertEquals("sk-test-example-key", config.getApiKey());
+    } finally {
+      RequestContextHolder.resetRequestAttributes();
+    }
+  }
 
     @Nested
     @DisplayName("启动校验")

@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,7 +38,7 @@ class LlmProviderControllerTest {
     }
 
     @Test
-    @DisplayName("listProviders 返回 provider 列表")
+    @DisplayName("listProviders 返回按当前用户权限过滤的 provider 列表")
     void listProvidersReturnsProviderList() {
         ProviderDTO dto = ProviderDTO.builder()
             .id("dashscope")
@@ -46,13 +47,15 @@ class LlmProviderControllerTest {
             .model("qwen")
             .embeddingModel("text-embedding-v3")
             .build();
-        when(configService.listProviders()).thenReturn(List.of(dto));
+        when(configService.listVisibleProviders()).thenReturn(List.of(dto));
 
         Result<List<ProviderDTO>> result = controller.listProviders();
 
         assertEquals(200, result.getCode());
         assertEquals(1, result.getData().size());
         assertEquals("dashscope", result.getData().get(0).id());
+        verify(configService).listVisibleProviders();
+        verify(configService, never()).listProviders();
     }
 
     @Test
