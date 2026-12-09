@@ -95,6 +95,11 @@ spring:
 
 # Application custom configuration
 app:
+  voice-recording:
+    staging-directory: ${APP_VOICE_RECORDING_STAGING_DIRECTORY:./data/voice-staging}
+    segment-seconds: ${APP_VOICE_RECORDING_SEGMENT_SECONDS:5}
+    max-session-bytes: ${APP_VOICE_RECORDING_MAX_SESSION_BYTES:209715200}
+    max-attempts: ${APP_VOICE_RECORDING_MAX_ATTEMPTS:3}
   auth:
     session-ttl: ${APP_AUTH_SESSION_TTL:12h}
     secure-cookie: ${APP_AUTH_SECURE_COOKIE:false}

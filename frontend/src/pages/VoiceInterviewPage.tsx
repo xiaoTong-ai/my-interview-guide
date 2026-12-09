@@ -7,6 +7,7 @@ import InterviewPageHeader from '../components/InterviewPageHeader';
 import RealtimeSubtitle from '../components/RealtimeSubtitle';
 import { skillApi, type SkillDTO } from '../api/skill';
 import { getTemplateName } from '../utils/voiceInterview';
+import { createUuid } from '../utils/uuid';
 import {
   voiceInterviewApi,
   connectWebSocket,
@@ -87,6 +88,23 @@ export default function VoiceInterviewPage() {
   const isChunkPlayingRef = useRef(false);
   const chunkPlaybackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const drainCheckRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const playbackTurnRef = useRef<number | undefined>();
+  const playbackStartedRef = useRef(0);
+  const reportPlayback = useCallback((status: 'STARTED' | 'COMPLETED' | 'INTERRUPTED' | 'FAILED') => {
+    if (!playbackTurnRef.current) return;
+    if (status === 'STARTED') {
+      if (playbackStartedRef.current) return;
+      playbackStartedRef.current = Date.now();
+    }
+    wsRef.current?.sendControl('playback', {
+      turnId: playbackTurnRef.current, status,
+      playedMs: playbackStartedRef.current ? Date.now() - playbackStartedRef.current : 0,
+    });
+    if (status !== 'STARTED') {
+      playbackTurnRef.current = undefined;
+      playbackStartedRef.current = 0;
+    }
+  }, []);
   // Ref to track latest aiText for async callbacks (avoids stale closure)
   const aiTextRef = useRef('');
   useEffect(() => { aiTextRef.current = aiText; }, [aiText]);
@@ -158,6 +176,7 @@ export default function VoiceInterviewPage() {
   }, []);
 
   const finishAiPlayback = useCallback(() => {
+    reportPlayback('INTERRUPTED');
     aiAudioPendingRef.current = false;
     clearAudioPlaybackWatchdog();
     setAiSpeaking(false);
@@ -172,6 +191,7 @@ export default function VoiceInterviewPage() {
     commitAiMessage,
     setAiSpeaking,
     setSubmitting,
+    reportPlayback,
   ]);
 
   // --- Chunked audio playback via AudioContext ---
@@ -202,7 +222,8 @@ export default function VoiceInterviewPage() {
       playNextChunk();
     };
     source.start(0);
-  }, [getAudioContext]);
+    reportPlayback('STARTED');
+  }, [getAudioContext, reportPlayback]);
 
   const scheduleChunkDrainCompletion = useCallback(() => {
     const startedAt = Date.now();
@@ -212,6 +233,7 @@ export default function VoiceInterviewPage() {
     }
     drainCheckRef.current = setInterval(() => {
       if (chunkQueueRef.current.length === 0 && !isChunkPlayingRef.current) {
+        reportPlayback('COMPLETED');
         clearInterval(drainCheckRef.current!);
         drainCheckRef.current = null;
         setAiSpeaking(false);
@@ -226,7 +248,7 @@ export default function VoiceInterviewPage() {
         setSubmitting(false);
       }
     }, 100);
-  }, [clearPendingAiTextCommit, commitAiMessage, setAiSpeaking, setSubmitting]);
+  }, [clearPendingAiTextCommit, commitAiMessage, setAiSpeaking, setSubmitting, reportPlayback]);
 
   const handleAudioChunk = useCallback((base64Wav: string, _index: number, isLast: boolean) => {
     try {
@@ -278,6 +300,7 @@ export default function VoiceInterviewPage() {
   // Cleanup on unmount — 自动暂停未结束的 session
   useEffect(() => {
     return () => {
+      reportPlayback('INTERRUPTED');
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
@@ -366,7 +389,7 @@ export default function VoiceInterviewPage() {
       { role: 'user', text, id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
     ]);
     setUserText('');
-    wsRef.current.sendControl('submit', { text });
+    wsRef.current.sendControl('submit', { text, submissionId: createUuid() });
   }, [userText, isSubmitting, setSubmitting]);
 
   const createWebSocketHandlers = useCallback(() => ({
@@ -397,7 +420,8 @@ export default function VoiceInterviewPage() {
         setUserText(text);
       }
     },
-    onAudioResponse: (audioData: string, text: string) => {
+    onAudioResponse: (audioData: string, text: string, turnId?: number) => {
+      playbackTurnRef.current = turnId;
       const hasAudio = !!(audioData && audioData.length > 0);
       const normalized = (text || '').trim();
       if (hasAudio) {
@@ -467,7 +491,8 @@ export default function VoiceInterviewPage() {
       setConnectionStatus('disconnected');
       setIsAsrReady(false);
     },
-    onAudioChunk: (data: string, index: number, isLast: boolean) => {
+    onAudioChunk: (data: string, index: number, isLast: boolean, turnId?: number) => {
+      playbackTurnRef.current = turnId;
       handleAudioChunk(data, index, isLast);
     },
     onControl: (action: string, message?: string) => {
@@ -680,13 +705,11 @@ export default function VoiceInterviewPage() {
   };
 
   const handleLongPause = async () => {
+    reportPlayback('INTERRUPTED');
     endedByUserRef.current = true;
     if (pauseTimeoutRef.current) {
       clearTimeout(pauseTimeoutRef.current);
       pauseTimeoutRef.current = null;
-    }
-    if (wsRef.current) {
-      wsRef.current.disconnect();
     }
     if (isRecording) {
       setIsRecording(false);
@@ -694,6 +717,7 @@ export default function VoiceInterviewPage() {
     if (!sessionId) return;
     try {
       await voiceInterviewApi.pauseSession(sessionId);
+      wsRef.current?.disconnect();
       navigate('/interviews');
     } catch (error) {
       alert('暂停失败，请重试');
@@ -701,6 +725,7 @@ export default function VoiceInterviewPage() {
   };
 
   const handleEndInterview = async () => {
+    reportPlayback('INTERRUPTED');
     endedByUserRef.current = true;
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -942,9 +967,10 @@ export default function VoiceInterviewPage() {
           ref={audioPlayerRef}
           src={`data:audio/wav;base64,${aiAudio}`}
           onEnded={() => {
+            reportPlayback('COMPLETED');
             finishAiPlayback();
           }}
-          onPlay={() => setAiSpeaking(true)}
+          onPlay={() => { reportPlayback('STARTED'); setAiSpeaking(true); }}
           autoPlay
           style={{ display: 'none' }}
         />

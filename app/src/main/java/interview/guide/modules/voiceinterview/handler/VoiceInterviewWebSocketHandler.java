@@ -19,6 +19,8 @@ import interview.guide.modules.voiceinterview.service.QwenAsrService;
 import interview.guide.modules.voiceinterview.service.InterviewSpeechSynthesizer;
 import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import interview.guide.modules.voiceinterview.service.VoiceRecordingService;
+import interview.guide.modules.voiceinterview.service.VoiceSessionBoundary;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -73,6 +76,29 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private final VoiceInterviewProperties voiceInterviewProperties;
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
     private final LoginSessionService loginSessions;
+    private final VoiceRecordingService recordings;
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onSessionBoundary(VoiceSessionBoundary event) {
+        String id = event.sessionId().toString();
+        SessionState state = sessionStates.get(id);
+        if (state != null) {
+            state.capturePaused = !"RESUME".equals(event.action());
+            if (state.capturePaused && state.getProcessingThread() != null) {
+                state.getProcessingThread().interrupt();
+            }
+        }
+        if ("END".equals(event.action()) || "DELETE".equals(event.action())) {
+            WebSocketSession connection = sessions.get(id);
+            if (connection != null) {
+                try {
+                    connection.close(CloseStatus.NORMAL.withReason("面试已结束"));
+                } catch (Exception e) {
+                    log.warn("关闭已结束的面试连接失败: {}", id, e);
+                }
+            }
+        }
+    }
 
     @TransactionalEventListener(fallbackExecution = true)
     public void closeRevokedConnections(AuthenticationRevoked event) {
@@ -269,6 +295,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 }
 
                 // 先落库再推前端，确保用户提交时 DB 中已有该条消息
+                recordings.beginAi(sessionId);
                 saveMessage(sessionId, null, aiReply);
                 sendTextMessage(session, aiReply, true);
 
@@ -281,6 +308,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 log.info("Opening question sent for session {}", sessionId);
             } catch (Exception e) {
                 log.error("Failed to send opening question for session {}", sessionId, e);
+            } finally {
+                recordings.finishAi(sessionId, session != null && session.isOpen());
             }
         });
     }
@@ -404,6 +433,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
         String sessionId = extractSessionId(session);
         try {
+            recordings.interrupt(sessionId);
             sessions.remove(sessionId);
             SessionState removedState = sessionStates.remove(sessionId);
             if (removedState != null) {
@@ -537,12 +567,17 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
         // AI 正在说话或处于回声冷却期时，丢弃麦克风输入，防止回声触发 LLM
         SessionState state = sessionStates.get(sessionId);
-        if (state == null || state.asrConfigurationFailed.get() || state.isAiSpeakingOrCooldown()) {
+        if (state == null || state.capturePaused || state.isProcessing().get()
+            || state.asrConfigurationFailed.get() || state.isAiSpeakingOrCooldown()) {
             return;
         }
 
         try {
             byte[] audioData = Base64.getDecoder().decode(base64Audio);
+            if (audioData.length % 2 != 0) {
+                throw new IllegalArgumentException("PCM 音频数据不完整");
+            }
+            recordings.appendUser(sessionId, audioData);
             log.debug("Received audio data for session {}, size: {} bytes", sessionId, audioData.length);
 
             try {
@@ -601,7 +636,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         }
 
         // 用户已提交或 AI 正在回答时，丢弃上一轮迟到的 partial/final，防止污染下一轮字幕。
-        if (state.isProcessing().get() || state.isAiSpeakingOrCooldown()) {
+        if (state.capturePaused || state.isProcessing().get() || state.isAiSpeakingOrCooldown()) {
             log.debug("Discarding late STT result for session {}, final={}, textLength={}",
                 sessionId, isFinalSegment, recognizedText.length());
             return;
@@ -618,6 +653,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
         // 合并多次 VAD 切段，只更新实时字幕；是否提交给 LLM 由前端手动 submit 控制
         state.appendFinalSttSegment(recognizedText);
+        recordings.recognized(sessionId, recognizedText);
         sendSubtitle(session, state.getMergeBufferPreview(), false);
     }
 
@@ -646,6 +682,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         long mergeWaitMs = Math.max(0, System.currentTimeMillis() - mergeStartAt);
         recordTimerMillis("app.voice.interview.asr.merge_wait", mergeWaitMs, "status", "success");
         state.setAccumulatedText(userText);
+        // 正式提交先保存原始回答；即使 LLM 失败，用户的回答和录音也不会消失。
+        try {
+            recordings.submitUser(sessionId, userText);
+        } catch (Exception e) {
+            state.setMergeBufferDirectly(userText);
+            state.isProcessing().set(false);
+            log.error("保存语音回答失败: session={}", sessionId, e);
+            sendError(session, "回答保存失败，请重新提交");
+            return;
+        }
         log.info("Merged user utterance for session {}, triggering LLM (length {})", sessionId, userText.length());
 
         // 提交到虚拟线程执行阻塞的 LLM+TTS 管线，立即释放调度器线程
@@ -669,6 +715,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
      */
     private void triggerLlmResponse(String sessionId, WebSocketSession session, SessionState state) {
         long turnStartNanos = System.nanoTime();
+        boolean generated = false;
         state.aiSpeaking.set(true);
         try {
             if (!session.isOpen()) {
@@ -692,6 +739,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             }
 
             List<String> conversationHistory = getHistory(sessionId, sessionEntity.getLlmProvider());
+            interviewService.saveMessage(sessionId, userText, null);
+            recordings.beginAi(sessionId);
 
             long llmStartNanos = System.nanoTime();
             AtomicLong firstTokenAtNanos = new AtomicLong(0);
@@ -757,7 +806,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
                 sendSubtitle(session, userText, true);
                 sendTextMessage(session, aiReply, true);
-                saveMessage(sessionId, userText, aiReply);
+                saveMessage(sessionId, null, aiReply);
 
                 // 按顺序收集所有 TTS 结果（带超时，防止单句 TTS 挂死阻塞整条管道）
                 if (chunkEmitter != null) {
@@ -824,6 +873,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
                     if (!audioSentByFallback) {
                         if (totalSize > 0 && session.isOpen()) {
+                            if (failedCount > 0) recordings.aiAudioGap(sessionId);
                             byte[] mergedPcm = new byte[totalSize];
                             int offset = 0;
                             for (byte[] chunk : pcmChunks) {
@@ -853,7 +903,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
                 sendSubtitle(session, userText, true);
                 sendTextMessage(session, aiReply, true);
-                saveMessage(sessionId, userText, aiReply);
+                saveMessage(sessionId, null, aiReply);
 
                 long ttsStartNanos = System.nanoTime();
                 log.info("[Session: {}] Starting TTS synthesis for text (length: {})",
@@ -875,6 +925,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             }
 
             state.setAccumulatedText("");
+            generated = true;
             recordTimerSinceNanos("app.voice.interview.turn.duration", turnStartNanos, "status", "success");
             incrementCounter("app.voice.interview.turn.completed", "status", "success");
 
@@ -887,6 +938,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 sendError(session, "AI响应失败: " + e.getMessage());
             }
         } finally {
+            recordings.finishAi(sessionId, generated);
             state.aiSpeaking.set(false);
             state.aiSpeakEndAt.set(System.currentTimeMillis() + AI_SPEAK_COOLDOWN_MS);
         }
@@ -924,6 +976,11 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
         switch (control.getAction()) {
             case "submit":
+                SessionState submittingState = sessionStates.get(sessionId);
+                if (submittingState == null || submittingState.capturePaused
+                    || submittingState.isProcessing().get()) return;
+                if (control.getData() != null && control.getData().get("submissionId") instanceof String id
+                    && !submittingState.submissions.add(id)) return;
                 if (control.getData() != null) {
                     Object textObj = control.getData().get("text");
                     if (textObj instanceof String text && !text.isBlank()) {
@@ -934,6 +991,15 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                     }
                 }
                 flushMergedUtteranceToLlm(sessionId);
+                break;
+            case "playback":
+                if (control.getData() != null
+                    && control.getData().get("turnId") instanceof Number turn
+                    && control.getData().get("status") instanceof String status) {
+                    Object elapsed = control.getData().get("playedMs");
+                    recordings.playback(sessionId, turn.longValue(), status,
+                        elapsed instanceof Number number ? number.longValue() : 0);
+                }
                 break;
             case "end_interview":
                 interviewService.endSession(sessionId);
@@ -954,6 +1020,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     private void sendAudio(WebSocketSession session, byte[] audio, String text) {
+        recordings.aiAudio(extractSessionId(session), audio);
         if (!session.isOpen()) {
             return;
         }
@@ -963,6 +1030,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         sendMessage(session, toJson(Map.of(
                 "type", "audio",
                 "data", base64Audio,
+                "turnId", recordings.currentAiTurn(extractSessionId(session)),
                 "text", text
         )));
     }
@@ -972,6 +1040,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     private void sendTextMessage(WebSocketSession session, String text, boolean isFinal) {
+        recordings.aiText(extractSessionId(session), text, isFinal);
         sendMessage(session, toJson(Map.of(
                 "type", "text",
                 "content", text,
@@ -1000,6 +1069,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     private void sendAudioChunk(WebSocketSession session, byte[] wavAudio, int index, boolean isLast) {
+        recordings.aiAudio(extractSessionId(session), wavAudio);
         if (!session.isOpen()) {
             return;
         }
@@ -1007,6 +1077,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         sendMessage(session, toJson(Map.of(
                 "type", "audio_chunk",
                 "data", base64Audio,
+                "turnId", recordings.currentAiTurn(extractSessionId(session)),
                 "index", index,
                 "isLast", isLast
         )));
@@ -1034,6 +1105,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         private final Map<Integer, CompletableFuture<byte[]>> futures = new ConcurrentHashMap<>();
         private final AtomicInteger nextIndex = new AtomicInteger();
         private final AtomicInteger emittedChunks = new AtomicInteger();
+        private final AtomicInteger failedChunks = new AtomicInteger();
         private final Object lock = new Object();
         private final CompletableFuture<Integer> completion;
         private volatile int totalChunks = -1;
@@ -1077,13 +1149,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         int awaitCompletion() {
             long timeoutSec = Math.max(ttsTimeoutSec + 2, (ttsTimeoutSec + 1) * Math.max(1, nextIndex.get()));
             try {
-                return completion.get(timeoutSec, TimeUnit.SECONDS);
+                int emitted = completion.get(timeoutSec, TimeUnit.SECONDS);
+                if (emitted > 0 && failedChunks.get() > 0) recordings.aiAudioGap(sessionId);
+                return emitted;
             } catch (Exception e) {
                 log.warn("[Session: {}] Streaming TTS chunk emitter did not finish cleanly: {}",
                     sessionId, e.getMessage());
                 completion.cancel(true);
                 int emitted = emittedChunks.get();
                 if (emitted > 0) {
+                    recordings.aiAudioGap(sessionId);
                     sendAudioComplete(session);
                 }
                 return emitted;
@@ -1108,8 +1183,11 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                         if (pcm != null && pcm.length > 0 && session.isOpen()) {
                             sendAudioChunk(session, convertPcmToWav(pcm), index, false);
                             emittedChunks.incrementAndGet();
+                        } else {
+                            failedChunks.incrementAndGet();
                         }
                     } catch (Exception e) {
+                        failedChunks.incrementAndGet();
                         future.cancel(true);
                         log.warn("[Session: {}] Streaming TTS chunk {} failed", sessionId, index, e);
                     } finally {
@@ -1380,6 +1458,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
      * Internal class to hold session state
      */
     private static class SessionState {
+        private volatile boolean capturePaused;
+        private final Set<String> submissions = ConcurrentHashMap.newKeySet();
         private final AtomicBoolean asrConfigurationFailed = new AtomicBoolean();
         private final AtomicReference<String> accumulatedText = new AtomicReference<>("");
         private final AtomicBoolean processing = new AtomicBoolean(false);

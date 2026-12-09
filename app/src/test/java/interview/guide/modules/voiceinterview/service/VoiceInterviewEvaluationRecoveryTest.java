@@ -22,6 +22,8 @@ import org.redisson.api.RedissonClient;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
+import static org.mockito.Mockito.mock;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,7 +73,9 @@ class VoiceInterviewEvaluationRecoveryTest {
             redissonClient,
             properties,
             voiceEvaluateStreamProducer,
-            llmProviderRegistry
+            llmProviderRegistry,
+            mock(RecordingStore.class),
+            mock(ApplicationEventPublisher.class)
         );
         lenient().when(redissonClient.<VoiceInterviewSessionEntity>getBucket(anyString()))
             .thenReturn(sessionBucket);

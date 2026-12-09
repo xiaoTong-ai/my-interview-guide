@@ -17,6 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.redisson.api.RedissonClient;
 
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
+import static org.mockito.Mockito.mock;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +56,9 @@ class VoiceInterviewSummaryPersistenceTest {
         redissonClient,
         properties,
         evaluateStreamProducer,
-        llmProviderRegistry
+        llmProviderRegistry,
+        mock(RecordingStore.class),
+        mock(ApplicationEventPublisher.class)
     );
   }
 

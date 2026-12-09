@@ -14,6 +14,7 @@ import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProduc
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import interview.guide.modules.voiceinterview.service.RecordingStore;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -70,6 +71,9 @@ class VoiceInterviewIntegrationTest {
             return client;
         }
         @Bean VoiceEvaluateStreamProducer producer() { return mock(VoiceEvaluateStreamProducer.class); }
+        @Bean RecordingStore recordingStore() {
+            return mock(RecordingStore.class);
+        }
     }
 
     private static HttpServer server;

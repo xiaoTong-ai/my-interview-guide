@@ -42,8 +42,8 @@ public interface VoiceInterviewMessageRepository extends JpaRepository<VoiceInte
         Long sessionId, String messageType, Pageable pageable);
 
     Optional<VoiceInterviewMessageEntity>
-        findFirstBySessionIdAndUserRecognizedTextIsNullAndAiGeneratedTextIsNotNullOrderBySequenceNumDesc(
-            Long sessionId);
+        findFirstBySessionIdAndMessageTypeNotAndUserRecognizedTextIsNullAndAiGeneratedTextIsNotNullOrderBySequenceNumDesc(
+            Long sessionId, String messageType);
 
     long countBySessionId(Long sessionId);
 

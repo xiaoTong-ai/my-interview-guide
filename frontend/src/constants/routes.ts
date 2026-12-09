@@ -1,4 +1,6 @@
 export const ROUTES = {
+  voiceRecordings: (sessionId: number) => `/voice-interview/${sessionId}/recordings`,
+  voiceEvaluation: (sessionId: number) => `/voice-interview/${sessionId}/evaluation`,
   login: '/login',
   profile: '/profile',
   interview: '/interview',
@@ -10,6 +12,7 @@ export const ROUTES = {
 } as const;
 
 export const ROUTE_PATTERNS = {
+  voiceRecordings: 'voice-interview/:sessionId/recordings',
   interviewCreate: 'interview/create/:requestId',
   interviewSession: 'interview/session/:activeSessionId',
 } as const;

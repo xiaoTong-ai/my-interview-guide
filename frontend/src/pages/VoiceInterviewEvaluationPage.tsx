@@ -5,6 +5,8 @@ import { EvaluationStatusResponse, VoiceEvaluationDetail, voiceInterviewApi } fr
 import InterviewDetailPanel from '../components/InterviewDetailPanel';
 import type { InterviewDetail } from '../api/history';
 import { getVoiceEvaluationPresentation } from './voiceEvaluationStatus.ts';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '../constants/routes';
 
 export default function VoiceInterviewEvaluationPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -172,6 +174,7 @@ export default function VoiceInterviewEvaluationPage() {
             {evaluationPresentation.description}
           </p>
           <div className="flex items-center gap-3 justify-center mt-6">
+            <Link to={ROUTES.voiceRecordings(Number(sessionId))} className="text-primary-600">查看问答与录音</Link>
             {evaluationPresentation.retryable && (
               <button
                 onClick={handleRetry}
@@ -201,6 +204,7 @@ export default function VoiceInterviewEvaluationPage() {
           <p className="text-slate-600 dark:text-slate-300 text-lg mb-2">评估报告生成失败</p>
           <p className="text-slate-400 text-sm mb-6">{error}</p>
           <div className="flex items-center gap-3 justify-center">
+            <Link to={ROUTES.voiceRecordings(Number(sessionId))} className="text-primary-600">查看问答与录音</Link>
             <button
               onClick={handleRetry}
               className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 flex items-center gap-2"
@@ -240,6 +244,7 @@ export default function VoiceInterviewEvaluationPage() {
           </div>
         </div>
         <InterviewDetailPanel interview={interviewDetail} />
+        <Link to={ROUTES.voiceRecordings(Number(sessionId))} className="mt-5 inline-block text-primary-600">查看原始问答与录音</Link>
       </div>
     </div>
   );

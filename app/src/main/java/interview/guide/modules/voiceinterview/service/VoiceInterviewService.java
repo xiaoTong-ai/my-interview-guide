@@ -20,6 +20,7 @@ import interview.guide.modules.voiceinterview.repository.VoiceInterviewMessageRe
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
@@ -56,6 +57,8 @@ public class VoiceInterviewService {
     private final VoiceInterviewProperties properties;
     private final VoiceEvaluateStreamProducer voiceEvaluateStreamProducer;
     private final LlmProviderRegistry llmProviderRegistry;
+    private final RecordingStore recordingStore;
+    private final ApplicationEventPublisher events;
 
     private static final String SESSION_CACHE_KEY_PREFIX = "voice:interview:session:";
     private static final int CACHE_TTL_HOURS = 1;
@@ -147,6 +150,7 @@ public class VoiceInterviewService {
 
         sessionRepository.save(session);
         invalidateSessionCache(session.getId());
+        events.publishEvent(new VoiceSessionBoundary(session.getId(), "END"));
 
         log.info("Ended voice interview session: {}, duration: {} seconds, evaluation triggered",
                 session.getId(), session.getActualDuration());
@@ -245,12 +249,14 @@ public class VoiceInterviewService {
     @Transactional
     public void saveMessage(String sessionId, String userText, String aiText) {
         Long sessionIdLong = parseSessionId(sessionId);
-        VoiceInterviewSessionEntity session = getSession(sessionIdLong);
+        VoiceInterviewSessionEntity session = sessionRepository.findByIdForUpdate(sessionIdLong).orElse(null);
 
         if (session == null) {
             log.warn("Cannot save message - session not found: {}", sessionId);
             return;
         }
+
+        if (session.getEndTime() != null) return;
 
         String normalizedUserText = VoiceInterviewMessageEntity.trimToNull(userText);
         String normalizedAiText = VoiceInterviewMessageEntity.trimToNull(aiText);
@@ -258,6 +264,12 @@ public class VoiceInterviewService {
         boolean answerAttached = normalizedUserText != null
             && fillLatestUnansweredQuestion(sessionIdLong, normalizedUserText);
         if (normalizedAiText == null) {
+            if (normalizedUserText != null && !answerAttached) {
+                messageRepository.save(VoiceInterviewMessageEntity.builder()
+                    .sessionId(sessionIdLong).messageType("USER_SPEECH")
+                    .phase(session.getCurrentPhase()).userRecognizedText(normalizedUserText)
+                    .sequenceNum(getNextSequenceNum(sessionIdLong)).build());
+            }
             return;
         }
 
@@ -279,8 +291,8 @@ public class VoiceInterviewService {
 
     private boolean fillLatestUnansweredQuestion(Long sessionId, String userText) {
         return messageRepository
-            .findFirstBySessionIdAndUserRecognizedTextIsNullAndAiGeneratedTextIsNotNullOrderBySequenceNumDesc(
-                sessionId)
+            .findFirstBySessionIdAndMessageTypeNotAndUserRecognizedTextIsNullAndAiGeneratedTextIsNotNullOrderBySequenceNumDesc(
+                sessionId, VoiceInterviewMessageEntity.MESSAGE_TYPE_SUMMARY)
             .map(message -> {
                 message.setUserRecognizedText(userText);
                 messageRepository.save(message);
@@ -412,6 +424,7 @@ public class VoiceInterviewService {
         invalidateSessionCache(sessionIdLong);
 
         log.info("Session {} paused, reason: {}", sessionId, reason);
+        events.publishEvent(new VoiceSessionBoundary(sessionIdLong, "PAUSE"));
     }
 
     /**
@@ -442,6 +455,7 @@ public class VoiceInterviewService {
 
         log.info("Session {} resumed with {} messages in conversation history",
             sessionId, countDialogueMessages(sessionIdLong));
+        events.publishEvent(new VoiceSessionBoundary(sessionIdLong, "RESUME"));
 
         return buildSessionResponse(saved);
     }
@@ -685,9 +699,12 @@ public class VoiceInterviewService {
         if (!sessionRepository.existsById(sessionId)) {
             throw new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND, "会话不存在: " + sessionId);
         }
+        recordingStore.deleteSessionData(sessionId);
         evaluationRepository.findBySessionId(sessionId).ifPresent(evaluationRepository::delete);
         messageRepository.deleteBySessionId(sessionId);
         sessionRepository.deleteById(sessionId);
+        invalidateSessionCache(sessionId);
+        events.publishEvent(new VoiceSessionBoundary(sessionId, "DELETE"));
         log.info("Deleted voice interview session: {}", sessionId);
     }
 

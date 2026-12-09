@@ -10,6 +10,10 @@ import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
 import interview.guide.modules.voiceinterview.service.QwenAsrService;
 import interview.guide.modules.voiceinterview.service.QwenTtsService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import interview.guide.modules.voiceinterview.service.VoiceRecordingService;
+import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
+import interview.guide.common.exception.BusinessException;
+import interview.guide.common.exception.ErrorCode;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -43,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -62,6 +67,8 @@ class VoiceInterviewWebSocketHandlerTest {
   private DashscopeLlmService llmService;
   @Mock
   private VoiceInterviewService interviewService;
+  @Mock
+  private VoiceRecordingService recordings;
   @Mock
   private VoiceContextCompressor voiceContextCompressor;
   @Mock
@@ -202,7 +209,8 @@ class VoiceInterviewWebSocketHandlerTest {
         voiceHistoryLoader,
         properties,
         meterRegistryProvider,
-        mock(LoginSessionService.class)
+        mock(LoginSessionService.class),
+        recordings
     );
   }
 
@@ -221,6 +229,29 @@ class VoiceInterviewWebSocketHandlerTest {
     isProcessing.setAccessible(true);
     ((AtomicBoolean) isProcessing.invoke(state)).set(processing);
     fieldMap("sessionStates").put(sessionId, state);
+  }
+
+  @Test
+  @DisplayName("模型回复失败之前已经保存用户回答，不依赖 AI 回复写入")
+  void persistsAnswerBeforeModelFailure() throws Exception {
+    var properties = new VoiceInterviewProperties();
+    properties.setLlmStreamingEnabled(false);
+    handler = newHandler(properties, new ObjectMapper());
+    var socket = mock(WebSocketSession.class);
+    when(socket.isOpen()).thenReturn(true);
+    prepareSttState("42", socket, false);
+    Object state = fieldMap("sessionStates").get("42");
+    ReflectionTestUtils.invokeMethod(state, "setAccumulatedText", "我的回答");
+    var session = VoiceInterviewSessionEntity.builder().id(42L).build();
+    when(interviewService.getSession(42L)).thenReturn(session);
+    when(llmService.chat(anyString(), any(), any())).thenThrow(
+        new BusinessException(ErrorCode.BAD_REQUEST, "模拟模型不可用"));
+    ReflectionTestUtils.invokeMethod(handler, "triggerLlmResponse", "42", socket, state);
+    var order = inOrder(interviewService, llmService);
+    order.verify(interviewService).saveMessage("42", "我的回答", null);
+    order.verify(llmService).chat(anyString(), any(), any());
+    verify(recordings).finishAi("42", false);
+    verify(interviewService, never()).saveMessage("42", "我的回答", "AI 回复");
   }
 
   private void invokeHandleSttResult(

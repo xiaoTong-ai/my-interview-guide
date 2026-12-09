@@ -19,6 +19,7 @@ import {
 } from './voiceEvaluationStatus.ts';
 import {skillApi, type SkillDTO} from '../api/skill';
 import {getTemplateName} from '../utils/voiceInterview';
+import {ROUTES} from '../constants/routes';
 import DeleteConfirmDialog from '../components/DeleteConfirmDialog';
 import {
   AlertCircle,
@@ -365,7 +366,7 @@ export default function InterviewHistoryPage({
       if (isLive) {
         navigate('/voice-interview', { state: { voiceSessionId: item.voiceSessionId } });
       } else {
-        navigate(`/voice-interview/${item.voiceSessionId}/evaluation`);
+        navigate(ROUTES.voiceRecordings(item.voiceSessionId));
       }
     }
   };
@@ -794,6 +795,12 @@ export default function InterviewHistoryPage({
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        {item.type === 'voice' && item.voiceSessionId && <button
+                          onClick={e => { e.stopPropagation(); navigate(ROUTES.voiceRecordings(item.voiceSessionId!)); }}
+                          title="查看问答与录音" aria-label="查看问答与录音"
+                          className="rounded-lg p-2 text-slate-400 hover:bg-primary-50 hover:text-primary-500">
+                          <FileText className="h-4 w-4" />
+                        </button>}
                         {item.type === 'text' && !isCompletedStatus(item.status) && !isEvaluateCompleted(item) && onContinueInterview && (
                           <button
                             onClick={(e) => {

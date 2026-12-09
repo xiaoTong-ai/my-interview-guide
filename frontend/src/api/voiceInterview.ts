@@ -99,6 +99,7 @@ export interface WebSocketSubtitleMessage {
 }
 
 export interface WebSocketAudioResponseMessage {
+  turnId?: number;
   type: 'audio';
   data: string; // Base64 编码的音频
   text: string;
@@ -111,6 +112,7 @@ export interface WebSocketTextMessage {
 }
 
 export interface WebSocketAudioChunkMessage {
+  turnId?: number;
   type: 'audio_chunk';
   data: string; // Base64 WAV
   index: number;
@@ -142,9 +144,9 @@ export type WebSocketMessage =
 export interface WebSocketEventHandlers {
   onMessage?: (message: WebSocketMessage) => void;
   onSubtitle?: (text: string, isFinal: boolean) => void;
-  onAudioResponse?: (audioData: string, text: string) => void;
+  onAudioResponse?: (audioData: string, text: string, turnId?: number) => void;
   onTextResponse?: (text: string, isFinal: boolean) => void;
-  onAudioChunk?: (data: string, index: number, isLast: boolean) => void;
+  onAudioChunk?: (data: string, index: number, isLast: boolean, turnId?: number) => void;
   onControl?: (action: string, message?: string) => void;
   onErrorMessage?: (message: string) => void;
   onOpen?: () => void;
@@ -290,13 +292,13 @@ export class VoiceInterviewWebSocket {
               // 检查是否是 AI 响应（包含 text 字段）
               if ('text' in message) {
                 const audioMsg = message as WebSocketAudioResponseMessage;
-                this.handlers.onAudioResponse?.(audioMsg.data, audioMsg.text);
+                this.handlers.onAudioResponse?.(audioMsg.data, audioMsg.text, audioMsg.turnId);
               }
               break;
             case 'audio_chunk':
               if ('index' in message) {
                 const chunkMsg = message as WebSocketAudioChunkMessage;
-                this.handlers.onAudioChunk?.(chunkMsg.data, chunkMsg.index, chunkMsg.isLast);
+                this.handlers.onAudioChunk?.(chunkMsg.data, chunkMsg.index, chunkMsg.isLast, chunkMsg.turnId);
               }
               break;
             case 'text':

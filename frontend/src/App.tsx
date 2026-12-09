@@ -25,6 +25,8 @@ const KnowledgeBaseInterviewQuestionsPage = lazy(() => import('./pages/Knowledge
 const KnowledgeBaseInterviewSessionPage = lazy(() => import('./pages/KnowledgeBaseInterviewSessionPage'));
 const VoiceInterviewPage = lazy(() => import('./pages/VoiceInterviewPage'));
 const VoiceInterviewEvaluationPage = lazy(() => import('./pages/VoiceInterviewEvaluationPage'));
+const VoiceRecordingPage = lazy(() => import('./pages/VoiceRecordingPage'));
+const TextInterviewTimeline = lazy(() => import('./components/TextInterviewTimeline'));
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const InterviewHubPage = lazy(() => import('./pages/InterviewHubPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -230,6 +232,7 @@ function App() {
 
             {/* 语音面试评估报告 */}
             <Route path="voice-interview/:sessionId/evaluation" element={<VoiceInterviewEvaluationPage />} />
+            <Route path={ROUTE_PATTERNS.voiceRecordings} element={<VoiceRecordingPage />} />
 
             {/* 知识库管理 */}
             <Route path="knowledgebase" element={<KnowledgeBaseManagePageWrapper />} />
@@ -383,6 +386,7 @@ function InterviewDetailPageWrapper() {
           面试详情 #{sessionId!.slice(-8)}
         </h1>
       </div>
+      <TextInterviewTimeline sessionId={sessionId!} />
       <InterviewDetailPanel interview={interview} />
     </div>
   );
