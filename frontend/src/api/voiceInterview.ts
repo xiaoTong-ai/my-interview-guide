@@ -20,6 +20,7 @@ export interface CreateSessionRequest {
 export interface SessionResponse {
   sessionId: number;
   roleType: string;
+  skillId?: string;
   currentPhase: string;
   status: string;
   startTime: string;

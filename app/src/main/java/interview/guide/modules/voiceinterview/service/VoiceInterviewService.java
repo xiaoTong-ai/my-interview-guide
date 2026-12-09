@@ -628,6 +628,7 @@ public class VoiceInterviewService {
         return SessionResponseDTO.builder()
                 .sessionId(session.getId())
                 .roleType(session.getRoleType())
+                .skillId(session.getSkillId())
                 .currentPhase(session.getCurrentPhase().name())
                 .status(session.getStatus().name())
                 .startTime(session.getStartTime())

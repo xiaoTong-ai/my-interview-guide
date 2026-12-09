@@ -5,6 +5,8 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,5 +36,18 @@ class VoiceInterviewSessionUrlTest {
 
     assertThat(service.getSessionDTO(42L).getWebSocketUrl())
         .isEqualTo("/ws/voice-interview/42");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"ai-agent-dev", "java-backend"})
+  @DisplayName("恢复语音会话时返回已保存的岗位编号，不用旧角色名称替代")
+  void returnsPersistedSkillId(String skillId) {
+    when(redissonClient.<VoiceInterviewSessionEntity>getBucket(anyString())).thenReturn(bucket);
+    when(bucket.get()).thenReturn(VoiceInterviewSessionEntity.builder()
+        .id(42L).skillId(skillId).roleType("JAVA_BACKEND")
+        .currentPhase(VoiceInterviewSessionEntity.InterviewPhase.TECH)
+        .status(VoiceInterviewSessionStatus.IN_PROGRESS).build());
+
+    assertThat(service.getSessionDTO(42L).getSkillId()).isEqualTo(skillId);
   }
 }
