@@ -18,6 +18,7 @@ declare global {
 }
 
 interface AudioRecorderProps {
+  inputStream?: MediaStream;
   isRecording: boolean;
   disabled?: boolean;
   onRecordingChange: (isRecording: boolean) => void;
@@ -27,6 +28,7 @@ interface AudioRecorderProps {
 }
 
 export default function AudioRecorder({
+  inputStream,
   isRecording,
   disabled = false,
   onRecordingChange,
@@ -145,7 +147,7 @@ export default function AudioRecorder({
       }
 
       // Step 1: Get microphone stream
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = inputStream ? new MediaStream(inputStream.getAudioTracks().map(track => track.clone())) : await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,

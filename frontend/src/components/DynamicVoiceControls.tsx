@@ -23,6 +23,6 @@ export default function DynamicVoiceControls({ sessionId, connected, onProgress,
   return <>
     {lookupError && <p role="alert" className="mb-3 text-sm text-red-600">{lookupError} <button onClick={() => setAttempt(value => value + 1)}>重试读取</button></p>}
     {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-    {data && <DynamicInterviewControls data={data} busy={busy} receivedAt={receivedAt} control={control} onRepeat={onRepeat} />}
+    {data && <DynamicInterviewControls data={data} busy={busy} receivedAt={receivedAt} control={control} onRepeat={connected ? onRepeat : undefined} />}
   </>;
 }

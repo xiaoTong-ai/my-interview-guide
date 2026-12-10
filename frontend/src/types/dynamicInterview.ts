@@ -4,7 +4,7 @@ export type InterviewerStyle = 'GUIDED' | 'STANDARD' | 'CHALLENGING';
 export type DynamicAction = 'PAUSE' | 'RESUME' | 'SKIP' | 'END' | 'RETRY' | 'STYLE' | 'REPEAT';
 export interface DynamicCreateRequest {
   requestId: string;
-  kind: 'TEXT' | 'VOICE';
+  kind: 'TEXT' | 'VOICE' | 'VIDEO';
   skillId: string;
   difficulty: string;
   provider?: string;

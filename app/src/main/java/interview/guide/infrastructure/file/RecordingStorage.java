@@ -22,12 +22,16 @@ public class RecordingStorage {
   private final StorageConfigProperties config;
 
   public void upload(String key, Path file) {
+    upload(key, file, "audio/wav");
+  }
+
+  public void upload(String key, Path file, String contentType) {
     try {
       s3.putObject(PutObjectRequest.builder().bucket(config.getBucket()).key(key)
           .overrideConfiguration(c -> c.apiCallTimeout(Duration.ofSeconds(30)))
-          .contentType("audio/wav").build(), RequestBody.fromFile(file));
+          .contentType(contentType).build(), RequestBody.fromFile(file));
     } catch (SdkException e) {
-      throw new BusinessException(ErrorCode.STORAGE_UPLOAD_FAILED, "录音归档失败", e);
+      throw new BusinessException(ErrorCode.STORAGE_UPLOAD_FAILED, "媒体归档失败", e);
     }
   }
 

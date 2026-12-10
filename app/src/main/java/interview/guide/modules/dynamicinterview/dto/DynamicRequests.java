@@ -11,7 +11,7 @@ import java.util.List;
 public final class DynamicRequests {
   private DynamicRequests() {}
   public enum Style { GUIDED, STANDARD, CHALLENGING }
-  public enum Kind { TEXT, VOICE }
+  public enum Kind { TEXT, VOICE, VIDEO }
   public enum Action { PAUSE, RESUME, SKIP, END, RETRY, STYLE, REPEAT }
   public record CreateRequest(@NotBlank @Size(max = 64) String requestId,
       @NotNull Kind kind, @NotBlank String skillId, String difficulty, String provider,

@@ -83,6 +83,7 @@ public class VoiceInterviewService {
             : null;
 
         VoiceInterviewSessionEntity session = VoiceInterviewSessionEntity.builder()
+                .mediaMode("VIDEO".equals(request.getMediaMode()) ? "VIDEO" : "VOICE")
                 .userId(CurrentUser.optionalId() == null ? DEFAULT_USER_ID : CurrentUser.require().id())
                 .roleType(effectiveSkillId)
                 .skillId(effectiveSkillId)
@@ -493,6 +494,7 @@ public class VoiceInterviewService {
             .collect(Collectors.toMap(item -> item.getSessionId(), item -> item.getMessageCount()));
         return sessions.stream()
             .map(session -> SessionMetaDTO.builder()
+                .mediaMode(session.getMediaMode())
                 .sessionId(session.getId())
                 .roleType(session.getRoleType())
                 .status(session.getStatus().name())
@@ -626,6 +628,7 @@ public class VoiceInterviewService {
 
     private SessionResponseDTO buildSessionResponse(VoiceInterviewSessionEntity session) {
         return SessionResponseDTO.builder()
+                .mediaMode(session.getMediaMode())
                 .sessionId(session.getId())
                 .roleType(session.getRoleType())
                 .skillId(session.getSkillId())

@@ -25,6 +25,13 @@ public class VoiceInterviewSessionEntity extends OwnedEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Builder.Default
+    @Column(name = "media_mode", nullable = false, length = 16)
+    private String mediaMode = "VOICE";
+
+    @Column(name = "video_media_deleted", nullable = false)
+    private boolean videoMediaDeleted;
+
     @Column(name = "user_id")
     private String userId;
 

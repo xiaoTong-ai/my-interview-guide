@@ -66,14 +66,19 @@ public class DynamicInterviewService implements DisposableBean {
           request.customCategories(), request.jdText()).stream()
           .filter(question -> !question.isFollowUp()).limit(request.mainQuestions()).toList();
       Long voiceId = null;
-      if (request.kind() == Kind.VOICE) {
+      if (request.kind() != Kind.TEXT) {
         var voice = voices.createSession(CreateSessionRequest.builder().skillId(request.skillId())
             .difficulty(request.difficulty()).llmProvider(request.provider()).resumeId(request.resumeId())
-            .customJdText(request.jdText()).plannedDuration(request.durationMinutes()).build());
+            .customJdText(request.jdText()).plannedDuration(request.durationMinutes())
+            .mediaMode(request.kind() == Kind.VIDEO ? "VIDEO" : "VOICE").build());
         voiceId = voice.getSessionId();
       }
       try {
         store.create(id, request, plan, voiceId);
+        if (request.kind() == Kind.VIDEO) {
+          var created = store.read(id, owner);
+          store.control(id, owner, new ControlRequest(UUID.randomUUID().toString(), created.revision(), Action.PAUSE, null));
+        }
       } catch (RuntimeException e) {
         if (voiceId != null) {
           try { voices.deleteSession(voiceId); }

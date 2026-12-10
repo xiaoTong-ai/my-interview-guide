@@ -1,4 +1,6 @@
 import DynamicVoiceControls from '../components/DynamicVoiceControls';
+import VideoInterviewCapture from '../components/VideoInterviewCapture';
+import { dynamicInterviewApi } from '../api/dynamicInterview';
 import type { DynamicSession } from '../types/dynamicInterview';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -33,8 +35,13 @@ export default function VoiceInterviewPage() {
   const entryState = (location.state as {
     voiceConfig?: VoiceConfig;
     voiceSessionId?: number;
+    videoMode?: boolean;
   } | null) || {};
   const resumeSessionId = entryState.voiceSessionId;
+  const [videoMode, setVideoMode] = useState(!!entryState.videoMode);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoStream, setVideoStream] = useState<MediaStream>();
+  const pendingVideoConnect = useRef<number>();
   const queryParams = new URLSearchParams(location.search);
   const urlSkillId = queryParams.get('skillId') || undefined;
   const urlDifficulty = queryParams.get('difficulty') || undefined;
@@ -53,6 +60,13 @@ export default function VoiceInterviewPage() {
   const [sessionSkillId, setSessionSkillId] = useState<string>();
 
   const [isRecording, setIsRecording] = useState(false);
+  useEffect(() => {
+    if (!videoMode) return;
+    const stop = () => setIsRecording(false);
+    const hidden = () => { if (document.hidden) stop(); };
+    window.addEventListener('offline', stop); document.addEventListener('visibilitychange', hidden);
+    return () => { window.removeEventListener('offline', stop); document.removeEventListener('visibilitychange', hidden); };
+  }, [videoMode]);
   const [currentTime, setCurrentTime] = useState(0);
   const [currentPhase, setCurrentPhase] = useState('INTRO');
   const [connectionStatus, setConnectionStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
@@ -592,7 +606,9 @@ export default function VoiceInterviewPage() {
       setSessionSkillId(session.skillId || config.skillId || session.roleType);
       setCurrentPhase(session.currentPhase);
 
-      connectWithHandlers(session.sessionId);
+      if (session.mediaMode === 'VIDEO') {
+        setVideoMode(true); pendingVideoConnect.current = session.sessionId;
+      } else connectWithHandlers(session.sessionId);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '创建面试会话失败，请重试';
       setError(errorMessage);
@@ -611,7 +627,7 @@ export default function VoiceInterviewPage() {
       const [session, history] = await Promise.all([
         voiceInterviewApi.getSession(id).then(session => {
           if (session.status === 'COMPLETED') throw new Error('面试已结束，请到面试记录查看报告');
-          return session.status === 'IN_PROGRESS' ? session : voiceInterviewApi.resumeSession(id);
+          return session.mediaMode === 'VIDEO' || session.status === 'IN_PROGRESS' ? session : voiceInterviewApi.resumeSession(id);
         }),
         voiceInterviewApi.getMessages(id),
       ]);
@@ -656,7 +672,9 @@ export default function VoiceInterviewPage() {
       }
       setMessages(restored);
 
-      connectWithHandlers(session.sessionId);
+      if (session.mediaMode === 'VIDEO') {
+        setVideoMode(true); pendingVideoConnect.current = session.sessionId;
+      } else connectWithHandlers(session.sessionId);
     } catch (error) {
       setError(error instanceof Error ? error.message : '恢复会话失败');
       setConnectionStatus('disconnected');
@@ -762,6 +780,7 @@ export default function VoiceInterviewPage() {
 
   const onDynamicProgress = useCallback((data: DynamicSession) => {
     const previous = dynamicRef.current;
+    if (previous?.currentQuestionId && previous.currentQuestionId !== data.currentQuestionId) setIsRecording(false);
     dynamicRef.current = data;
     setDynamicProgress(data);
     const question = data.questions.find(item => item.id === data.currentQuestionId);
@@ -794,7 +813,8 @@ export default function VoiceInterviewPage() {
   const dynamicCanAnswer = !dynamicProgress || ['ACTIVE', 'GRACE'].includes(dynamicProgress.state);
   // 提交按钮是否可用
   const canSubmit = dynamicCanAnswer && !!userText.trim() && !isAiSpeaking && !isSubmitting && connectionStatus === 'connected';
-  const canRecord = dynamicCanAnswer && connectionStatus === 'connected' && isAsrReady && !isAiSpeaking && !isSubmitting;
+  const canRecord = dynamicCanAnswer && connectionStatus === 'connected' && isAsrReady && !isAiSpeaking && !isSubmitting
+    && (!videoMode || videoReady && !!videoStream);
   const recorderHint = connectionStatus !== 'connected'
     ? '正在连接服务器...'
     : !isAsrReady
@@ -840,12 +860,21 @@ export default function VoiceInterviewPage() {
     <div className="pb-10">
       <div className="max-w-7xl mx-auto">
         <InterviewPageHeader
-          title="语音模拟面试"
+          title={videoMode ? '视频模拟面试' : '语音模拟面试'}
           subtitle="实时语音对话，面试官会根据你的回答持续追问"
           icon={<Mic className="w-6 h-6 text-white" />}
         />
 
-        {sessionId && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
+        {sessionId && videoMode && <VideoInterviewCapture sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
+          active={isRecording && canRecord} onStream={setVideoStream} onReady={() => {
+            const id = pendingVideoConnect.current;
+            if (!id) return;
+            void dynamicInterviewApi.voice(id).then(async state => {
+              if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
+              setVideoReady(true); connectWithHandlers(id); pendingVideoConnect.current = undefined;
+            }).catch(err => setError(err instanceof Error ? err.message : '视频面试启动失败'));
+          }} />}
+        {sessionId && (!videoMode || videoReady) && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
           onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); }} />}
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
@@ -954,6 +983,7 @@ export default function VoiceInterviewPage() {
                 </button>}
 
                 <AudioRecorder
+                  inputStream={videoMode ? videoStream : undefined}
                   isRecording={isRecording}
                   disabled={!isRecording && !canRecord}
                   onRecordingChange={setIsRecording}

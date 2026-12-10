@@ -5,6 +5,7 @@ import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAx
 import {historyApi} from '../api/history';
 import {interviewApi, type TextSessionMeta} from '../api/interview';
 import {voiceInterviewApi, SessionMeta} from '../api/voiceInterview';
+import { videoQueue } from '../utils/videoQueue';
 import {formatDate, formatDateOnly} from '../utils/date';
 import {getScoreProgressColor} from '../utils/score';
 import {
@@ -65,6 +66,7 @@ const ALL_DIRECTIONS_VALUE = '__all_directions__';
 interface UnifiedInterviewItem {
   id: string;
   type: 'text' | 'voice';
+  mediaMode?: 'VOICE' | 'VIDEO';
   sourceType?: string | null;
   title: string;
   sessionId: string;
@@ -183,7 +185,7 @@ function TypeBadge({ item }: { item: UnifiedInterviewItem }) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-full text-xs font-medium">
         <Mic className="w-3 h-3" />
-        语音
+        {item.mediaMode === 'VIDEO' ? '视频' : '语音'}
       </span>
     );
   }
@@ -320,6 +322,7 @@ export default function InterviewHistoryPage({
       return sessions.map((session: SessionMeta) => ({
         id: `voice-${session.sessionId}`,
         type: 'voice' as const,
+        mediaMode: session.mediaMode,
         title: session.roleType,
         sessionId: String(session.sessionId),
         status: session.status,
@@ -383,6 +386,7 @@ export default function InterviewHistoryPage({
     try {
       if (deleteItem.type === 'voice' && deleteItem.voiceSessionId) {
         await voiceInterviewApi.deleteSession(deleteItem.voiceSessionId);
+        for (const clip of await videoQueue.list(deleteItem.voiceSessionId)) await videoQueue.remove(clip.id);
       } else {
         await historyApi.deleteInterview(deleteItem.sessionId);
       }

@@ -18,6 +18,7 @@ export interface CreateSessionRequest {
 }
 
 export interface SessionResponse {
+  mediaMode?: 'VOICE' | 'VIDEO';
   sessionId: number;
   roleType: string;
   skillId?: string;
@@ -74,6 +75,7 @@ export interface EvaluationStatusResponse {
  * Session metadata for history list
  */
 export interface SessionMeta {
+  mediaMode?: 'VOICE' | 'VIDEO';
   overallScore?: number | null;
   sessionId: number;
   roleType: string;

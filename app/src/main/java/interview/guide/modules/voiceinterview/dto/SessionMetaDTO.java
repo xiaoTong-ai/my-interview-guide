@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SessionMetaDTO {
+    private String mediaMode;
     private Long sessionId;
     private String roleType;
     private String status;

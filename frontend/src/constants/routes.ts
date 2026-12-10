@@ -1,4 +1,5 @@
 export const ROUTES = {
+  interviewHub: '/interview-hub',
   questionBook: '/question-book',
   questionBookEntry: (id: string) => `/question-book/${encodeURIComponent(id)}`,
   interviewReview: (kind: 'TEXT' | 'VOICE', sessionId: string | number) => `/interviews/review/${kind}/${encodeURIComponent(sessionId)}`,

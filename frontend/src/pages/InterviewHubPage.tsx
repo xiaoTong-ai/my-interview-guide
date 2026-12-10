@@ -5,7 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown, ChevronUp, FileStack, FileText, Loader2, Mic,
-  RefreshCw, Sparkles,
+  RefreshCw, Sparkles, Video,
 } from 'lucide-react';
 import { type SkillDTO } from '../api/skill';
 import { interviewApi, type TextSessionMeta } from '../api/interview';
@@ -25,6 +25,7 @@ import { createUuid } from '../utils/uuid';
 
 // 统一的面试记录项
 interface RecentInterviewItem {
+  mediaMode?: 'VOICE' | 'VIDEO';
   id: string;
   type: 'text' | 'voice';
   title: string;
@@ -65,7 +66,8 @@ export default function InterviewHubPage() {
         ...voiceSessions.map(s => ({
           id: `voice-${s.sessionId}`,
           type: 'voice' as const,
-          title: s.roleType || '语音面试',
+          title: getTemplateName(s.roleType, allSkills) || '语音面试',
+          mediaMode: s.mediaMode,
           status: s.status,
           overallScore: null,
           createdAt: s.createdAt,
@@ -100,7 +102,7 @@ export default function InterviewHubPage() {
       return;
     }
 
-    if (config.dynamicEnabled) {
+    if (config.dynamicEnabled || config.mode === 'video') {
       navigate(ROUTES.dynamicCreate(createUuid()), { state: { dynamicConfig: dynamicConfig({
         ...config, skillName, techEnabled: true, projectEnabled: true, hrEnabled: true,
         customJdText: config.isCustomSkill ? config.parsedCustomJdText : undefined,
@@ -161,8 +163,10 @@ export default function InterviewHubPage() {
             <label className="flex items-center gap-2 mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
               面试模式
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {([
+                { value: 'video' as InterviewMode, label: '视频面试', icon: Video,
+                  desc: '摄像头与麦克风作答，逐题保存回放', recommended: false },
                 {
                   value: 'text' as InterviewMode,
                   label: '文字面试',
@@ -464,7 +468,7 @@ export default function InterviewHubPage() {
               bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700
               text-white shadow-lg shadow-primary-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            开始{config.mode === 'text' ? '文字' : '语音'}面试
+            开始{config.mode === 'text' ? '文字' : config.mode === 'video' ? '视频' : '语音'}面试
           </motion.button>
         </div>
       </div>
@@ -527,7 +531,7 @@ export default function InterviewHubPage() {
                           ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
                           : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400'
                       }`}>
-                        {item.type === 'text' ? '文字' : '语音'}
+                        {item.type === 'text' ? '文字' : item.mediaMode === 'VIDEO' ? '视频' : '语音'}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 mt-1">

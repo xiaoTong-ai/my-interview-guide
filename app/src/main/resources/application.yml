@@ -94,6 +94,13 @@ spring:
 
 # Application custom configuration
 app:
+  video:
+    staging-directory: ${VIDEO_STAGING_DIRECTORY:./data/video-staging}
+    max-segment-bytes: ${VIDEO_MAX_SEGMENT_BYTES:16777216}
+    max-session-bytes: ${VIDEO_MAX_SESSION_BYTES:536870912}
+    retention-days: ${VIDEO_RETENTION_DAYS:30}
+    max-segments: ${VIDEO_MAX_SEGMENTS:1200}
+    scan-ms: 3000
   practice:
     staging-directory: ${APP_PRACTICE_STAGING_DIRECTORY:./data/practice-staging}
     max-audio-seconds: ${APP_PRACTICE_MAX_AUDIO_SECONDS:300}

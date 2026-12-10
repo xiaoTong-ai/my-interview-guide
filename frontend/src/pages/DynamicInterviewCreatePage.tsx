@@ -20,7 +20,7 @@ export default function DynamicInterviewCreatePage() {
       if (!active) return;
       if (data.state === 'COMPLETED') navigate('/interviews', { replace: true });
       else if (data.voiceSessionId != null) navigate('/voice-interview', {
-        replace: true, state: { voiceSessionId: data.voiceSessionId },
+        replace: true, state: { voiceSessionId: data.voiceSessionId, videoMode: config.kind === 'VIDEO' },
       });
       else navigate(ROUTES.dynamicSession(data.id), { replace: true });
     }).catch(err => { if (active) setError(err instanceof Error ? err.message : '创建失败，请重试'); });

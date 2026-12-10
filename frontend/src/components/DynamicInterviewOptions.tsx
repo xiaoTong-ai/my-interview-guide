@@ -5,11 +5,11 @@ import { STYLE_LABELS } from './DynamicInterviewControls';
 export default function DynamicInterviewOptions({ config }: { config: ReturnType<typeof useInterviewConfig> }) {
   return <section className="rounded-xl border border-primary-100 bg-primary-50/50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
     <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-      <input type="checkbox" checked={config.dynamicEnabled} onChange={event => config.setDynamicEnabled(event.target.checked)} />
+      <input type="checkbox" checked={config.dynamicEnabled || config.mode === 'video'} disabled={config.mode === 'video'} onChange={event => config.setDynamicEnabled(event.target.checked)} />
       动态追问模式
     </label>
-    <p className="mt-2 text-xs text-slate-500">根据每次回答追问细节、原理、取舍或场景；关闭时使用原有面试流程。</p>
-    {config.dynamicEnabled && <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+    <p className="mt-2 text-xs text-slate-500">{config.mode === 'video' ? '视频模式按题记录；可将每题最多追问设为0，仅回答主问题。' : '根据每次回答追问细节、原理、取舍或场景；关闭时使用原有面试流程。'}</p>
+    {(config.dynamicEnabled || config.mode === 'video') && <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
       <label>面试官风格<select aria-label="初始面试官风格" value={config.style} onChange={event => config.setStyle(event.target.value as InterviewerStyle)} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white p-2 dark:bg-slate-700">
         {Object.entries(STYLE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>

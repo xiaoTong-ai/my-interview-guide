@@ -1,4 +1,5 @@
 import DynamicInterviewHistory from '../components/DynamicInterviewHistory';
+import VideoRecordingTimeline from '../components/VideoRecordingTimeline';
 import { dynamicInterviewApi } from '../api/dynamicInterview';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -90,6 +91,7 @@ export default function VoiceRecordingPage() {
   return <div className="mx-auto max-w-5xl pb-12">
     {dynamicError && <p role="alert" className="mb-3 text-sm text-red-600">{dynamicError}</p>}
     {dynamicId && <DynamicInterviewHistory id={dynamicId} />}
+    <VideoRecordingTimeline sessionId={sessionId} ended={ended} />
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Link to="/interviews" aria-label="返回面试记录" className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-700"><ArrowLeft className="h-5 w-5" /></Link>
