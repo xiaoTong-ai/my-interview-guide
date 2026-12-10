@@ -6,6 +6,7 @@ import { knowledgeBaseApi } from '../api/knowledgebase';
 import type { ReviewFinding, ReviewKind, ReviewQuestion, ReviewSource, ReviewVersion } from '../types/review';
 import { ROUTES } from '../constants/routes';
 import { formatDateTime } from '../utils/date';
+import CollectQuestionButton from './CollectQuestionButton';
 
 const labels: Record<string, string> = { PENDING: '等待分析', PROCESSING: '分析中', COMPLETED: '已完成', PARTIAL: '部分可用', FAILED: '分析失败' };
 const duration = (ms: number | null) => ms == null ? '不可评估' : `${(ms / 1000).toFixed(1)} 秒`;
@@ -82,6 +83,7 @@ export default function ReviewQuestionCard({ question, versions, kind, sessionId
         onClick={() => void evaluate(question.key)} className="flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{version ? '重新评估' : '生成本题复盘'}</button>
       {kind === 'VOICE' && question.answer && <button className="text-sm text-primary-600" onClick={() => setCorrecting(!correcting)}>校正转写后重评</button>}
+      <CollectQuestionButton kind={kind} sessionId={sessionId} questionKey={question.key} evaluationId={version?.id} />
       {versions.length > 0 && <label className="ml-auto text-sm">报告版本 <select aria-label={`第 ${question.index + 1} 题报告版本`} value={version?.id ?? ''} onChange={event => setSelected(event.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600">
         {versions.map(v => <option key={v.id} value={v.id}>v{v.version}{v.corrected ? ' · 校正转写' : ''} · {labels[v.status] ?? v.status}</option>)}
       </select></label>}

@@ -39,4 +39,6 @@ public class ReviewEvaluationEntity {
   private String taskToken;
   @Column(length = 500)
   private String error;
+  @Column(nullable = false)
+  private boolean collectionHandled;
 }

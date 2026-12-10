@@ -20,4 +20,8 @@ public interface ReviewEvaluationRepository extends JpaRepository<ReviewEvaluati
   @Query("select e.id from ReviewEvaluationEntity e where e.status = 'PENDING' or "
       + "(e.status = 'PROCESSING' and e.leaseUntil < :now) order by e.createdAt")
   List<String> findDue(Instant now, Pageable pageable);
+  @Query("select e.id from ReviewEvaluationEntity e join QuestionBookPreferenceEntity p on p.ownerId = e.ownerId "
+      + "where p.autoCollect = true and e.createdAt >= p.enabledAt and e.collectionHandled = false "
+      + "and e.status in ('COMPLETED', 'PARTIAL') order by e.createdAt")
+  List<String> collectionCandidates(Pageable pageable);
 }

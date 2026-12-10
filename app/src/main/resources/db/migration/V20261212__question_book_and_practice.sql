@@ -1,0 +1,72 @@
+ALTER TABLE review_evaluations ADD COLUMN collection_handled BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE question_book_preferences (
+  owner_id VARCHAR(36) PRIMARY KEY,
+  auto_collect BOOLEAN NOT NULL,
+  score_threshold INTEGER NOT NULL,
+  enabled_at TIMESTAMP WITH TIME ZONE
+);
+CREATE TABLE question_book_entries (
+  id VARCHAR(36) PRIMARY KEY,
+  owner_id VARCHAR(36) NOT NULL,
+  source_key VARCHAR(64) NOT NULL,
+  source_kind VARCHAR(255) NOT NULL,
+  text_session_id VARCHAR(255) REFERENCES interview_sessions(session_id) ON DELETE SET NULL,
+  voice_session_id BIGINT REFERENCES voice_interview_sessions(id) ON DELETE SET NULL,
+  question_key VARCHAR(255) NOT NULL,
+  question_json TEXT NOT NULL,
+  context_json TEXT NOT NULL,
+  baseline_json TEXT,
+  materials_id VARCHAR(36),
+  materials_json TEXT,
+  question_text TEXT NOT NULL,
+  question_type VARCHAR(255) NOT NULL,
+  reasons_json TEXT NOT NULL,
+  topics_json TEXT NOT NULL,
+  favorite BOOLEAN NOT NULL,
+  automatic BOOLEAN NOT NULL,
+  classification_edited BOOLEAN NOT NULL,
+  deleted BOOLEAN NOT NULL,
+  mastery VARCHAR(255) NOT NULL,
+  practice_count INTEGER NOT NULL,
+  latest_attempt_id VARCHAR(36),
+  latest_score INTEGER,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  last_practiced_at TIMESTAMP WITH TIME ZONE,
+  UNIQUE(owner_id, source_key)
+);
+CREATE INDEX idx_question_book_owner ON question_book_entries(owner_id, deleted, created_at);
+CREATE TABLE practice_attempts (
+  id VARCHAR(36) PRIMARY KEY,
+  entry_id VARCHAR(36) NOT NULL REFERENCES question_book_entries(id) ON DELETE CASCADE,
+  owner_id VARCHAR(36) NOT NULL,
+  request_id VARCHAR(64) NOT NULL,
+  mode VARCHAR(255) NOT NULL,
+  status VARCHAR(255) NOT NULL,
+  answer TEXT,
+  original_transcript TEXT,
+  knowledge_base_ids_json TEXT NOT NULL,
+  analysis_json TEXT,
+  provider VARCHAR(255),
+  model VARCHAR(255),
+  rule_version VARCHAR(255),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  submitted_at TIMESTAMP WITH TIME ZONE,
+  audio_status VARCHAR(255) NOT NULL,
+  audio_id VARCHAR(36),
+  audio_hash VARCHAR(255),
+  audio_bytes BIGINT NOT NULL,
+  audio_duration_ms BIGINT NOT NULL,
+  asr_status VARCHAR(255) NOT NULL,
+  task_kind VARCHAR(255),
+  task_token VARCHAR(36),
+  lease_until TIMESTAMP WITH TIME ZONE,
+  error VARCHAR(500),
+  audio_error VARCHAR(500),
+  asr_error VARCHAR(500),
+  comparison_status VARCHAR(255),
+  comparison_json TEXT,
+  UNIQUE(owner_id, request_id)
+);
+CREATE INDEX idx_practice_entry ON practice_attempts(entry_id, created_at);
+CREATE INDEX idx_practice_work ON practice_attempts(status, audio_status, asr_status, lease_until);

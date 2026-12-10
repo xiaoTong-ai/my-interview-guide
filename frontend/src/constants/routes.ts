@@ -1,4 +1,6 @@
 export const ROUTES = {
+  questionBook: '/question-book',
+  questionBookEntry: (id: string) => `/question-book/${encodeURIComponent(id)}`,
   interviewReview: (kind: 'TEXT' | 'VOICE', sessionId: string | number) => `/interviews/review/${kind}/${encodeURIComponent(sessionId)}`,
   voiceRecordings: (sessionId: number) => `/voice-interview/${sessionId}/recordings`,
   voiceEvaluation: (sessionId: number) => `/voice-interview/${sessionId}/evaluation`,
@@ -15,6 +17,8 @@ export const ROUTES = {
 } as const;
 
 export const ROUTE_PATTERNS = {
+  questionBook: 'question-book',
+  questionBookEntry: 'question-book/:id',
   interviewReview: 'interviews/review/:kind/:sessionId',
   voiceRecordings: 'voice-interview/:sessionId/recordings',
   interviewCreate: 'interview/create/:requestId',

@@ -94,6 +94,12 @@ spring:
 
 # Application custom configuration
 app:
+  practice:
+    staging-directory: ${APP_PRACTICE_STAGING_DIRECTORY:./data/practice-staging}
+    max-audio-seconds: ${APP_PRACTICE_MAX_AUDIO_SECONDS:300}
+    asr-timeout-seconds: ${APP_PRACTICE_ASR_TIMEOUT_SECONDS:60}
+    lease-seconds: ${APP_PRACTICE_LEASE_SECONDS:300}
+    max-open-drafts: ${APP_PRACTICE_MAX_OPEN_DRAFTS:20}
   dynamic-interview:
     answer-grace-seconds: ${APP_DYNAMIC_ANSWER_GRACE_SECONDS:60}
     decision-lease-seconds: ${APP_DYNAMIC_DECISION_LEASE_SECONDS:120}

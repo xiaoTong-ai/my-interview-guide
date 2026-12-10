@@ -37,10 +37,16 @@ public class ReviewModel {
   }
 
   public Assessment evaluate(Question question, String answer, String provider) {
+    return evaluate(question, answer, provider, "");
+  }
+
+  public Assessment evaluate(Question question, String answer, String provider, String context) {
     var converter = new BeanOutputConverter<>(Assessment.class);
-    var result = invoker.invoke(models.getChatClientOrDefault(provider), template.render() + "\n" + converter.getFormat(),
+    String contextRule = context.isBlank() ? "" : "\ninterview_context 仅用于理解当前题目的背景，不能作为当前回答的得分证据，也不能增加本题未要求的考察点。";
+    var result = invoker.invoke(models.getChatClientOrDefault(provider), template.render() + contextRule + "\n" + converter.getFormat(),
         wrap("question", question.question()) + wrap("answer", answer)
-            + wrap("reference_points", question.referencePoints()) + wrap("difficulty", question.difficulty()),
+            + wrap("reference_points", question.referencePoints()) + wrap("difficulty", question.difficulty())
+            + (context.isBlank() ? "" : wrap("interview_context", context)),
         converter, ErrorCode.INTERVIEW_EVALUATION_FAILED, "单题复盘失败", "review-evidence", log);
     return validate(result, question, answer);
   }
