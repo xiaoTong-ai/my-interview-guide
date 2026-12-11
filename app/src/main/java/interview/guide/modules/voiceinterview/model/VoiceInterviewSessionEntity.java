@@ -29,6 +29,16 @@ public class VoiceInterviewSessionEntity extends OwnedEntity {
     @Column(name = "media_mode", nullable = false, length = 16)
     private String mediaMode = "VOICE";
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean avatarEnabled = false;
+    @Builder.Default
+    @Column(nullable = false, length = 32)
+    private String avatarCharacter = "nova";
+    @Builder.Default
+    @Column(nullable = false, length = 64)
+    private String avatarVoice = "default";
+
     @Column(name = "video_media_deleted", nullable = false)
     private boolean videoMediaDeleted;
 

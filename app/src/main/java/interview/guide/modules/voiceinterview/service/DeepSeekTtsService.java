@@ -47,13 +47,18 @@ public class DeepSeekTtsService implements InterviewSpeechSynthesizer {
 
   @Override
   public byte[] synthesize(String text) {
+        return synthesize(text, null);
+    }
+
+    @Override
+    public byte[] synthesize(String text, String selectedVoice) {
     if (text == null || text.isBlank()) {
       return new byte[0];
     }
     try {
       return client.post().uri("/v1/tools/tts")
           .contentType(MediaType.APPLICATION_JSON)
-          .body(Map.of("text", text, "voice_id", voice, "format", "pcm"))
+          .body(Map.of("text", text, "voice_id", selectedVoice == null ? voice : selectedVoice, "format", "pcm"))
           .exchange((request, response) -> {
             if (!response.getStatusCode().is2xxSuccessful()) {
               log.warn("DeepSeek TTS 返回 HTTP {}", response.getStatusCode().value());

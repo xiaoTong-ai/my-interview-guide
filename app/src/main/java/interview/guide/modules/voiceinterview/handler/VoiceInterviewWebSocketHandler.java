@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.handler;
 
+import interview.guide.common.ai.SpeechCapacityLimiter;
 import interview.guide.common.security.VoiceAuthenticationInterceptor;
 import interview.guide.common.security.AuthenticationRevoked;
 import interview.guide.common.security.CurrentUser;
@@ -122,7 +123,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 turnId = recordings.currentAiTurn(id);
                 sendTextMessage(socket, text, true);
             }
-            byte[] pcm = ttsService.synthesize(text);
+            byte[] pcm = synthesize(id, text);
             synchronized (state) {
                 var current = dynamic.voiceState(Long.valueOf(id), socketOwner(socket));
                 if (state.dynamicGeneration.get() == generation && current != null
@@ -376,7 +377,9 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 sendTextMessage(session, aiReply, true);
 
                 // 语音随后下发
-                byte[] wavAudio = getOpeningWavAudio(aiReply);
+                var entity = interviewService.getSession(sessionId);
+                byte[] wavAudio = entity != null && !"default".equals(entity.getAvatarVoice())
+                    ? convertPcmToWav(synthesize(sessionId, aiReply)) : getOpeningWavAudio(sessionId, aiReply);
                 if (wavAudio.length > 0 && session.isOpen()) {
                     sendAudio(session, wavAudio, aiReply);
                 }
@@ -390,16 +393,36 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         });
     }
 
-    private byte[] getOpeningWavAudio(String text) {
+    private byte[] getOpeningWavAudio(String sessionId, String text) {
         byte[] cached = openingAudioCache.get(text);
         if (cached != null && cached.length > 0) {
             return cached;
         }
-        byte[] wav = synthesizeToWav(text);
+        byte[] pcm = synthesize(sessionId, text);
+        byte[] wav = pcm == null || pcm.length == 0 ? new byte[0] : convertPcmToWav(pcm);
         if (wav.length > 0) {
             openingAudioCache.put(text, wav);
         }
         return wav;
+    }
+
+    private final SpeechCapacityLimiter speechCapacity = new SpeechCapacityLimiter();
+
+    private byte[] synthesize(String sessionId, String text) {
+        var entity = interviewService.getSession(sessionId);
+        String voice = entity == null ? "default" : entity.getAvatarVoice();
+        String owner = entity == null ? sessionId : entity.getOwnerId();
+        try (var permit = speechCapacity.acquire(owner, voiceInterviewProperties.getMaxConcurrentTtsGlobal(),
+            voiceInterviewProperties.getMaxConcurrentTtsPerUser())) {
+            if (permit == null) {
+                log.warn("语音合成容量不足: session={}", sessionId);
+                var socket = sessions.get(sessionId);
+                if (socket != null) sendError(socket, "语音服务繁忙，问题已保存，请查看文字或稍后重复问题");
+                return new byte[0];
+            }
+            return voice == null || "default".equals(voice)
+                ? ttsService.synthesize(text) : ttsService.synthesize(text, voice);
+        }
     }
 
     private byte[] synthesizeToWav(String text) {
@@ -881,7 +904,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                         ttsSemaphore.acquireUninterruptibly();
                         CompletableFuture<byte[]> future = CompletableFuture.supplyAsync(() -> {
                             try {
-                                return ttsService.synthesize(sentence);
+                                return synthesize(sessionId, sentence);
                             } finally {
                                 ttsSemaphore.release();
                             }
@@ -915,7 +938,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                         log.info("[Session: {}] Streaming TTS produced no chunks, falling back to full-text TTS",
                             sessionId);
                         try {
-                            byte[] fallbackPcm = ttsService.synthesize(aiReply);
+                            byte[] fallbackPcm = synthesize(sessionId, aiReply);
                             if (fallbackPcm != null && fallbackPcm.length > 0) {
                                 sendAudio(session, convertPcmToWav(fallbackPcm), aiReply);
                             }
@@ -955,7 +978,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                         log.info("[Session: {}] All {} sentence TTS calls failed, falling back to full-text TTS",
                             sessionId, failedCount);
                         try {
-                            byte[] fallbackPcm = ttsService.synthesize(aiReply);
+                            byte[] fallbackPcm = synthesize(sessionId, aiReply);
                             if (fallbackPcm != null && fallbackPcm.length > 0) {
                                 byte[] wavAudio = convertPcmToWav(fallbackPcm);
                                 log.info("[Session: {}] Fallback TTS succeeded, WAV size: {} bytes",
@@ -1005,7 +1028,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 long ttsStartNanos = System.nanoTime();
                 log.info("[Session: {}] Starting TTS synthesis for text (length: {})",
                     sessionId, aiReply.length());
-                byte[] aiAudio = ttsService.synthesize(aiReply);
+                byte[] aiAudio = synthesize(sessionId, aiReply);
                 recordTimerSinceNanos("app.voice.interview.tts.duration", ttsStartNanos, "status", "success");
 
                 if (!session.isOpen()) {
@@ -1126,6 +1149,12 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             case "end_interview":
                 interviewService.endSession(sessionId);
                 break;
+            case "repeat_question":
+                WebSocketSession repeatSocket = sessions.get(sessionId);
+                if (repeatSocket != null) {
+                    voicePipelineExecutor.execute(() -> repeatLegacyQuestion(sessionId, repeatSocket));
+                }
+                break;
             case "dynamic_repeat":
                 WebSocketSession socket = sessions.get(sessionId);
                 if (socket != null && control.getData() != null
@@ -1151,6 +1180,44 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         sendMessage(session, toJson(subtitle));
     }
 
+    private String questionId(WebSocketSession socket) {
+        var state = sessionStates.get(extractSessionId(socket));
+        return state == null || state.dynamicDeliveredQuestion == null ? "" : state.dynamicDeliveredQuestion;
+    }
+
+    private void repeatLegacyQuestion(String id, WebSocketSession socket) {
+        var state = sessionStates.get(id);
+        if (state == null || dynamic.voiceState(Long.valueOf(id), socketOwner(socket)) != null) return;
+        long turn = 0;
+        boolean generated = false;
+        synchronized (state) {
+            if (state.aiSpeaking.get() || state.capturePaused || state.isProcessing().get()) return;
+            state.aiSpeaking.set(true);
+        }
+        try {
+            var parent = interviewService.getSession(id);
+            if (parent == null || parent.getEndTime() != null) return;
+            var text = interviewService.getConversationHistory(id).stream()
+                .map(message -> message.getAiGeneratedText()).filter(value -> value != null && !value.isBlank())
+                .reduce((previous, next) -> next).orElse(null);
+            if (text == null) return;
+            recordings.beginAi(id); turn = recordings.currentAiTurn(id);
+            sendTextMessage(socket, text, true);
+            byte[] pcm = synthesize(id, text);
+            var current = interviewService.getSession(id);
+            if (current != null && current.getEndTime() == null && !state.capturePaused && socket.isOpen()
+                && pcm != null && pcm.length > 0) {
+                sendAudio(socket, convertPcmToWav(pcm), text); generated = true;
+            }
+        } catch (Exception error) {
+            log.warn("重复问题失败: {}", id, error);
+            sendError(socket, "重复问题失败，可查看原问题文字后重试");
+        } finally {
+            if (turn != 0) recordings.finishAiIfMatches(id, turn, generated);
+            state.aiSpeaking.set(false);
+        }
+    }
+
     private void sendAudio(WebSocketSession session, byte[] audio, String text) {
         recordings.aiAudio(extractSessionId(session), audio);
         if (!session.isOpen()) {
@@ -1162,6 +1229,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         sendMessage(session, toJson(Map.of(
                 "type", "audio",
                 "data", base64Audio,
+                "questionId", questionId(session),
                 "turnId", recordings.currentAiTurn(extractSessionId(session)),
                 "text", text
         )));
@@ -1175,6 +1243,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         recordings.aiText(extractSessionId(session), text, isFinal);
         sendMessage(session, toJson(Map.of(
                 "type", "text",
+                "questionId", questionId(session),
+                "turnId", recordings.currentAiTurn(extractSessionId(session)),
                 "content", text,
                 "final", isFinal
         )));
@@ -1209,6 +1279,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         sendMessage(session, toJson(Map.of(
                 "type", "audio_chunk",
                 "data", base64Audio,
+                "questionId", questionId(session),
                 "turnId", recordings.currentAiTurn(extractSessionId(session)),
                 "index", index,
                 "isLast", isLast
@@ -1259,7 +1330,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             ttsSemaphore.acquireUninterruptibly();
             CompletableFuture<byte[]> future = CompletableFuture.supplyAsync(() -> {
                 try {
-                    return ttsService.synthesize(sentence);
+                    return synthesize(sessionId, sentence);
                 } finally {
                     ttsSemaphore.release();
                 }

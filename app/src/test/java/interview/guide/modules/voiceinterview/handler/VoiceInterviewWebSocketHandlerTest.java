@@ -1,5 +1,8 @@
 package interview.guide.modules.voiceinterview.handler;
 
+import java.util.List;
+import java.net.URI;
+import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import interview.guide.modules.auth.service.LoginSessionService;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -80,6 +83,37 @@ class VoiceInterviewWebSocketHandlerTest {
   private ObjectProvider<MeterRegistry> meterRegistryProvider;
 
   private VoiceInterviewWebSocketHandler handler;
+
+  @Test
+  @DisplayName("普通语音重复问题只重播原题，不调用模型或推进问答")
+  void repeatsLegacyQuestionWithoutAdvancing() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var socket = mock(WebSocketSession.class);
+    when(socket.isOpen()).thenReturn(true);
+    prepareSttState("42", socket, false);
+    when(socket.getUri()).thenReturn(URI.create("ws://localhost/api/voice-interview/ws/42"));
+    when(interviewService.getSession("42")).thenReturn(VoiceInterviewSessionEntity.builder().id(42L).build());
+    when(interviewService.getConversationHistory("42")).thenReturn(List.of(
+        VoiceInterviewMessageEntity.builder()
+            .aiGeneratedText("解释事务隔离").build()));
+    when(recordings.currentAiTurn("42")).thenReturn(2L);
+    when(ttsService.synthesize("解释事务隔离")).thenReturn(new byte[] {1, 0});
+    ReflectionTestUtils.invokeMethod(handler, "repeatLegacyQuestion", "42", socket);
+    verify(recordings).finishAiIfMatches("42", 2L, true);
+    verify(llmService, never()).chat(anyString(), any(), any());
+    verify(interviewService, never()).saveMessage(anyString(), any(), any());
+  }
+
+  @Test
+  @DisplayName("所有会话语音合成使用本场音色，默认会话继续使用默认音色")
+  void synthesisUsesSessionVoice() {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    when(interviewService.getSession("42")).thenReturn(VoiceInterviewSessionEntity.builder().avatarVoice("Cherry").build());
+    when(ttsService.synthesize("测试", "Cherry")).thenReturn(new byte[] {1, 0});
+    byte[] result = ReflectionTestUtils.invokeMethod(handler, "synthesize", "42", "测试");
+    assertThat(result).containsExactly((byte) 1, (byte) 0);
+    verify(ttsService, never()).synthesize("测试");
+  }
 
   @Test
   @DisplayName("动态状态机拒绝过期回答时，不能将预存录音确认为已提交")

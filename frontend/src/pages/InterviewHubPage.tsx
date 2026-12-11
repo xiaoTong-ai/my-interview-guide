@@ -1,3 +1,4 @@
+import AvatarOptions from '../components/AvatarOptions';
 import DynamicInterviewOptions from '../components/DynamicInterviewOptions';
 import { dynamicConfig } from '../utils/dynamicInterview';
 import { useState, useEffect, useCallback } from 'react';
@@ -102,7 +103,7 @@ export default function InterviewHubPage() {
       return;
     }
 
-    if (config.dynamicEnabled || config.mode === 'video') {
+    if (config.dynamicEnabled || config.mode === 'video' || config.mode === 'voice' && config.avatar.enabled) {
       navigate(ROUTES.dynamicCreate(createUuid()), { state: { dynamicConfig: dynamicConfig({
         ...config, skillName, techEnabled: true, projectEnabled: true, hrEnabled: true,
         customJdText: config.isCustomSkill ? config.parsedCustomJdText : undefined,
@@ -135,6 +136,7 @@ export default function InterviewHubPage() {
             techEnabled: true,
             projectEnabled: true,
             hrEnabled: true,
+            avatar: config.avatar,
             plannedDuration: config.plannedDuration,
             resumeId: config.resumeId,
             llmProvider: config.llmProvider,
@@ -362,7 +364,8 @@ export default function InterviewHubPage() {
             </div>
           </div>
 
-          <DynamicInterviewOptions config={config} />
+          {config.mode !== 'text' && <AvatarOptions value={config.avatar} onChange={config.setAvatar} />}
+                <DynamicInterviewOptions config={config} />
                 {/* 更多选项 */}
           <button
             onClick={() => config.setShowMore(!config.showMore)}

@@ -1,5 +1,7 @@
 package interview.guide.modules.voiceinterview.integration;
 
+import interview.guide.modules.avatar.service.AvatarCatalog;
+import interview.guide.modules.avatar.service.AvatarProperties;
 import com.sun.net.httpserver.HttpServer;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.config.LlmProviderProperties;
@@ -68,7 +70,7 @@ class VoiceInterviewIntegrationTest {
     @EnableJpaRepositories(basePackageClasses = {VoiceInterviewSessionRepository.class, LlmProviderRepository.class})
     @EnableConfigurationProperties({VoiceInterviewProperties.class, LlmProviderProperties.class})
     @Import({VoiceInterviewService.class, LlmProviderRegistry.class, ApiKeyEncryptionService.class,
-        LlmProviderBootstrapService.class})
+        LlmProviderBootstrapService.class, AvatarCatalog.class, AvatarProperties.class})
     static class Config {
         @Bean RedissonClient redissonClient() {
             RedissonClient client = mock(RedissonClient.class);

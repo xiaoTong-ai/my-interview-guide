@@ -1,0 +1,18 @@
+{
+  "id": "interview-atlas",
+  "name": "远山",
+  "model_type": "quicktalk",
+  "fps": 15,
+  "sample_rate": 16000,
+  "width": 512,
+  "height": 512,
+  "version": "1.0",
+  "metadata": {
+    "source_image_path": "reference.png",
+    "person_mode": "single",
+    "description": "Project-specific AI-generated fictional professional interviewer.",
+    "quicktalk": {
+      "template_video": "template.mp4"
+    }
+  }
+}

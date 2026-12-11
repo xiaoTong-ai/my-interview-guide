@@ -1,0 +1,17 @@
+{
+  "tool": "built-in image_gen.imagegen",
+  "generatedOn": "2026-12-10",
+  "purpose": "Project-specific fictional professional interviewer source portraits; no reference-person images.",
+  "assets": [
+    {
+      "file": "interview-atlas/reference.png",
+      "name": "远山",
+      "prompt": "Use case: photorealistic-natural. Create ONE production portrait asset for the fictional male AI interviewer named Atlas / 远山 in a Chinese technical interview practice app. A wholly fictional East Asian man aged around 35, neat short black hair, thin understated glasses, calm attentive expression, lips gently closed, wearing a well tailored dark teal blazer over a light shirt. Professional, approachable, natural skin texture. Front facing with eyes directed straight into the camera, head upright, no tilt, no hands in frame. Centered symmetrical head and upper chest composition, head completely visible, face large enough for audio-driven lip animation. Quiet softly blurred modern interview studio background in muted slate blue, soft frontal lighting, crisp face. Photo portrait, square composition. No microphone, no logos, no text, no watermark, no celebrity resemblance. This is an avatar source photograph, not a UI mockup. Opaque background."
+    },
+    {
+      "file": "interview-nova/reference.png",
+      "name": "星澜",
+      "prompt": "Use case: photorealistic-natural. Create ONE production portrait asset for the fictional female AI interviewer named Nova / 星澜 in a Chinese technical interview practice app. A wholly fictional East Asian woman aged around 32, tidy straight shoulder length dark hair tucked behind the ears, calm attentive friendly expression, lips gently closed, subtle natural makeup, wearing a tailored warm beige blazer over an ivory blouse. Professional, approachable, natural skin texture. Front facing, looking directly at the camera, head upright, no tilt, no hands in frame. Centered symmetrical head and upper chest composition, entire head visible with modest space above it, face large enough for audio-driven lip animation. Quiet softly blurred modern interview studio background in muted slate blue, soft frontal light, crisp face. Photo portrait, square composition. No microphone, no logos, no text, no watermark, no celebrity resemblance. This is an avatar source photograph, not a UI mockup. Opaque background."
+    }
+  ]
+}

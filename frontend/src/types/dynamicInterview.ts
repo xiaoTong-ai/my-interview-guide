@@ -3,6 +3,7 @@ import type { CategoryDTO } from '../api/skill';
 export type InterviewerStyle = 'GUIDED' | 'STANDARD' | 'CHALLENGING';
 export type DynamicAction = 'PAUSE' | 'RESUME' | 'SKIP' | 'END' | 'RETRY' | 'STYLE' | 'REPEAT';
 export interface DynamicCreateRequest {
+  avatar?: import('./avatar').AvatarSettings;
   requestId: string;
   kind: 'TEXT' | 'VOICE' | 'VIDEO';
   skillId: string;

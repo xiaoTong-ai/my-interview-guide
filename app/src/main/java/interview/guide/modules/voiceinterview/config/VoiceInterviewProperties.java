@@ -59,6 +59,10 @@ public class VoiceInterviewProperties {
      * 每会话允许的并发 TTS 合成调用上限（防止 DashScope 连接限制）。
      */
     private int maxConcurrentTtsPerSession = 3;
+    @Min(1)
+    private int maxConcurrentTtsGlobal = 16;
+    @Min(1)
+    private int maxConcurrentTtsPerUser = 3;
     /**
      * 是否启用分块音频推送（每句 TTS 完成后立即推送，不等全部完成）。
      */

@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.dto;
 
+import interview.guide.modules.avatar.model.AvatarDTO.Settings;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SessionResponseDTO {
+    private Settings avatar;
     private String mediaMode;
     private Long sessionId;
     private String roleType;

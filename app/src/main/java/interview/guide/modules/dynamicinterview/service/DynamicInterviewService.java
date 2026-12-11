@@ -70,7 +70,7 @@ public class DynamicInterviewService implements DisposableBean {
         var voice = voices.createSession(CreateSessionRequest.builder().skillId(request.skillId())
             .difficulty(request.difficulty()).llmProvider(request.provider()).resumeId(request.resumeId())
             .customJdText(request.jdText()).plannedDuration(request.durationMinutes())
-            .mediaMode(request.kind() == Kind.VIDEO ? "VIDEO" : "VOICE").build());
+            .avatar(request.avatar()).mediaMode(request.kind() == Kind.VIDEO ? "VIDEO" : "VOICE").build());
         voiceId = voice.getSessionId();
       }
       try {

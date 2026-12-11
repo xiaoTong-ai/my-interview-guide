@@ -1,5 +1,8 @@
 package interview.guide.modules.voiceinterview.service;
 
+import interview.guide.modules.avatar.service.AvatarService;
+import interview.guide.modules.avatar.service.AvatarCatalog;
+import interview.guide.modules.avatar.model.AvatarDTO.Settings;
 import interview.guide.common.security.CurrentUser;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.constant.CommonConstants.InterviewDefaults;
@@ -61,6 +64,7 @@ public class VoiceInterviewService {
     private final LlmProviderRegistry llmProviderRegistry;
     private final RecordingStore recordingStore;
     private final ApplicationEventPublisher events;
+    private final AvatarCatalog avatarCatalog;
 
     private static final String SESSION_CACHE_KEY_PREFIX = "voice:interview:session:";
     private static final int CACHE_TTL_HOURS = 1;
@@ -82,7 +86,11 @@ public class VoiceInterviewService {
             ? request.getLlmProvider()
             : null;
 
+        var avatar = request.getAvatar() == null
+            ? Settings.defaults()
+            : avatarCatalog.validate(request.getAvatar());
         VoiceInterviewSessionEntity session = VoiceInterviewSessionEntity.builder()
+                .avatarEnabled(avatar.enabled()).avatarCharacter(avatar.character()).avatarVoice(avatar.voice())
                 .mediaMode("VIDEO".equals(request.getMediaMode()) ? "VIDEO" : "VOICE")
                 .userId(CurrentUser.optionalId() == null ? DEFAULT_USER_ID : CurrentUser.require().id())
                 .roleType(effectiveSkillId)
@@ -628,6 +636,7 @@ public class VoiceInterviewService {
 
     private SessionResponseDTO buildSessionResponse(VoiceInterviewSessionEntity session) {
         return SessionResponseDTO.builder()
+                .avatar(AvatarService.settings(session))
                 .mediaMode(session.getMediaMode())
                 .sessionId(session.getId())
                 .roleType(session.getRoleType())

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DEFAULT_AVATAR } from '../types/avatar';
 import { skillApi, type SkillDTO, type CategoryDTO } from '../api/skill';
 import { historyApi, type ResumeListItem } from '../api/history';
 import { getSkillIcon } from '../utils/skillIcons';
@@ -44,6 +45,7 @@ export function useInterviewConfig(options?: {
 }) {
   const { defaultMode = 'text', defaultResumeId, autoLoad = true } = options ?? {};
 
+  const [avatar, setAvatar] = useState(DEFAULT_AVATAR);
   const [mode, setMode] = useState<InterviewMode>(defaultMode);
   const [skillId, setSkillId] = useState(DEFAULT_SKILL_ID);
   const [difficulty, setDifficulty] = useState<Difficulty>('mid');
@@ -123,7 +125,7 @@ export function useInterviewConfig(options?: {
 
   return {
     // State
-    mode, setMode,
+    mode, setMode, avatar, setAvatar,
     skillId, setSkillId,
     difficulty, setDifficulty,
     skills, setSkills,

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import AvatarOptions from './AvatarOptions';
 import DynamicInterviewOptions from './DynamicInterviewOptions';
 import type { InterviewerStyle } from '../types/dynamicInterview';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -14,6 +15,7 @@ export type { InterviewMode, Difficulty };
 export { DIFFICULTY_OPTIONS };
 
 export interface UnifiedInterviewConfig {
+  avatar?: import('../types/avatar').AvatarSettings;
   dynamicEnabled?: boolean;
   style?: InterviewerStyle;
   maxFollowUps?: number;
@@ -79,7 +81,8 @@ export default function UnifiedInterviewModal({
     }
 
     onStart({
-      dynamicEnabled: config.dynamicEnabled, style: config.style, maxFollowUps: config.maxFollowUps,
+      dynamicEnabled: config.dynamicEnabled || config.mode !== 'text' && config.avatar.enabled, style: config.style, maxFollowUps: config.maxFollowUps,
+      avatar: config.mode === 'text' ? undefined : config.avatar,
       mode: config.mode,
       skillId: config.skillId,
       skillName: selectedSkill?.name || '自定义',
@@ -352,6 +355,7 @@ export default function UnifiedInterviewModal({
                   </div>
                 </div>
 
+                {config.mode !== 'text' && <AvatarOptions value={config.avatar} onChange={config.setAvatar} />}
                 <DynamicInterviewOptions config={config} />
                 {/* 更多选项 */}
                 <button

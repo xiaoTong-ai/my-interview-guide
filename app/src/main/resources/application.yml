@@ -94,6 +94,24 @@ spring:
 
 # Application custom configuration
 app:
+  avatar:
+    renderer:
+      enabled: ${OPENTALKING_ENABLED:false}
+      base-url: ${OPENTALKING_BASE_URL:http://127.0.0.1:8000}
+      model: ${OPENTALKING_MODEL:quicktalk}
+      avatars:
+        nova: ${OPENTALKING_AVATAR_NOVA:interview-nova}
+        atlas: ${OPENTALKING_AVATAR_ATLAS:interview-atlas}
+      max-sessions: ${OPENTALKING_MAX_SESSIONS:2}
+      max-sessions-per-user: ${OPENTALKING_MAX_SESSIONS_PER_USER:1}
+      timeout-seconds: ${OPENTALKING_TIMEOUT_SECONDS:15}
+      lease-seconds: 120
+    enabled: ${AVATAR_ENABLED:true}
+    characters: ${AVATAR_CHARACTERS:nova,atlas}
+    # Publish only voices available under the active provider/account and permitted for use.
+    dashscope-voices: ${AVATAR_DASHSCOPE_VOICES:}
+    deepseek-voices: ${AVATAR_DEEPSEEK_VOICES:}
+    max-events-per-session: ${AVATAR_MAX_EVENTS_PER_SESSION:4000}
   video:
     staging-directory: ${VIDEO_STAGING_DIRECTORY:./data/video-staging}
     max-segment-bytes: ${VIDEO_MAX_SEGMENT_BYTES:16777216}
@@ -361,6 +379,8 @@ app:
     # TTS WebSocket 建连超时；必须小于单句合成超时，避免 SDK 握手失败后永久等待
     tts-connect-timeout-seconds: ${APP_VOICE_TTS_CONNECT_TIMEOUT_SECONDS:5}
     # 单会话并发 TTS 上限，控制首段语音速度和服务连接压力
+    max-concurrent-tts-global: ${APP_VOICE_MAX_CONCURRENT_TTS_GLOBAL:16}
+    max-concurrent-tts-per-user: ${APP_VOICE_MAX_CONCURRENT_TTS_PER_USER:3}
     max-concurrent-tts-per-session: ${APP_VOICE_MAX_CONCURRENT_TTS_PER_SESSION:3}
     # 是否在应用启动时为开场白预热音频缓存；默认关闭，避免启动时产生云端 TTS 调用
     opening-audio-warmup-enabled: ${APP_VOICE_OPENING_AUDIO_WARMUP_ENABLED:false}

@@ -4,6 +4,7 @@ import { buildVoiceWebSocketUrl } from '../utils/voiceWebSocketUrl';
 // ========== 类型定义 ==========
 
 export interface CreateSessionRequest {
+  avatar?: import('../types/avatar').AvatarSettings;
   roleType?: string;
   skillId: string;
   difficulty?: string;
@@ -18,6 +19,7 @@ export interface CreateSessionRequest {
 }
 
 export interface SessionResponse {
+  avatar?: import('../types/avatar').AvatarSettings;
   mediaMode?: 'VOICE' | 'VIDEO';
   sessionId: number;
   roleType: string;
@@ -146,7 +148,7 @@ export type WebSocketMessage =
 
 // WebSocket 事件处理器
 export interface WebSocketEventHandlers {
-  onMessage?: (message: WebSocketMessage) => void;
+  onMessage?: (message: WebSocketMessage) => void | boolean;
   onSubtitle?: (text: string, isFinal: boolean) => void;
   onAudioResponse?: (audioData: string, text: string, turnId?: number) => void;
   onTextResponse?: (text: string, isFinal: boolean) => void;
@@ -282,7 +284,7 @@ export class VoiceInterviewWebSocket {
           const message = JSON.parse(event.data) as WebSocketMessage;
 
           // 调用通用消息处理器
-          this.handlers.onMessage?.(message);
+          if (this.handlers.onMessage?.(message) === false) return;
 
           // 根据消息类型调用特定处理器
           switch (message.type) {

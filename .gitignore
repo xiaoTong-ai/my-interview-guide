@@ -29,3 +29,5 @@ frontend/playwright-report/
 /.agents
 skills-lock.json
 **/data/voice-staging/
+/data/opentalking*/
+/app/hs_err_pid*.log

@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.service;
 
+import interview.guide.modules.avatar.service.AvatarCatalog;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
@@ -75,7 +76,8 @@ class VoiceInterviewEvaluationRecoveryTest {
             voiceEvaluateStreamProducer,
             llmProviderRegistry,
             mock(RecordingStore.class),
-            mock(ApplicationEventPublisher.class)
+            mock(ApplicationEventPublisher.class),
+            mock(AvatarCatalog.class)
         );
         lenient().when(redissonClient.<VoiceInterviewSessionEntity>getBucket(anyString()))
             .thenReturn(sessionBucket);

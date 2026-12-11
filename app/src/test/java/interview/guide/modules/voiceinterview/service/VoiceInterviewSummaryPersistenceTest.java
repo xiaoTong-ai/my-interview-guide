@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.service;
 
+import interview.guide.modules.avatar.service.AvatarCatalog;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
@@ -58,7 +59,8 @@ class VoiceInterviewSummaryPersistenceTest {
         evaluateStreamProducer,
         llmProviderRegistry,
         mock(RecordingStore.class),
-        mock(ApplicationEventPublisher.class)
+        mock(ApplicationEventPublisher.class),
+            mock(AvatarCatalog.class)
     );
   }
 

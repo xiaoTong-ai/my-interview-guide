@@ -53,6 +53,21 @@ class DeepSeekTtsServiceTest {
     server.verify();
   }
 
+  @Test
+  @DisplayName("单场音色独立传递，不修改共享服务的默认音色")
+  void sessionVoiceDoesNotMutateDefault() {
+    server.expect(requestTo("https://api.deepseek.com/v1/tools/tts"))
+        .andExpect(content().json("{\"text\":\"第一场\",\"voice_id\":\"stella\",\"format\":\"pcm\"}"))
+        .andRespond(withSuccess(new byte[] {1, 0}, new MediaType("audio", "pcm")));
+    server.expect(requestTo("https://api.deepseek.com/v1/tools/tts"))
+        .andExpect(content().json("{\"text\":\"第二场\",\"voice_id\":\"tide\",\"format\":\"pcm\"}"))
+        .andRespond(withSuccess(new byte[] {2, 0}, new MediaType("audio", "pcm")));
+    var service = service();
+    assertThat(service.synthesize("第一场", "stella")).containsExactly((byte) 1, (byte) 0);
+    assertThat(service.synthesize("第二场")).containsExactly((byte) 2, (byte) 0);
+    server.verify();
+  }
+
   private DeepSeekTtsService service() {
     VoiceInterviewProperties properties = new VoiceInterviewProperties();
     properties.setDeepseekApiKey("test-key");

@@ -122,6 +122,11 @@ public class QwenTtsService implements InterviewSpeechSynthesizer {
      */
     @Override
     public byte[] synthesize(String text) {
+        return synthesize(text, null);
+    }
+
+    @Override
+    public byte[] synthesize(String text, String selectedVoice) {
         if (apiKey == null || apiKey.isBlank()) {
             log.warn("语音合成缺少百炼 TTS API Key");
             return new byte[0];
@@ -183,7 +188,7 @@ public class QwenTtsService implements InterviewSpeechSynthesizer {
 
                 // Configure session with TTS parameters
                 QwenTtsRealtimeConfig config = QwenTtsRealtimeConfig.builder()
-                        .voice(voice)
+                        .voice(selectedVoice == null ? voice : selectedVoice)
                         .responseFormat(getAudioFormat())
                         .mode(mode)  // "commit" mode
                         .languageType(languageType)

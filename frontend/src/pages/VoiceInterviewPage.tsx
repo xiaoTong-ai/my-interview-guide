@@ -1,3 +1,8 @@
+import type { AvatarRendererHandle, RemotePlayback } from '../types/avatarRenderer';
+import { mergeAvatarAudio } from '../utils/avatarAudio';
+import AvatarInterviewer from '../components/AvatarInterviewer';
+import { avatarApi } from '../api/avatar';
+import { DEFAULT_AVATAR, type AvatarSettings, type PlaybackStatus } from '../types/avatar';
 import DynamicVoiceControls from '../components/DynamicVoiceControls';
 import VideoInterviewCapture from '../components/VideoInterviewCapture';
 import { dynamicInterviewApi } from '../api/dynamicInterview';
@@ -19,6 +24,7 @@ import {
 } from '../api/voiceInterview';
 
 type VoiceConfig = {
+  avatar?: AvatarSettings;
   skillId: string;
   difficulty?: string;
   techEnabled: boolean;
@@ -38,6 +44,30 @@ export default function VoiceInterviewPage() {
     videoMode?: boolean;
   } | null) || {};
   const resumeSessionId = entryState.voiceSessionId;
+  const rendererRef = useRef<AvatarRendererHandle>(null);
+  const remoteReadyRef = useRef(false);
+  const remoteChunkTurn = useRef<number>();
+  const remoteChunks = useRef<{ turnId: number; chunks: string[]; bytes: number }>();
+  const [avatar, setAvatar] = useState<AvatarSettings>(DEFAULT_AVATAR);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
+  const [playbackActive, setPlaybackActive] = useState(false);
+  const [playbackNotice, setPlaybackNotice] = useState('');
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const avatarRef = useRef(DEFAULT_AVATAR);
+  const playbackTelemetry = useRef(false);
+  const sessionIdRef = useRef<number>();
+  const attemptRef = useRef(createUuid());
+  const fragmentRef = useRef(-1);
+  const playbackEpoch = useRef(0);
+  const blockedTurns = useRef(new Set<number>());
+  const knownTurn = useRef<number>();
+  const playbackQuestion = useRef<string>();
+  const blockedQuestions = useRef(new Set<string>());
+  const connectTimer = useRef<ReturnType<typeof setTimeout>>();
+  const mediaSource = useRef<MediaElementAudioSourceNode>();
+  const playbackEvents = useRef(Promise.resolve());
+  const pendingEvents = useRef(0);
   const [videoMode, setVideoMode] = useState(!!entryState.videoMode);
   const [videoReady, setVideoReady] = useState(false);
   const [videoStream, setVideoStream] = useState<MediaStream>();
@@ -104,14 +134,27 @@ export default function VoiceInterviewPage() {
   const audioPlaybackWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Chunked audio playback refs
   const audioContextRef = useRef<AudioContext | null>(null);
-  const chunkQueueRef = useRef<AudioBuffer[]>([]);
+  const chunkQueueRef = useRef<{ buffer: AudioBuffer; index: number }[]>([]);
   const isChunkPlayingRef = useRef(false);
   const chunkPlaybackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const drainCheckRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const playbackTurnRef = useRef<number | undefined>();
   const playbackStartedRef = useRef(0);
+  const emitPlayback = useCallback((status: PlaybackStatus, fragmentIndex: number) => {
+    const id = sessionIdRef.current, turnId = playbackTurnRef.current;
+    if (!id || !turnId || !playbackTelemetry.current) return;
+    if (pendingEvents.current >= 64) { setPlaybackNotice('播放过程记录待发送过多，部分事件未保存'); return; }
+    const event = { id: createUuid(), attemptId: attemptRef.current, turnId, status, fragmentIndex,
+      playedMs: playbackStartedRef.current ? Math.min(3600000, Date.now() - playbackStartedRef.current) : 0 };
+    pendingEvents.current++;
+    playbackEvents.current = playbackEvents.current.then(async () => {
+      try { await avatarApi.record(id, event); }
+      catch { try { await avatarApi.record(id, event); } catch { setPlaybackNotice('部分播放过程记录保存失败，问答与录音继续正常保存'); } }
+    }).finally(() => { pendingEvents.current--; });
+  }, []);
   const reportPlayback = useCallback((status: 'STARTED' | 'COMPLETED' | 'INTERRUPTED' | 'FAILED') => {
     if (!playbackTurnRef.current) return;
+    emitPlayback(status, fragmentRef.current);
     if (status === 'STARTED') {
       if (playbackStartedRef.current) return;
       playbackStartedRef.current = Date.now();
@@ -124,7 +167,7 @@ export default function VoiceInterviewPage() {
       playbackTurnRef.current = undefined;
       playbackStartedRef.current = 0;
     }
-  }, []);
+  }, [emitPlayback]);
   // Ref to track latest aiText for async callbacks (avoids stale closure)
   const aiTextRef = useRef('');
   useEffect(() => { aiTextRef.current = aiText; }, [aiText]);
@@ -197,6 +240,7 @@ export default function VoiceInterviewPage() {
 
   const finishAiPlayback = useCallback(() => {
     reportPlayback('INTERRUPTED');
+    setPlaybackActive(false);
     aiAudioPendingRef.current = false;
     clearAudioPlaybackWatchdog();
     setAiSpeaking(false);
@@ -214,10 +258,32 @@ export default function VoiceInterviewPage() {
     reportPlayback,
   ]);
 
+  const stopPlayback = useCallback(() => {
+    rendererRef.current?.stop(); remoteChunks.current = undefined; remoteChunkTurn.current = undefined;
+    playbackEpoch.current++;
+    if (knownTurn.current) blockedTurns.current.add(knownTurn.current);
+    reportPlayback('INTERRUPTED'); setPlaybackActive(false);
+    audioPlayerRef.current?.pause();
+    if (chunkPlaybackSourceRef.current) {
+      chunkPlaybackSourceRef.current.onended = null;
+      try { chunkPlaybackSourceRef.current.stop(); } catch (error) { console.debug('播放源已停止', error); }
+      chunkPlaybackSourceRef.current = null;
+    }
+    chunkQueueRef.current = []; isChunkPlayingRef.current = false;
+    if (drainCheckRef.current) { clearInterval(drainCheckRef.current); drainCheckRef.current = null; }
+    aiAudioPendingRef.current = false;
+    clearAudioPlaybackWatchdog(); clearPendingAiTextCommit();
+    setAiAudio(''); setAiText(''); setAiSpeaking(false); setSubmitting(false);
+  }, [reportPlayback, clearAudioPlaybackWatchdog, clearPendingAiTextCommit, setAiSpeaking, setSubmitting]);
+
+
   // --- Chunked audio playback via AudioContext ---
   const getAudioContext = useCallback(() => {
     if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-      audioContextRef.current = new AudioContext({ sampleRate: 24000 });
+      const ctx = new AudioContext({ sampleRate: 24000 });
+      audioContextRef.current = ctx;
+      const analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+      analyser.connect(ctx.destination); analyserRef.current = analyser;
     }
     return audioContextRef.current;
   }, []);
@@ -229,21 +295,31 @@ export default function VoiceInterviewPage() {
     }
     isChunkPlayingRef.current = true;
     const ctx = getAudioContext();
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-    const buffer = chunkQueueRef.current.shift()!;
+    const { buffer, index } = chunkQueueRef.current.shift()!;
+    fragmentRef.current = index;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(ctx.destination);
+    source.connect(analyserRef.current || ctx.destination);
     chunkPlaybackSourceRef.current = source;
+    const epoch = playbackEpoch.current;
+    if (ctx.state === 'suspended') setAudioNeedsGesture(true);
     source.onended = () => {
+      if (epoch !== playbackEpoch.current) return;
+      emitPlayback('COMPLETED', index);
       chunkPlaybackSourceRef.current = null;
+      setPlaybackActive(false);
       playNextChunk();
     };
-    source.start(0);
-    reportPlayback('STARTED');
-  }, [getAudioContext, reportPlayback]);
+    void (ctx.state === 'suspended' ? ctx.resume() : Promise.resolve()).then(() => {
+      if (epoch !== playbackEpoch.current) return;
+      if (ctx.state !== 'running') throw new Error('音频尚未启用');
+      source.start(0); setAudioNeedsGesture(false); setPlaybackActive(true); reportPlayback('STARTED');
+    }).catch(() => {
+      if (epoch !== playbackEpoch.current) return;
+      setError('语音播放失败，可查看字幕或点击重复问题');
+      reportPlayback('FAILED'); stopPlayback();
+    });
+  }, [getAudioContext, reportPlayback, emitPlayback, setAiSpeaking, setSubmitting, stopPlayback]);
 
   const scheduleChunkDrainCompletion = useCallback(() => {
     const startedAt = Date.now();
@@ -254,6 +330,7 @@ export default function VoiceInterviewPage() {
     drainCheckRef.current = setInterval(() => {
       if (chunkQueueRef.current.length === 0 && !isChunkPlayingRef.current) {
         reportPlayback('COMPLETED');
+        setPlaybackActive(false);
         clearInterval(drainCheckRef.current!);
         drainCheckRef.current = null;
         setAiSpeaking(false);
@@ -264,13 +341,13 @@ export default function VoiceInterviewPage() {
       } else if (Date.now() - startedAt > maxDrainWaitMs) {
         clearInterval(drainCheckRef.current!);
         drainCheckRef.current = null;
-        setAiSpeaking(false);
-        setSubmitting(false);
+        reportPlayback('FAILED'); stopPlayback();
+        setError('语音播放超时，可查看文字或重复问题');
       }
     }, 100);
-  }, [clearPendingAiTextCommit, commitAiMessage, setAiSpeaking, setSubmitting, reportPlayback]);
+  }, [clearPendingAiTextCommit, commitAiMessage, setAiSpeaking, setSubmitting, reportPlayback, stopPlayback]);
 
-  const handleAudioChunk = useCallback((base64Wav: string, _index: number, isLast: boolean) => {
+  const handleAudioChunk = useCallback((base64Wav: string, index: number, isLast: boolean) => {
     try {
       aiAudioPendingRef.current = false;
       clearPendingAiTextCommit();
@@ -290,7 +367,7 @@ export default function VoiceInterviewPage() {
       const audioBuffer = ctx.createBuffer(1, float32.length, 24000);
       audioBuffer.getChannelData(0).set(float32);
 
-      chunkQueueRef.current.push(audioBuffer);
+      chunkQueueRef.current.push({ buffer: audioBuffer, index });
       if (!isChunkPlayingRef.current) {
         playNextChunk();
       }
@@ -302,8 +379,18 @@ export default function VoiceInterviewPage() {
       }
     } catch (e) {
       console.error('[ChunkAudio] Decode/play error:', e);
+      reportPlayback('FAILED'); stopPlayback();
+      setError('语音片段无法播放，可查看字幕或重复问题');
     }
-  }, [getAudioContext, playNextChunk, scheduleChunkDrainCompletion, setAiSpeaking]);
+  }, [getAudioContext, playNextChunk, scheduleChunkDrainCompletion, setAiSpeaking, setSubmitting, reportPlayback, stopPlayback]);
+
+
+  useEffect(() => {
+    const offline = () => { setIsRecording(false); stopPlayback(); };
+    const hidden = () => { if (document.hidden) offline(); };
+    window.addEventListener('offline', offline); document.addEventListener('visibilitychange', hidden);
+    return () => { window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', hidden); };
+  }, [stopPlayback]);
 
   // Load skills for template name display
   useEffect(() => {
@@ -313,7 +400,9 @@ export default function VoiceInterviewPage() {
   // Cleanup on unmount — 自动暂停未结束的 session
   useEffect(() => {
     return () => {
-      reportPlayback('INTERRUPTED');
+      stopPlayback();
+      if (connectTimer.current) clearTimeout(connectTimer.current);
+      mediaSource.current?.disconnect();
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
@@ -321,7 +410,7 @@ export default function VoiceInterviewPage() {
         wsRef.current.disconnect();
       }
       clearAudioPlaybackWatchdog();
-      chunkPlaybackSourceRef.current?.stop();
+      if (chunkPlaybackSourceRef.current) chunkPlaybackSourceRef.current.onended = null;
       audioContextRef.current?.close();
       if (drainCheckRef.current) {
         clearInterval(drainCheckRef.current);
@@ -329,12 +418,12 @@ export default function VoiceInterviewPage() {
       }
       clearPendingAiTextCommit();
       // 用户没有主动结束/暂停时，自动暂停 session
-      const currentSessionId = sessionId;
+      const currentSessionId = sessionIdRef.current;
       if (currentSessionId && !endedByUserRef.current) {
         voiceInterviewApi.pauseSession(currentSessionId).catch(() => {});
       }
     };
-  }, [clearAudioPlaybackWatchdog, clearPendingAiTextCommit, sessionId]);
+  }, [clearAudioPlaybackWatchdog, clearPendingAiTextCommit, stopPlayback]);
 
   // Start interview timer
   useEffect(() => {
@@ -356,9 +445,10 @@ export default function VoiceInterviewPage() {
     if (aiAudio && audioPlayerRef.current) {
       const playPromise = audioPlayerRef.current.play();
       if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          setError('请点击页面任意位置以启用音频播放');
-          finishAiPlayback();
+        playPromise.catch((error: DOMException) => {
+          if (error.name === 'NotAllowedError') { setAudioNeedsGesture(true); setError('请点击启用声音后重复问题'); }
+          else setError('语音播放失败，可查看字幕或重复问题');
+          reportPlayback('FAILED'); finishAiPlayback();
         });
       }
     }
@@ -410,12 +500,45 @@ export default function VoiceInterviewPage() {
     });
   }, [userText, isSubmitting, setSubmitting]);
 
+  const fallbackRemoteAudio = useCallback((wav: string, turnId: number) => {
+    if (knownTurn.current !== turnId || blockedTurns.current.has(turnId)) return;
+    playbackTurnRef.current = turnId; fragmentRef.current = -1;
+    setAiAudio(wav); setAiSpeaking(true);
+    clearAudioPlaybackWatchdog();
+    audioPlaybackWatchdogRef.current = setTimeout(finishAiPlayback, Math.min(125000, estimateWavDurationMs(wav) + 4000));
+  }, [clearAudioPlaybackWatchdog, estimateWavDurationMs, finishAiPlayback, setAiSpeaking]);
+  const remotePlayback = useCallback((status: RemotePlayback, turnId: number) => {
+    if (turnId !== playbackTurnRef.current || blockedTurns.current.has(turnId)) return;
+    reportPlayback(status);
+    if (status === 'STARTED') { setPlaybackActive(true); setAiSpeaking(true); }
+    else finishAiPlayback();
+  }, [reportPlayback, setAiSpeaking, finishAiPlayback]);
+  const flushRemoteChunks = useCallback(() => {
+    const buffered = remoteChunks.current; remoteChunks.current = undefined;
+    if (!buffered?.chunks.length || blockedTurns.current.has(buffered.turnId)) return;
+    try {
+      const wav = mergeAvatarAudio(buffered.chunks);
+      if (!rendererRef.current?.speak(wav, buffered.turnId)) fallbackRemoteAudio(wav, buffered.turnId);
+    } catch { stopPlayback(); setError('人物播报音频无法合并，请查看文字或重复问题'); }
+  }, [fallbackRemoteAudio, stopPlayback]);
+
   const createWebSocketHandlers = useCallback(() => ({
     onOpen: () => {
       setConnectionStatus('connected');
       setIsAsrReady(false);
     },
-    onMessage: () => {},
+    onMessage: (message: { type: string; turnId?: number; questionId?: string }) => {
+      if (!['audio', 'audio_chunk', 'text'].includes(message.type)) return;
+      if (dynamicRef.current && ['PAUSED', 'COMPLETED', 'FAILED'].includes(dynamicRef.current.state)) return false;
+      if (message.questionId && blockedQuestions.current.has(message.questionId)) return false;
+      if (message.turnId && blockedTurns.current.has(message.turnId)) return false;
+      if (message.turnId && knownTurn.current !== message.turnId) {
+        if (knownTurn.current && message.turnId < knownTurn.current) return false;
+        if (playbackTurnRef.current) stopPlayback();
+        knownTurn.current = message.turnId; attemptRef.current = createUuid(); remoteChunkTurn.current = undefined;
+      }
+      if (message.questionId) playbackQuestion.current = message.questionId;
+    },
     onSubtitle: (text: string, isFinal: boolean) => {
       // 上一轮提交后可能仍收到迟到的 ASR partial，不允许它覆盖下一轮输入区。
       if (!isFinal && (isSubmittingRef.current || isAiSpeakingRef.current)) {
@@ -440,9 +563,15 @@ export default function VoiceInterviewPage() {
       }
     },
     onAudioResponse: (audioData: string, text: string, turnId?: number) => {
+      fragmentRef.current = -1;
       playbackTurnRef.current = turnId;
       const hasAudio = !!(audioData && audioData.length > 0);
       const normalized = (text || '').trim();
+      if (hasAudio && turnId && remoteReadyRef.current) {
+        clearPendingAiTextCommit(); clearAudioPlaybackWatchdog(); aiAudioPendingRef.current = false;
+        setAiText(normalized); setAiAudio(''); setAiSpeaking(true);
+        if (rendererRef.current?.speak(audioData, turnId)) return;
+      }
       if (hasAudio) {
         clearPendingAiTextCommit();
         clearAudioPlaybackWatchdog();
@@ -496,6 +625,7 @@ export default function VoiceInterviewPage() {
       }, 15000);
     },
     onClose: (event: { code: number }) => {
+      stopPlayback();
       setConnectionStatus('disconnected');
       setIsAsrReady(false);
       clearPendingAiTextCommit();
@@ -504,6 +634,7 @@ export default function VoiceInterviewPage() {
       }
     },
     onError: () => {
+      stopPlayback();
       clearPendingAiTextCommit();
       clearAudioPlaybackWatchdog();
       setError('WebSocket 连接错误，请检查网络后重试');
@@ -512,6 +643,17 @@ export default function VoiceInterviewPage() {
     },
     onAudioChunk: (data: string, index: number, isLast: boolean, turnId?: number) => {
       playbackTurnRef.current = turnId;
+      if (turnId && remoteReadyRef.current) {
+        remoteChunkTurn.current = turnId;
+        fragmentRef.current = -1; clearPendingAiTextCommit(); aiAudioPendingRef.current = false; setAiSpeaking(true);
+        if (!remoteChunks.current || remoteChunks.current.turnId !== turnId) remoteChunks.current = { turnId, chunks: [], bytes: 0 };
+        const buffer = remoteChunks.current;
+        buffer.bytes += data.length;
+        if (buffer.bytes > 12 * 1024 * 1024 || buffer.chunks.length >= 128) { stopPlayback(); setError('人物播报音频超过容量，请查看文字'); return; }
+        buffer.chunks.push(data);
+        if (isLast) flushRemoteChunks();
+        return;
+      }
       handleAudioChunk(data, index, isLast);
     },
     onControl: (action: string, message?: string) => {
@@ -528,6 +670,7 @@ export default function VoiceInterviewPage() {
         return;
       }
       if (action === 'audio_complete') {
+        if (remoteReadyRef.current || remoteChunkTurn.current === knownTurn.current && remoteChunkTurn.current != null) { flushRemoteChunks(); return; }
         scheduleChunkDrainCompletion();
         return;
       }
@@ -542,6 +685,7 @@ export default function VoiceInterviewPage() {
       }
     },
     onErrorMessage: (message: string) => {
+      stopPlayback();
       setError(message || '语音面试服务异常，请稍后重试');
       setSubmitting(false);
       setAiSpeaking(false);
@@ -555,8 +699,10 @@ export default function VoiceInterviewPage() {
     clearPendingAiTextCommit,
     commitAiMessage,
     estimateWavDurationMs,
+    stopPlayback,
     finishAiPlayback,
     handleAudioChunk,
+    flushRemoteChunks,
     scheduleChunkDrainCompletion,
     setAiSpeaking,
     setSubmitting,
@@ -564,8 +710,10 @@ export default function VoiceInterviewPage() {
 
   const connectWithHandlers = useCallback((sessionId: number) => {
     setIsAsrReady(false);
-    setTimeout(() => {
+    if (connectTimer.current) clearTimeout(connectTimer.current);
+    connectTimer.current = setTimeout(() => {
       try {
+        wsRef.current?.disconnect();
         wsRef.current = connectWebSocket(sessionId, createWebSocketHandlers());
       } catch (error) {
         setError('无法建立 WebSocket 连接: ' + (error instanceof Error ? error.message : '未知错误'));
@@ -584,6 +732,7 @@ export default function VoiceInterviewPage() {
     plannedDuration: number;
     resumeId?: number;
     llmProvider?: string;
+    avatar?: AvatarSettings;
   }) => {
     setError(null);
     setConnectionStatus('connecting');
@@ -600,9 +749,13 @@ export default function VoiceInterviewPage() {
         plannedDuration: config.plannedDuration,
         resumeId: config.resumeId,
         llmProvider: config.llmProvider,
+        avatar: config.avatar,
       });
 
       setSessionId(session.sessionId);
+      sessionIdRef.current = session.sessionId;
+      avatarRef.current = session.avatar || DEFAULT_AVATAR; setAvatar(avatarRef.current);
+      playbackTelemetry.current = avatarRef.current.enabled;
       setSessionSkillId(session.skillId || config.skillId || session.roleType);
       setCurrentPhase(session.currentPhase);
 
@@ -632,6 +785,9 @@ export default function VoiceInterviewPage() {
         voiceInterviewApi.getMessages(id),
       ]);
       setSessionId(session.sessionId);
+      sessionIdRef.current = session.sessionId;
+      avatarRef.current = session.avatar || DEFAULT_AVATAR; setAvatar(avatarRef.current);
+      playbackTelemetry.current = avatarRef.current.enabled;
       setSessionSkillId(session.skillId || session.roleType);
       setCurrentPhase(session.currentPhase);
 
@@ -697,6 +853,7 @@ export default function VoiceInterviewPage() {
         plannedDuration: presetVoiceConfig.plannedDuration,
         resumeId: presetVoiceConfig.resumeId,
         llmProvider: presetVoiceConfig.llmProvider,
+        avatar: presetVoiceConfig.avatar,
       });
     } else if (resumeSessionId) {
       autoStartRef.current = true;
@@ -724,6 +881,7 @@ export default function VoiceInterviewPage() {
 
   const handlePause = async (type: 'short' | 'long') => {
     if (!sessionId) return;
+    stopPlayback();
 
     if (type === 'short') {
       setIsRecording(false);
@@ -736,7 +894,7 @@ export default function VoiceInterviewPage() {
   };
 
   const handleLongPause = async () => {
-    reportPlayback('INTERRUPTED');
+    stopPlayback();
     endedByUserRef.current = true;
     if (pauseTimeoutRef.current) {
       clearTimeout(pauseTimeoutRef.current);
@@ -756,7 +914,7 @@ export default function VoiceInterviewPage() {
   };
 
   const handleEndInterview = async () => {
-    reportPlayback('INTERRUPTED');
+    stopPlayback();
     endedByUserRef.current = true;
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -780,36 +938,22 @@ export default function VoiceInterviewPage() {
 
   const onDynamicProgress = useCallback((data: DynamicSession) => {
     const previous = dynamicRef.current;
-    if (previous?.currentQuestionId && previous.currentQuestionId !== data.currentQuestionId) setIsRecording(false);
+    if (previous?.currentQuestionId && previous.currentQuestionId !== data.currentQuestionId) {
+      setIsRecording(false); blockedQuestions.current.add(previous.currentQuestionId);
+      if (playbackQuestion.current !== data.currentQuestionId) stopPlayback();
+    }
     dynamicRef.current = data;
     setDynamicProgress(data);
     const question = data.questions.find(item => item.id === data.currentQuestionId);
     if (question && previous?.currentQuestionId !== data.currentQuestionId && !isAiSpeakingRef.current) {
       commitAiMessage(question.question);
     }
-    if (['PAUSED', 'FAILED', 'COMPLETED'].includes(data.state)) {
-      setIsRecording(false);
-      audioPlayerRef.current?.pause();
-      if (chunkPlaybackSourceRef.current) {
-        chunkPlaybackSourceRef.current.onended = null;
-        chunkPlaybackSourceRef.current.stop();
-        chunkPlaybackSourceRef.current = null;
-      }
-      chunkQueueRef.current = [];
-      isChunkPlayingRef.current = false;
-      aiAudioPendingRef.current = false;
-      setAiAudio('');
-      reportPlayback('INTERRUPTED');
-      clearPendingAiTextCommit();
-      clearAudioPlaybackWatchdog();
-      setSubmitting(false);
-      setAiSpeaking(false);
-    }
+    if (['PAUSED', 'FAILED', 'COMPLETED'].includes(data.state)) { setIsRecording(false); stopPlayback(); }
     if (data.state === 'ACTIVE' && previous?.state === 'PAUSED' && !wsRef.current?.isConnected()) {
       connectWithHandlers(data.voiceSessionId!);
     }
     if (data.state === 'COMPLETED') navigate('/interviews', { replace: true });
-  }, [clearPendingAiTextCommit, clearAudioPlaybackWatchdog, setSubmitting, setAiSpeaking, connectWithHandlers, commitAiMessage, reportPlayback, navigate]);
+  }, [clearPendingAiTextCommit, clearAudioPlaybackWatchdog, setSubmitting, setAiSpeaking, connectWithHandlers, commitAiMessage, reportPlayback, stopPlayback, navigate]);
   const dynamicCanAnswer = !dynamicProgress || ['ACTIVE', 'GRACE'].includes(dynamicProgress.state);
   // 提交按钮是否可用
   const canSubmit = dynamicCanAnswer && !!userText.trim() && !isAiSpeaking && !isSubmitting && connectionStatus === 'connected';
@@ -875,7 +1019,8 @@ export default function VoiceInterviewPage() {
             }).catch(err => setError(err instanceof Error ? err.message : '视频面试启动失败'));
           }} />}
         {sessionId && (!videoMode || videoReady) && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
-          onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); }} />}
+          onBeforeControl={action => { if (['SKIP', 'END'].includes(action) && dynamicRef.current?.currentQuestionId) blockedQuestions.current.add(dynamicRef.current.currentQuestionId); if (['PAUSE', 'SKIP', 'END'].includes(action)) { setIsRecording(false); stopPlayback(); } }}
+          onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) { blockedQuestions.current.delete(data.currentQuestionId); wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); } }} />}
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4" />
@@ -917,7 +1062,21 @@ export default function VoiceInterviewPage() {
               </div>
 
               <div className="flex flex-col items-center justify-center py-6">
-                <motion.div
+                {avatar.enabled ? <AvatarInterviewer character={avatar.character} analyser={analyserRef}
+                  sessionId={sessionId || undefined} rendererRef={rendererRef} onRemoteReady={value => { remoteReadyRef.current = value; }}
+                  onRemotePlayback={remotePlayback} onRemoteFallback={fallbackRemoteAudio} onRemoteCancel={stopPlayback}
+                  state={dynamicProgress?.state === 'COMPLETED' ? 'ENDED' : dynamicProgress?.state === 'PAUSED' ? 'PAUSED'
+                    : playbackActive ? 'ASKING' : isSubmitting || isAiSpeaking ? 'THINKING' : isRecording ? 'LISTENING' : 'IDLE'}
+                  busy={avatarBusy} onDisable={() => {
+                    const next = { ...avatar, enabled: false };
+                    if (remoteReadyRef.current) stopPlayback();
+                    setAvatar(next); // local switch is always immediate
+                    if (!sessionId) return;
+                    setAvatarBusy(true);
+                    void avatarApi.update(sessionId, next).then(() => { avatarRef.current = next; })
+                      .catch(() => setPlaybackNotice('本页已关闭数字人，配置保存失败，刷新后可能恢复'))
+                      .finally(() => setAvatarBusy(false));
+                  }} /> : (<motion.div
                   animate={isAiSpeaking ? { scale: [1, 1.05, 1] } : {}}
                   transition={{ repeat: Infinity, duration: 2 }}
                   className={`w-32 h-32 rounded-full border-4 flex items-center justify-center mb-6 transition-colors
@@ -927,7 +1086,16 @@ export default function VoiceInterviewPage() {
                     }`}
                 >
                   <Bot className={`w-14 h-14 ${isAiSpeaking ? 'text-primary-500' : 'text-slate-400 dark:text-slate-500'}`} />
-                </motion.div>
+                </motion.div>)}
+                {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
+                {audioNeedsGesture && <button className="mb-3 rounded-lg bg-primary-500 px-3 py-2 text-sm text-white" onClick={() => {
+                  void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
+                    .catch(() => setError('声音启用失败，请检查浏览器设置，可继续查看文字'));
+                }}>启用声音</button>}
+                {!dynamicProgress && connectionStatus === 'connected' && <button disabled={isAiSpeaking || isSubmitting}
+                  className="mb-3 rounded-lg border px-3 py-2 text-sm disabled:opacity-50" onClick={() => wsRef.current?.sendControl('repeat_question')}>重复问题</button>}
+                {playbackNotice && <p role="status" className="mb-3 text-sm text-amber-700">{playbackNotice}</p>}
+
 
                 <div className="w-full max-w-2xl min-h-[130px] rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
                   <AnimatePresence mode="wait">
@@ -1048,7 +1216,20 @@ export default function VoiceInterviewPage() {
             reportPlayback('COMPLETED');
             finishAiPlayback();
           }}
-          onPlay={() => { reportPlayback('STARTED'); setAiSpeaking(true); }}
+          onPlaying={() => {
+            try {
+              const ctx = getAudioContext();
+              if (mediaSource.current?.mediaElement !== audioPlayerRef.current) {
+                mediaSource.current?.disconnect();
+                mediaSource.current = ctx.createMediaElementSource(audioPlayerRef.current!);
+                mediaSource.current.connect(analyserRef.current || ctx.destination);
+              }
+              void ctx.resume();
+            } catch (error) { console.debug('音频分析已连接或不可用', error); }
+            setAudioNeedsGesture(false); reportPlayback('STARTED'); setPlaybackActive(true); setAiSpeaking(true);
+          }}
+          onPause={() => setPlaybackActive(false)}
+          onError={() => { reportPlayback('FAILED'); finishAiPlayback(); setError('语音无法播放，可查看字幕或重复问题'); }}
           autoPlay
           style={{ display: 'none' }}
         />
