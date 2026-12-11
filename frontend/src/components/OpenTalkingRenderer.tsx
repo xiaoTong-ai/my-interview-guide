@@ -19,6 +19,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
   const video = useRef<HTMLVideoElement>(null);
   const latest = useRef(props); latest.current = props;
   const alive = useRef(true), generation = useRef(0), ready = useRef(false);
+  const connectionGeneration = useRef(0), runtimeSession = useRef<number>();
   const runtime = useRef<string>(), peer = useRef<RTCPeerConnection>(), events = useRef<EventSource>();
   const controller = useRef<AbortController>(), heartbeat = useRef<ReturnType<typeof setInterval>>();
   const watchdog = useRef<ReturnType<typeof setTimeout>>();
@@ -32,14 +33,16 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
     if (video.current) { video.current.muted = true; video.current.pause(); }
   }, []);
   const dispose = useCallback(() => {
+    connectionGeneration.current++;
     cancelPending(); ready.current = false; latest.current.onReady(false);
     events.current?.close(); events.current = undefined;
     if (heartbeat.current) clearInterval(heartbeat.current);
     cancelAnimationFrame(frame.current); void audioContext.current?.close().catch(() => {}); audioContext.current = undefined;
     peer.current?.getReceivers().forEach(receiver => receiver.track.stop()); peer.current?.close(); peer.current = undefined;
     if (video.current) video.current.srcObject = null;
-    const id = runtime.current; runtime.current = undefined;
-    if (id) void avatarRendererApi.close(latest.current.sessionId, id).catch(error => console.warn('数字人连接将在租约过期后清理', error));
+    const id = runtime.current, session = runtimeSession.current;
+    runtime.current = undefined; runtimeSession.current = undefined;
+    if (id && session != null) void avatarRendererApi.close(session, id).catch(error => console.warn('数字人连接将在租约过期后清理', error));
   }, [cancelPending]);
   const fail = useCallback((reason: string) => {
     const backup = pending.current;
@@ -88,13 +91,14 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
   const connect = async () => {
     if (status === 'connecting') return;
     dispose(); setStatus('connecting'); setMessage('正在建立人物视频连接…');
-    const token = ++generation.current;
-    const current = () => alive.current && generation.current === token;
+    const token = ++connectionGeneration.current;
+    const current = () => alive.current && connectionGeneration.current === token;
     let created: string | undefined;
     try {
       created = await avatarRendererApi.open(props.sessionId);
       if (!current()) { void avatarRendererApi.close(props.sessionId, created).catch(error => console.warn('迟到数字人连接等待后台清理', error)); return; }
       runtime.current = created;
+      runtimeSession.current = props.sessionId;
       // QuickTalk session creation may return while its local model is still initializing.
       await avatarRendererApi.start(props.sessionId, created);
       if (!current()) return;
@@ -104,7 +108,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
       const stream = new MediaStream(); video.current!.srcObject = stream;
       let analysing = false;
       pc.ontrack = event => {
-        if (!current() && !ready.current) return;
+        if (!current() || peer.current !== pc) return;
         stream.addTrack(event.track);
         if (event.track.kind === 'audio' && !analysing) {
           analysing = true;
@@ -161,7 +165,10 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
       });
       if (!current()) return;
       ready.current = true; latest.current.onReady(true); setStatus('ready'); setMessage('真人视频已连接，下一次提问将使用人物播报');
-      heartbeat.current = setInterval(() => { if (runtime.current) void avatarRendererApi.heartbeat(props.sessionId, runtime.current).catch(() => fail('人物连接已过期')); }, 30000);
+      heartbeat.current = setInterval(() => {
+        if (current() && runtime.current === created) void avatarRendererApi.heartbeat(props.sessionId, created!)
+          .catch(() => { if (current() && runtime.current === created) fail('人物连接已过期'); });
+      }, 30000);
     } catch (error) { if (current()) fail(error instanceof Error ? error.message : '真人数字人连接失败'); }
   };
   return <div className="contents">
@@ -172,6 +179,8 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
         : <button disabled={!info?.enabled || status === 'connecting'} onClick={() => void connect()}
           className="flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white disabled:opacity-50">
           {status === 'connecting' ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Video className="h-3 w-3" />}连接真人数字人</button>}
+      {status === 'connecting' && <button onClick={() => { dispose(); setStatus('local'); setMessage('已取消人物连接，可继续本地面试'); }}
+        className="rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white">取消连接</button>}
       <span role="status" className="max-w-sm text-center text-slate-300">{message || info?.message || '当前使用本地形象'}</span>
     </div>
   </div>;

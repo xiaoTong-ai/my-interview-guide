@@ -6,11 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import interview.guide.common.exception.BusinessException;
+import interview.guide.common.exception.ErrorCode;
 import interview.guide.common.security.CurrentUser;
 import interview.guide.infrastructure.redis.RedisService;
 import interview.guide.modules.avatar.repository.AvatarRenderRepository;
@@ -133,6 +135,16 @@ class AvatarRendererTest {
     assertThatThrownBy(() -> service.audio(session, id, turn, command, wave)).isInstanceOf(BusinessException.class);
     assertThat(renders.findById(id).orElseThrow().getCommandId()).isNull();
     assertThat(turns.findById(turn).orElseThrow().getSpeaker()).isEqualTo("AI");
+  }
+  @Test @DisplayName("上游创建抛出业务异常时立即释放预留配额并保留原错误")
+  void createBusinessFailureReleasesCapacity() {
+    properties.setMaxSessions(1);
+    var failure = new BusinessException(ErrorCode.BAD_REQUEST, "OpenTalking 服务地址配置无效");
+    when(client.create(anyString())).thenThrow(failure);
+    assertThatThrownBy(() -> service.open(session)).isSameAs(failure);
+    assertThat(renders.countByStatusNot("CLOSED")).isZero();
+    doReturn(remote).when(client).create(anyString());
+    assertThat(service.open(session)).isNotBlank();
   }
   @Test @DisplayName("断线租约过期或父会话删除后清理真人服务，失败保留任务重试")
   void cleanupAfterDeletion() {

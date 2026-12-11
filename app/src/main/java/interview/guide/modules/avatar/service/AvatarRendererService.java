@@ -61,11 +61,11 @@ public class AvatarRendererService {
           destroy(row.getId()); throw bad("本场数字人连接已取消");
         }
         return row.getId();
-      } catch (BusinessException error) { throw error; }
-      catch (Exception error) {
+      } catch (Exception error) {
         // Preserve known remote IDs for persistent cleanup; unknown IDs never become accessible.
         if (renders.findById(row.getId()).map(r -> r.getRemoteId() == null).orElse(true)) store.closed(row.getId());
         else store.close(row.getId());
+        if (error instanceof BusinessException business) throw business;
         log.warn("OpenTalking 创建连接失败: session={}", session, error);
         throw bad("真人数字人连接失败，请确认 OpenTalking 和模型已就绪；可继续本地面试");
       }

@@ -121,6 +121,48 @@ async function play(page: Page, turnId = 1, seconds = 3) {
   await receive(page, { type: 'audio', turnId, questionId: 'q1', data: wav(seconds), text: '解释缓存一致性' });
 }
 
+test('人物初始化期间切换播报轮次不会卡住连接状态', async ({ page }) => {
+  await setup(page, false, true); await enter(page);
+  let release!: () => void, waiting = false;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/avatar/renderer/*/start', async route => {
+    waiting = true; await gate; await route.fulfill({ json: { code: 200, message: 'success', data: null } });
+  });
+  try {
+    await page.getByRole('button', { name: '连接真人数字人' }).click();
+    await expect.poll(() => waiting).toBeTruthy();
+    await play(page, 1, .1);
+    await receive(page, { type: 'text', turnId: 2, questionId: 'q1', content: '解释事务隔离', final: true });
+    release();
+    await expect(page.getByText('OpenTalking · 人物视频')).toBeVisible();
+  } finally { release(); }
+});
+
+for (const phase of ['create', 'initialize']) {
+  test(`取消人物${phase === 'create' ? '创建' : '初始化'}后清理迟到连接并允许重试`, async ({ page }) => {
+    const result = await setup(page, false, true); await enter(page);
+    let release!: () => void, waiting = false;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const pattern = phase === 'create' ? '**/avatar/renderer' : '**/avatar/renderer/*/start';
+    await page.route(pattern, async route => {
+      if (route.request().method() !== 'POST' || waiting) return route.fallback();
+      waiting = true; await gate;
+      await route.fulfill({ json: { code: 200, message: 'success', data: phase === 'create' ? 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' : null } });
+    });
+    try {
+      await page.getByRole('button', { name: '连接真人数字人' }).click();
+      await expect.poll(() => waiting).toBeTruthy();
+      await page.getByRole('button', { name: '取消连接', exact: true }).click();
+      await expect(page.getByTestId('voice-recorder-toggle')).toBeEnabled();
+      release();
+      await expect.poll(() => result.mediaCalls.some(call => call.path.endsWith('/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'))).toBeTruthy();
+      await expect(page.getByText('本地轻量形象', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: '连接真人数字人' }).click();
+      await expect(page.getByText('OpenTalking · 人物视频')).toBeVisible();
+    } finally { release(); }
+  });
+}
+
 test('语音入口独立选择形象和音色，并提交到会话配置', async ({ page }) => {
   const result = await setup(page); await page.goto('/interview-hub');
   await page.getByRole('button', { name: '语音面试', exact: false }).click();
