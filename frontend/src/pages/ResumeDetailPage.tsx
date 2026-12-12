@@ -1,3 +1,4 @@
+import ActionFeedback from '../components/ActionFeedback';
 import {useCallback, useEffect, useState} from 'react';
 import {useLocation} from 'react-router-dom';
 import {AnimatePresence, motion} from 'framer-motion';
@@ -19,6 +20,8 @@ type DetailViewType = 'list' | 'interviewDetail';
 
 export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }: ResumeDetailPageProps) {
   const location = useLocation();
+  const [actionError, setActionError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | undefined>();
   const [resume, setResume] = useState<ResumeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('analysis');
@@ -94,7 +97,8 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
       setActiveTab('interview');
       // 加载并显示面试详情
       const loadAndViewInterview = async () => {
-        setLoadingInterview(true);
+        setActionError('');
+    setLoadingInterview(true);
         try {
           const detail = await historyApi.getInterviewDetail(viewInterview);
           setSelectedInterview(detail);
@@ -110,6 +114,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
   }, [location.state, resume]);
 
   const handleExportAnalysisPdf = async () => {
+    setActionError('');
     setExporting('analysis');
     try {
       const blob = await historyApi.exportAnalysisPdf(resumeId);
@@ -122,13 +127,14 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      alert('导出失败，请重试');
+      setActionError('简历分析报告导出失败，请重试'); setRetryAction(() => () => void handleExportAnalysisPdf());
     } finally {
       setExporting(null);
     }
   };
 
   const handleExportInterviewPdf = async (sessionId: string) => {
+    setActionError('');
     setExporting(sessionId);
     try {
       const blob = await historyApi.exportInterviewPdf(sessionId);
@@ -141,20 +147,21 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      alert('导出失败，请重试');
+      setActionError('面试报告导出失败，请重试'); setRetryAction(() => () => void handleExportInterviewPdf(sessionId));
     } finally {
       setExporting(null);
     }
   };
 
   const handleViewInterview = async (sessionId: string) => {
+    setActionError('');
     setLoadingInterview(true);
     try {
       const detail = await historyApi.getInterviewDetail(sessionId);
       setSelectedInterview(detail);
       setDetailView('interviewDetail');
     } catch (err) {
-      alert('加载面试详情失败');
+      setActionError('加载面试详情失败'); setRetryAction(() => () => void handleViewInterview(sessionId));
     } finally {
       setLoadingInterview(false);
     }
@@ -231,6 +238,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
       animate={{ opacity: 1 }}
       className="w-full"
     >
+      <ActionFeedback message={actionError} onDismiss={() => setActionError('')} onRetry={retryAction} />
       {/* 顶部导航栏 */}
       <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
         <div className="flex items-center gap-4">

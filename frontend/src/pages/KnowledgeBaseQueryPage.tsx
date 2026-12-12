@@ -33,6 +33,7 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseItem[]>([]);
   const [selectedKbIds, setSelectedKbIds] = useState<Set<number>>(new Set());
   const [loadingList, setLoadingList] = useState(true);
+  const [kbLoadError, setKbLoadError] = useState('');
 
   // 搜索和排序状态
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -79,8 +80,9 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
       // 问答助手只显示向量化完成的知识库
       const list = await knowledgeBaseApi.getAllKnowledgeBases(sortBy, 'COMPLETED');
       setKnowledgeBases(list);
+      setKbLoadError('');
     } catch (err) {
-      console.error('加载知识库列表失败', err);
+      setKbLoadError(err instanceof Error ? err.message : '知识库列表加载失败');
     } finally {
       setLoadingList(false);
     }
@@ -357,6 +359,8 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
     return formatDateOnly(dateStr);
   };
 
+  if (!loadingList && !loadingSessions && !sessions.length && (!knowledgeBases.length || kbLoadError)) return <section className="mx-auto max-w-5xl"><h1 className="app-page-title mb-6">问答助手</h1><div className="workbench-panel"><h2 className="text-lg font-medium">{kbLoadError ? '暂时无法加载知识库' : '先准备一份可检索的学习资料'}</h2><p className="my-4 text-sm text-slate-500" role={kbLoadError ? 'alert' : undefined}>{kbLoadError || '问答需要至少一个处理完成的知识库。上传资料后，待处理完成即可开始提问。'}</p><div className="flex gap-3">{kbLoadError ? <button className="btn-primary" onClick={() => void loadKnowledgeBases()}>重新加载知识库</button> : <button className="btn-primary" onClick={onUpload}>上传学习资料</button>}<button className="btn-secondary" onClick={onBack}>返回知识库</button></div></div></section>;
+
   return (
     <div className="max-w-7xl mx-auto pt-8 pb-10 px-4">
       {/* 头部 */}
@@ -422,14 +426,13 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
                   {sessions.map((session) => (
                     <div
                       key={session.id}
-                      onClick={() => handleLoadSession(session.id)}
                       className={`p-3 rounded-lg cursor-pointer transition-all group ${currentSessionId === session.id
                           ? 'bg-primary-50 dark:bg-primary-900/30 border border-primary-500'
                           : 'bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 border border-transparent'
                         } ${session.isPinned ? 'border-l-4 border-l-primary-500' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
+                        <button type="button" onClick={() => handleLoadSession(session.id)} aria-current={currentSessionId === session.id ? 'true' : undefined} className="flex-1 min-w-0 text-left">
                           <div className="flex items-center gap-1.5">
                             {session.isPinned && (
                               <Pin className="w-3.5 h-3.5 text-primary-500 fill-primary-500 flex-shrink-0" />
@@ -439,8 +442,8 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                             {session.messageCount} 条消息 · {formatTimeAgo(session.updatedAt)}
                           </p>
-                        </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                        </button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all">
                           <button
                             onClick={(e) => handleTogglePin(session.id, e)}
                             className={`p-1 rounded transition-colors ${session.isPinned
@@ -634,6 +637,7 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-base font-semibold text-slate-800 dark:text-white">选择知识库</h2>
                   <button
+                    aria-label="收起知识库选择" aria-expanded={true}
                     onClick={() => setRightPanelOpen(false)}
                     className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded"
                   >
@@ -764,7 +768,8 @@ export default function KnowledgeBaseQueryPage({ onBack, onUpload }: KnowledgeBa
         {/* 收起状态下的展开按钮 */}
         {!rightPanelOpen && (
           <button
-            onClick={() => setRightPanelOpen(true)}
+            aria-label="展开知识库选择" aria-expanded={false}
+                    onClick={() => setRightPanelOpen(true)}
             className="flex-shrink-0 w-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
             title="展开知识库面板"
           >

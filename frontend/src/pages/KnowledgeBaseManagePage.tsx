@@ -116,6 +116,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
   const [stats, setStats] = useState<KnowledgeBaseStats | null>(null);
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('time');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -148,8 +149,9 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
       setStats(statsData);
       setKnowledgeBases(kbList);
       setCategories(categoryList);
+      setLoadError('');
     } catch (error) {
-      console.error('加载数据失败:', error);
+      setLoadError(error instanceof Error ? error.message : '知识库加载失败');
     }
   }, [searchKeyword, sortBy, selectedCategory, selectedVectorStatus]);
 
@@ -169,8 +171,9 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
       setStats(statsData);
       setKnowledgeBases(kbList);
       setCategories(categoryList);
+      setLoadError('');
     } catch (error) {
-      console.error('加载数据失败:', error);
+      setLoadError(error instanceof Error ? error.message : '知识库加载失败');
     } finally {
       setLoading(false);
     }
@@ -287,6 +290,8 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
     loadData();
   };
 
+  if (!loading && !loadError && stats?.totalCount === 0) return <section className="mx-auto max-w-5xl"><header className="mb-6"><h1 className="app-page-title">知识库管理</h1></header><div className="workbench-panel py-12"><h2 className="text-lg font-medium">上传第一份学习资料</h2><p className="my-4 text-sm text-slate-500">上传学习笔记或文档，处理完成后即可用于问答与面试复盘。</p><button className="btn-primary" onClick={onUpload}>上传知识库</button></div></section>;
+
   return (
     <div className="max-w-7xl mx-auto">
       {/* 页面标题 */}
@@ -316,6 +321,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
         </div>
       </div>
       {/* 统计卡片 */}
+      {loadError && <div role="alert" className="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">{loadError}<button className="ml-3 underline" onClick={() => void loadData()}>重新加载知识库</button></div>}
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard
@@ -431,10 +437,10 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
           </div>
-        ) : knowledgeBases.length === 0 ? (
+        ) : knowledgeBases.length === 0 && !loadError ? (
           <div className="text-center py-20">
             <HardDrive className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <p className="text-slate-500 dark:text-slate-400">暂无知识库</p>
+              <p className="text-slate-500 dark:text-slate-400">{stats?.totalCount ? '没有符合当前筛选条件的资料' : '暂无知识库'}</p>
             <button
               onClick={onUpload}
               className="mt-4 text-primary-500 hover:text-primary-600"

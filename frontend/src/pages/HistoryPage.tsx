@@ -1,3 +1,4 @@
+import ActionFeedback from '../components/ActionFeedback';
 import {useCallback, useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {AnimatePresence, motion} from 'framer-motion';
@@ -43,6 +44,8 @@ function resumesEqual(a: ResumeListItem[], b: ResumeListItem[]): boolean {
 
 export default function HistoryList({onSelectResume}: HistoryListProps) {
   const navigate = useNavigate();
+  const [actionError, setActionError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | undefined>();
   const [resumes, setResumes] = useState<ResumeListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -79,6 +82,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
 
   const handleDeleteClick = (id: number, filename: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    setActionError('');
     setDeleteConfirm({id, filename});
   };
 
@@ -86,13 +90,15 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
     if (!deleteConfirm) return;
 
     const {id} = deleteConfirm;
+    setActionError('');
     setDeletingId(id);
     try {
       await historyApi.deleteResume(id);
       await loadResumes();
       setDeleteConfirm(null);
     } catch (err) {
-      alert(err instanceof Error ? err.message : '删除失败，请稍后重试');
+      setActionError(`删除“${deleteConfirm.filename}”失败：${err instanceof Error ? err.message : '请稍后重试'}`);
+      setRetryAction(() => () => void handleDeleteConfirm());
     } finally {
       setDeletingId(null);
     }
@@ -108,6 +114,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
       initial={{opacity: 0}}
       animate={{opacity: 1}}
     >
+      <ActionFeedback message={deleteConfirm ? '' : actionError} onDismiss={() => setActionError('')} onRetry={retryAction} />
       {/* 头部 */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
@@ -312,6 +319,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
 
       {/* 删除确认对话框 */}
       <DeleteConfirmDialog
+        errorMessage={actionError}
         open={deleteConfirm !== null}
         item={deleteConfirm}
         itemType="简历"

@@ -1,3 +1,4 @@
+import ActionFeedback from '../components/ActionFeedback';
 // frontend/src/pages/InterviewSchedulePage.tsx
 
 import React, { useState, useCallback } from 'react';
@@ -15,6 +16,7 @@ import type { InterviewSchedule, InterviewFormData, InterviewStatus } from '../t
 export const InterviewSchedulePage: React.FC = () => {
   const {
     interviews,
+    fetchInterviews,
     loading,
     error,
     createInterview,
@@ -23,6 +25,7 @@ export const InterviewSchedulePage: React.FC = () => {
     updateStatus,
   } = useInterviewSchedule();
 
+  const [operationError, setOperationError] = useState('');
   const [view, setView] = useState<'day' | 'week' | 'month' | 'list'>('week');
   const [date, setDate] = useState(new Date());
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -80,7 +83,7 @@ export const InterviewSchedulePage: React.FC = () => {
         });
       } catch (error) {
         console.error('Failed to update interview time:', error);
-        alert('更新面试时间失败，请重试');
+        setOperationError('更新面试时间失败，原日程已保留，请再次拖动重试');
       }
     }
   }, [interviews, updateInterview]);
@@ -103,7 +106,7 @@ export const InterviewSchedulePage: React.FC = () => {
         });
       } catch (error) {
         console.error('Failed to update interview duration:', error);
-        alert('更新面试时长失败，请重试');
+        setOperationError('更新面试时长失败，原日程已保留，请再次调整重试');
       }
     }
   }, [interviews, updateInterview]);
@@ -145,22 +148,6 @@ export const InterviewSchedulePage: React.FC = () => {
     setIsConfirmOpen(false);
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-10 h-10 border-3 border-slate-200 border-t-primary-500 rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center py-12 text-red-500">
-        <p>{error}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-6xl">
       <ScheduleHeader
@@ -171,6 +158,9 @@ export const InterviewSchedulePage: React.FC = () => {
         onAddClick={handleAddClick}
       />
 
+      <ActionFeedback message={operationError} onDismiss={() => setOperationError('')} />
+      {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p>{error}</p><button className="mt-2 underline" disabled={loading} onClick={() => void fetchInterviews()}>重新加载日程</button></div>}
+      {loading && <p role="status" className="mb-4 text-sm text-slate-500">正在刷新日程…</p>}
       {view === 'list' ? (
         <ScheduleList
           interviews={interviews}

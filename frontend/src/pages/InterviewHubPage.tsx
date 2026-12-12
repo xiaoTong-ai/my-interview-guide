@@ -123,6 +123,7 @@ export default function InterviewHubPage() {
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {
+          returnTo: ROUTES.interviewHub,
           resumeId: config.resumeId,
           interviewConfig: {
             skillId: config.skillId,

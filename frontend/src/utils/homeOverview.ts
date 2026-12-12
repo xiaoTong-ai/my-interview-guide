@@ -8,6 +8,7 @@ export function buildHomeSessions(text: TextSessionMeta[], voice: SessionMeta[],
   const finiteScore = (score: number | null | undefined) => typeof score === 'number' && Number.isFinite(score) ? score : null;
   return [
     ...text.map(item => ({ id: `text-${item.sessionId}`, sessionId: item.sessionId, kind: 'TEXT' as const,
+      sourceType: item.sourceType, knowledgeBaseId: item.knowledgeBaseId,
       title: names.get(item.skillId) || item.skillId || '自定义方向', status: item.status,
       evaluateStatus: item.evaluateStatus, score: finiteScore(item.overallScore), createdAt: item.createdAt })),
     ...voice.map(item => ({ id: `voice-${item.sessionId}`, sessionId: item.sessionId,

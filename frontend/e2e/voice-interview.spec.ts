@@ -122,6 +122,37 @@ test.describe('语音面试', () => {
     });
   });
 
+  test('暂停对话框关闭和继续不保存，明确选择离开才保存', async ({ page }) => {
+    let pauses = 0;
+    await page.route(`**/api/voice-interview/sessions/${SESSION_ID}/pause`, route => {
+      pauses++;
+      return route.fulfill({ json: { code: 200, message: 'success', data: {} } });
+    });
+    await page.goto('/voice-interview?skillId=java-backend&duration=15');
+    const pause = page.getByRole('button', { name: '暂停', exact: true });
+    await expect(pause).toBeEnabled();
+    await pause.click();
+    const dialog = page.getByRole('dialog', { name: '暂停面试' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    expect(pauses).toBe(0);
+    await pause.click();
+    await dialog.getByRole('button', { name: '继续面试' }).click();
+    await expect(dialog).not.toBeVisible();
+    expect(pauses).toBe(0);
+    await pause.click();
+    await dialog.getByRole('button', { name: '短暂停（5分钟）' }).click();
+    await expect(page.getByRole('status')).toContainText('已短暂停');
+    await page.getByRole('button', { name: '恢复面试', exact: true }).click();
+    await expect(page.getByText(/已短暂停/)).toHaveCount(0);
+    expect(pauses).toBe(0);
+    await pause.click();
+    await dialog.getByRole('button', { name: '离开并保存' }).click();
+    await expect(page).toHaveURL(/\/interviews$/);
+    expect(pauses).toBe(1);
+  });
+
   test('将虚拟麦克风音频发送到服务端，并展示字幕和 AI 追问', async ({ page }) => {
     await page.goto('/voice-interview?skillId=java-backend&duration=15');
 

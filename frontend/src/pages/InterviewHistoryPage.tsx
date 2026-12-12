@@ -1,5 +1,6 @@
+import ActionFeedback from '../components/ActionFeedback';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 import {AnimatePresence, motion} from 'framer-motion';
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
 import {historyApi} from '../api/history';
@@ -43,7 +44,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type InterviewType = 'all' | 'text' | 'voice';
+type InterviewType = 'all' | 'text' | 'voice' | 'video';
 type TimeRange = 'all' | '7d' | '30d' | '90d';
 type CompletionFilter = 'all' | 'inProgress' | 'completed';
 
@@ -155,7 +156,7 @@ function StatCard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-100 dark:border-slate-700"
+      className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700"
     >
       <div className="flex items-center gap-4">
         <div className={`p-3 rounded-lg ${color}`}>
@@ -228,8 +229,12 @@ export default function InterviewHistoryPage({
   const navigate = useNavigate();
   const knowledgeBaseFilterId = knowledgeBaseId ?? null;
   const isKnowledgeBaseView = knowledgeBaseFilterId !== null && !Number.isNaN(knowledgeBaseFilterId);
+  const [actionError, setActionError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | undefined>();
   const [items, setItems] = useState<UnifiedInterviewItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const loadGeneration = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<InterviewType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -252,6 +257,7 @@ export default function InterviewHistoryPage({
   };
 
   const loadAll = useCallback(async (isPolling = false) => {
+    const generation = ++loadGeneration.current;
     if (!isPolling) setLoading(true);
 
     try {
@@ -261,36 +267,40 @@ export default function InterviewHistoryPage({
         skillsLoadedRef.current = true;
       }
       const loadedSkills = skillsRef.current;
-      const textInterviews = await loadTextInterviews(loadedSkills);
-      const scopedTextInterviews = isKnowledgeBaseView
-        ? textInterviews.filter(item => item.knowledgeBaseId === knowledgeBaseFilterId)
-        : textInterviews.filter(item => item.sourceType !== 'KNOWLEDGE_BASE');
-      const voiceSessions = isKnowledgeBaseView ? [] : await loadVoiceInterviews();
-
-      const voiceWithNames = voiceSessions.map(item => {
-        const skillName = getTemplateName(item.title, loadedSkills);
-        return skillName !== item.title ? { ...item, title: skillName } : item;
-      });
-
+      const [textResult, voiceResult] = await Promise.allSettled([
+        loadTextInterviews(loadedSkills),
+        isKnowledgeBaseView ? Promise.resolve([] as UnifiedInterviewItem[]) : loadVoiceInterviews(),
+      ]);
+      if (generation !== loadGeneration.current) return;
+      setLoadErrors([
+        ...(textResult.status === 'rejected' ? ['文字面试'] : []),
+        ...(voiceResult.status === 'rejected' ? ['语音与视频面试'] : []),
+      ]);
+      const scopedTextInterviews = textResult.status === 'fulfilled' ? textResult.value.filter(item =>
+        isKnowledgeBaseView ? item.knowledgeBaseId === knowledgeBaseFilterId : item.sourceType !== 'KNOWLEDGE_BASE') : [];
+      const voiceWithNames = voiceResult.status === 'fulfilled' ? voiceResult.value.map(item => ({
+        ...item, title: getTemplateName(item.title, loadedSkills),
+      })) : [];
       const all = [...scopedTextInterviews, ...voiceWithNames];
       all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
       setItems(prev => {
+        const retained = prev.filter(item => item.type === 'text' ? textResult.status === 'rejected' : voiceResult.status === 'rejected');
+        if (retained.length) return [...all, ...retained].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const hasActiveEvaluation = all.some(item =>
           shouldRefreshVoiceEvaluationPresentation(item.evaluateStatus));
         if (isPolling && itemsEqual(prev, all) && !hasActiveEvaluation) return prev;
         return all;
       });
     } catch (err) {
-      console.error('加载面试记录失败', err);
+      if (generation === loadGeneration.current) setLoadErrors(['面试']);
     } finally {
-      if (!isPolling) setLoading(false);
+      if (!isPolling && generation === loadGeneration.current) setLoading(false);
     }
   }, [isKnowledgeBaseView, knowledgeBaseFilterId]);
 
   // Load text interviews from dedicated API
   async function loadTextInterviews(skills: SkillDTO[]): Promise<UnifiedInterviewItem[]> {
-    try {
       const sessions = await interviewApi.listSessions();
       return sessions.map((session: TextSessionMeta) => ({
         id: session.sessionId,
@@ -310,14 +320,10 @@ export default function InterviewHistoryPage({
         knowledgeBaseId: session.knowledgeBaseId ?? undefined,
         interviewCategory: session.interviewCategory ?? null,
       }));
-    } catch {
-      return [];
-    }
   }
 
   // Load voice interviews from voice API
   async function loadVoiceInterviews(): Promise<UnifiedInterviewItem[]> {
-    try {
       const sessions = await voiceInterviewApi.getAllSessions();
       return sessions.map((session: SessionMeta) => ({
         id: `voice-${session.sessionId}`,
@@ -334,13 +340,12 @@ export default function InterviewHistoryPage({
         createdAt: session.createdAt,
         voiceSessionId: session.sessionId,
       }));
-    } catch {
-      return [];
-    }
   }
 
   useEffect(() => {
-    loadAll();
+    setItems([]);
+    void loadAll();
+    return () => { loadGeneration.current++; };
   }, [loadAll]);
 
   // Polling for evaluation status
@@ -376,12 +381,14 @@ export default function InterviewHistoryPage({
   };
 
   const handleDeleteClick = (item: UnifiedInterviewItem, e: React.MouseEvent) => {
-    e.stopPropagation();
+    e?.stopPropagation();
+    setActionError('');
     setDeleteItem(item);
   };
 
   const handleDeleteConfirm = async () => {
     if (!deleteItem) return;
+    setActionError('');
     setDeletingSessionId(deleteItem.sessionId);
     try {
       if (deleteItem.type === 'voice' && deleteItem.voiceSessionId) {
@@ -393,14 +400,15 @@ export default function InterviewHistoryPage({
       await loadAll();
       setDeleteItem(null);
     } catch (err) {
-      alert(err instanceof Error ? err.message : '删除失败，请稍后重试');
+      setActionError(`删除“${deleteItem.title}”失败：${err instanceof Error ? err.message : '请稍后重试'}`); setRetryAction(() => () => void handleDeleteConfirm());
     } finally {
       setDeletingSessionId(null);
     }
   };
 
-  const handleExport = async (sessionId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleExport = async (sessionId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setActionError('');
     setExporting(sessionId);
     try {
       const blob = await historyApi.exportInterviewPdf(sessionId);
@@ -413,7 +421,7 @@ export default function InterviewHistoryPage({
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch {
-      alert('导出失败，请重试');
+      setActionError(`面试报告 ${sessionId.slice(-8)} 导出失败，请重试`); setRetryAction(() => () => void handleExport(sessionId));
     } finally {
       setExporting(null);
     }
@@ -421,17 +429,18 @@ export default function InterviewHistoryPage({
 
   const handleRetryVoiceEvaluation = async (
     item: UnifiedInterviewItem,
-    e: React.MouseEvent,
+    e?: React.MouseEvent,
   ) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     if (!item.voiceSessionId) return;
 
+    setActionError('');
     setRetryingVoiceSessionId(item.voiceSessionId);
     try {
       await voiceInterviewApi.generateEvaluation(item.voiceSessionId);
       await loadAll(true);
     } catch {
-      alert('重新生成评估失败，请稍后再试');
+      setActionError(`“${item.title}”重新生成评估失败，请稍后再试`); setRetryAction(() => () => void handleRetryVoiceEvaluation(item));
     } finally {
       setRetryingVoiceSessionId(null);
     }
@@ -439,7 +448,9 @@ export default function InterviewHistoryPage({
 
   // Filter + search（知识库视图额外支持方向 / 时间范围 / 完成状态筛选，条件之间为 AND 关系）
   const filtered = useMemo(() => items.filter(item => {
-    if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+    if (typeFilter === 'video' && !(item.type === 'voice' && item.mediaMode === 'VIDEO')) return false;
+    if (typeFilter === 'voice' && !(item.type === 'voice' && item.mediaMode !== 'VIDEO')) return false;
+    if (typeFilter === 'text' && item.type !== 'text') return false;
     if (searchTerm && !item.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
     if (isKnowledgeBaseView) {
       if (categoryFilter === ALL_DIRECTIONS_VALUE && item.interviewCategory) return false;
@@ -494,10 +505,11 @@ export default function InterviewHistoryPage({
 
   // 筛选无结果（仅知识库视图且存在生效筛选条件时）与原始空状态区分开
   const showFilterEmpty = isKnowledgeBaseView && hasActiveKbFilters && items.length > 0 && filtered.length === 0;
-  const showOriginalEmpty = filtered.length === 0 && !showFilterEmpty;
+  const showOriginalEmpty = filtered.length === 0 && !showFilterEmpty && loadErrors.length === 0;
 
   return (
     <motion.div className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <ActionFeedback message={deleteItem ? '' : actionError} onDismiss={() => setActionError('')} onRetry={retryAction} />
       {/* Header */}
       <div className="flex justify-between items-start mb-8 flex-wrap gap-6">
         <div>
@@ -535,18 +547,22 @@ export default function InterviewHistoryPage({
         </motion.div>
       </div>
 
+      {loadErrors.length > 0 && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        <p>{loadErrors.join('、')}记录加载失败。已保留可用记录；之前加载的失败来源记录可能尚未更新，统计不完整。</p>
+        <button disabled={loading} onClick={() => void loadAll()} className="mt-2 underline disabled:opacity-50">重试加载记录</button>
+      </div>}
       {/* Stats */}
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <StatCard icon={Users} label="面试总数" value={stats.totalCount} color="bg-primary-500" />
-          <StatCard icon={CheckCircle} label="已完成" value={stats.completedCount} color="bg-emerald-500" />
-          <StatCard icon={TrendingUp} label="平均分数" value={stats.averageScore ?? '—'} suffix={stats.averageScore == null ? undefined : '分'} color="bg-primary-500" />
+          <StatCard icon={Users} label="面试总数" value={loadErrors.length ? '—' : stats.totalCount} color="bg-primary-500" />
+          <StatCard icon={CheckCircle} label="已完成" value={loadErrors.length ? '—' : stats.completedCount} color="bg-emerald-500" />
+          <StatCard icon={TrendingUp} label="平均分数" value={loadErrors.length ? '—' : stats.averageScore ?? '—'} suffix={loadErrors.length || stats.averageScore == null ? undefined : '分'} color="bg-primary-500" />
         </div>
       )}
 
       {isKnowledgeBaseView && trendData.length > 0 && (
         <motion.div
-          className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 mb-8"
+          className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 mb-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -581,7 +597,7 @@ export default function InterviewHistoryPage({
       {/* 知识库面试记录筛选（仅知识库视图显示） */}
       {isKnowledgeBaseView && (
         <motion.div
-          className="flex items-center gap-3 flex-wrap bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 mb-6 shadow-sm"
+          className="flex items-center gap-3 flex-wrap bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 mb-6"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -638,9 +654,11 @@ export default function InterviewHistoryPage({
           { key: 'all', label: '全部' },
           { key: 'text', label: '文字面试' },
           { key: 'voice', label: '语音面试' },
+          { key: 'video', label: '视频面试' },
         ] as const).map(tab => (
           <button
             key={tab.key}
+            aria-pressed={typeFilter === tab.key}
             onClick={() => setTypeFilter(tab.key)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               typeFilter === tab.key
@@ -663,7 +681,7 @@ export default function InterviewHistoryPage({
       {/* 筛选无结果（知识库视图且筛选条件生效） */}
       {!loading && showFilterEmpty && (
         <motion.div
-          className="text-center py-20 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700"
+          className="text-center py-20 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
         >
@@ -683,7 +701,7 @@ export default function InterviewHistoryPage({
       {/* Empty */}
       {!loading && showOriginalEmpty && (
         <motion.div
-          className="text-center py-20 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700"
+          className="text-center py-20 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
         >
@@ -698,7 +716,7 @@ export default function InterviewHistoryPage({
       {/* Table */}
       {!loading && filtered.length > 0 && (
         <motion.div
-          className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden"
+          className="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 overflow-hidden"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
@@ -724,6 +742,9 @@ export default function InterviewHistoryPage({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     onClick={() => handleRowClick(item)}
+                    tabIndex={0}
+                    aria-label={`${item.title}，打开记录`}
+                    onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); handleRowClick(item); } }}
                     className="border-b border-slate-50 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors group"
                   >
                     <td className="px-6 py-4">
@@ -738,7 +759,7 @@ export default function InterviewHistoryPage({
                         )}
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="font-medium text-slate-800 dark:text-white">{item.title}</p>
+                            <Link to={item.type === 'text' ? ROUTES.interviewDetail(item.sessionId) : isLiveStatus(item.status) ? '/voice-interview' : ROUTES.voiceRecordings(item.voiceSessionId!)} state={item.type === 'voice' && isLiveStatus(item.status) ? { voiceSessionId: item.voiceSessionId, videoMode: item.mediaMode === 'VIDEO' } : undefined} onClick={event => event.stopPropagation()} className="font-medium text-slate-800 hover:text-primary-600 dark:text-white">{item.title}</Link>
                             {isKnowledgeBaseView && item.type === 'text' && (
                               <span
                                 className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 rounded text-xs font-medium"
@@ -813,7 +834,7 @@ export default function InterviewHistoryPage({
                         {item.type === 'text' && !isCompletedStatus(item.status) && !isEvaluateCompleted(item) && onContinueInterview && (
                           <button
                             onClick={(e) => {
-                              e.stopPropagation();
+                              e?.stopPropagation();
                               if (item.sourceType === 'KNOWLEDGE_BASE') {
                                 navigate(`/knowledgebase-interview/${item.sessionId}`, {
                                   state: { knowledgeBaseId: item.knowledgeBaseId },
@@ -894,6 +915,7 @@ export default function InterviewHistoryPage({
       )}
 
       <DeleteConfirmDialog
+        errorMessage={actionError}
         open={deleteItem !== null}
         item={deleteItem ? { id: 0, sessionId: deleteItem.sessionId } : null}
         itemType="面试记录"

@@ -11,14 +11,7 @@ interface InterviewDetailPanelProps {
  * 面试详情面板组件
  */
 export default function InterviewDetailPanel({ interview }: InterviewDetailPanelProps) {
-  // 默认展开所有题目
-  const [expandedQuestions, setExpandedQuestions] = useState<Set<number>>(() => {
-    const allIndices = new Set<number>();
-    if (interview.answers) {
-      interview.answers.forEach((_, idx) => allIndices.add(idx));
-    }
-    return allIndices;
-  });
+  const [expandedQuestions, setExpandedQuestions] = useState<Set<number>>(() => new Set());
 
   const toggleQuestion = (index: number) => {
     setExpandedQuestions(prev => {
@@ -217,6 +210,7 @@ function QuestionsSection({
         问答记录详情
       </h4>
 
+      <nav aria-label="逐题目录" className="mb-5 flex flex-wrap gap-2">{answers.map((answer, index) => <a key={index} href={`#report-question-${index}`} onClick={() => { if (!expandedQuestions.has(index)) toggleQuestion(index); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-primary-700 dark:border-slate-600 dark:text-primary-300" title={answer.question}>第 {index + 1} 题</a>)}</nav>
       <div className="space-y-4">
         {answers.map((answer, idx) => (
           <QuestionCard
@@ -246,14 +240,14 @@ function QuestionCard({
 }) {
   return (
       <motion.div
-          className="bg-white dark:bg-slate-800 rounded-xl shadow-sm overflow-hidden"
+          id={`report-question-${index}`} className="scroll-mt-6 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 + index * 0.05 }}
     >
       {/* 问题头部 */}
-        <div
-            className="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+        <button type="button" aria-expanded={isExpanded}
+            className="w-full text-left px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
         onClick={onToggle}
       >
         <div className="flex items-center gap-3">
@@ -278,7 +272,7 @@ function QuestionCard({
         >
           <polyline points="6,9 12,15 18,9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </motion.svg>
-      </div>
+      </button>
 
       {/* 问题内容 */}
       <div className="px-5 pb-2">

@@ -256,7 +256,7 @@ export default function SettingsPage() {
         if (!isNaN(temp)) data.temperature = temp;
       }
       await llmProviderApi.create(data);
-      showToast('Provider 创建成功');
+      showToast('模型服务创建成功');
       closeModal();
       await loadData();
     } catch (err) {
@@ -301,7 +301,7 @@ export default function SettingsPage() {
         if (!isNaN(temp)) data.temperature = temp;
       }
       await llmProviderApi.update(editingProvider.id, data);
-      showToast('Provider 更新成功');
+      showToast('模型服务更新成功');
       closeModal();
       await loadData();
     } catch (err) {
@@ -317,7 +317,7 @@ export default function SettingsPage() {
     setDeleting(true);
     try {
       await llmProviderApi.delete(deleteConfirmId);
-      showToast('Provider 已删除');
+      showToast('模型服务已删除');
       setDeleteConfirmId(null);
       await loadData();
     } catch (err) {
@@ -372,7 +372,7 @@ export default function SettingsPage() {
       await loadData();
     } catch (err) {
       console.error('Failed to set default:', err);
-      showToast(err instanceof Error ? err.message : '设置默认 Provider 失败', 'error');
+      showToast(err instanceof Error ? err.message : '设置默认模型服务失败', 'error');
     } finally {
       setSettingDefault(false);
     }
@@ -380,7 +380,7 @@ export default function SettingsPage() {
 
   const handleSetEmbeddingDefault = async (provider: ProviderItem) => {
     if (!provider.supportsEmbedding || !provider.embeddingModel) {
-      showToast('该 Provider 不支持 Embedding，不能作为知识库向量服务', 'error');
+      showToast('该模型服务不支持向量模型，不能作为知识库向量服务', 'error');
       return;
     }
     setPendingDefaultEmbeddingProviderId(provider.id);
@@ -401,7 +401,7 @@ export default function SettingsPage() {
       await loadData();
     } catch (err) {
       console.error('Failed to set embedding default:', err);
-      showToast(err instanceof Error ? err.message : '设置默认向量 Provider 失败', 'error');
+      showToast(err instanceof Error ? err.message : '设置默认向量服务失败', 'error');
     } finally {
       setSettingEmbeddingDefault(false);
     }
@@ -536,7 +536,7 @@ export default function SettingsPage() {
  hover:from-primary-600 hover:to-primary-700 transition-all"
                 >
                   <Plus className="w-4 h-4" />
-                  新增 Provider
+                  新增模型服务
                 </motion.button>
               </div>
 
@@ -551,7 +551,7 @@ export default function SettingsPage() {
               {providers.length === 0 ? (
                 <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                   <Server className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">暂无 Provider，点击上方按钮新增</p>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">暂无模型服务，点击上方按钮新增</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
@@ -579,7 +579,7 @@ export default function SettingsPage() {
                             <h3 className="truncate text-sm font-semibold text-slate-800 dark:text-white">
                               {provider.id}
                             </h3>
-                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">聊天/向量 Provider</p>
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">聊天与向量模型服务</p>
                           </div>
                         </div>
                         <div className="flex flex-col items-end gap-1">
@@ -675,7 +675,7 @@ export default function SettingsPage() {
                           onClick={() => handleSetEmbeddingDefault(provider)}
                           disabled={!canUseEmbedding || isEmbeddingDefault || rebuilding || settingEmbeddingDefault}
                           className={`${ACTION_BUTTON_CLASS} text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
-                          title={canUseEmbedding ? undefined : '该 Provider 不支持 Embedding'}
+                          title={canUseEmbedding ? undefined : '该模型服务不支持向量模型'}
                         >
                           <Database className="w-3.5 h-3.5" />
                           {retryRebuild ? '重试重建' : '设为向量'}
@@ -853,14 +853,14 @@ export default function SettingsPage() {
                 className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-lg w-full p-6"
               >
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-5">
-                  {editingProvider ? '编辑 Provider' : '新增 Provider'}
+                  {editingProvider ? '编辑模型服务' : '新增模型服务'}
                 </h3>
 
                 <div className="space-y-4">
                   {/* Provider ID */}
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Provider ID <span className="text-red-500">*</span>
+                      服务标识（Provider ID） <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1386,11 +1386,11 @@ export default function SettingsPage() {
                 className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-md w-full p-6"
               >
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                  删除 Provider
+                  删除模型服务
                 </h3>
                 <p className="text-slate-600 dark:text-slate-300 mb-6">
-                  确定要删除 Provider &ldquo;{deleteConfirmId}&rdquo; 吗？删除后无法恢复。
-                  如果有模块正在使用此 Provider，请先切换到其他 Provider。
+                  确定要删除模型服务 &ldquo;{deleteConfirmId}&rdquo; 吗？删除后无法恢复。
+                  如果有模块正在使用此模型服务，请先切换到其他模型服务。
                 </p>
                 <div className="flex gap-3 justify-end">
                   <motion.button

@@ -124,9 +124,9 @@ export default function VoiceRecordingPage() {
         {turn.originalText && turn.submittedText && turn.originalText !== turn.submittedText && <details className="mt-3 text-sm text-slate-500">
           <summary className="cursor-pointer">原始语音识别文本</summary><p className="mt-2 whitespace-pre-wrap">{turn.originalText}</p></details>}
         <div className="mt-4 flex items-center gap-1.5 text-xs text-slate-500"><Mic className="h-3.5 w-3.5" />{archiveLabels[turn.archiveStatus] ?? turn.archiveStatus}</div>
-        {turn.speaker === 'AI' && <p className="mt-2 text-xs text-slate-400">
-          {turn.playbackStatus === 'COMPLETED' ? '客户端报告播放完成' : turn.playbackStatus === 'INTERRUPTED' ? '客户端报告播放中断' : turn.playbackStatus === 'FAILED' ? '客户端报告播放失败' : '未确认完整播放'}
-        </p>}
+        {turn.speaker === 'AI' && <div className="mt-2 text-xs text-slate-400">
+          {turn.playbackStatus === 'COMPLETED' ? '已播放完成' : turn.playbackStatus === 'INTERRUPTED' ? '播放已中断' : turn.playbackStatus === 'FAILED' ? '播放失败' : '尚未确认完整播放'}<details className="mt-1"><summary className="cursor-pointer">播放状态来源</summary><span>以上状态来自面试时浏览器上报的播放事件，不代表服务端独立验证了完整收听。</span></details>
+        </div>}
         {turn.error && <p className="mt-2 text-sm text-amber-600">{turn.error}</p>}
         {turn.archiveStatus !== 'DELETED' && <RecordingTurnAudio sessionId={sessionId} clips={turn.clips} onRefresh={() => void load()} />}
       </article>)}

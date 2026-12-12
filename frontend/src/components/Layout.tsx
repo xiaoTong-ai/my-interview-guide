@@ -57,6 +57,7 @@ export default function Layout() {
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {
+          returnTo: interviewModalPreset?.defaultResumeId ? `/history/${interviewModalPreset.defaultResumeId}` : ROUTES.interviewHub,
           resumeId: config.resumeId,
           interviewConfig: {
             skillId: config.skillId,

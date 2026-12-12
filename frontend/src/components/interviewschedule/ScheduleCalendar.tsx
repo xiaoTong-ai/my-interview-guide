@@ -3,6 +3,7 @@
 import { Calendar, dayjsLocalizer, View } from 'react-big-calendar';
 import withDragAndDrop, { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop';
 import dayjs from 'dayjs';
+import 'dayjs/locale/zh-cn';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import './ScheduleCalendar.css';
@@ -10,6 +11,8 @@ import { motion } from 'framer-motion';
 import type { InterviewSchedule } from '../../types/interviewSchedule';
 import { InterviewEvent } from './InterviewEvent';
 
+// The Day.js localizer reads localeData() globally when determining week start.
+dayjs.locale('zh-cn');
 const localizer = dayjsLocalizer(dayjs);
 const DnDCalendar = withDragAndDrop(Calendar);
 
@@ -118,6 +121,8 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
 
   const formats = {
     timeGutterFormat: 'HH:mm',
+    dayFormat: (date: Date) => dayjs(date).locale('zh-cn').format('M月D日 ddd'),
+    weekdayFormat: (date: Date) => dayjs(date).locale('zh-cn').format('dddd'),
     eventTimeRangeFormat: ({ start, end }: { start: Date; end: Date }) =>
       `${dayjs(start).format('HH:mm')} - ${dayjs(end).format('HH:mm')}`,
   };
@@ -134,6 +139,7 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
     >
       <DnDCalendar
           localizer={localizer}
+          culture="zh-cn"
           events={events}
           view={view}
           onView={onViewChange}

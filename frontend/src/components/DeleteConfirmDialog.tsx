@@ -16,6 +16,7 @@ export interface DeleteConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   customMessage?: React.ReactNode; // 可选的自定义消息内容
+  errorMessage?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export default function DeleteConfirmDialog({
   onConfirm,
   onCancel,
   customMessage,
+  errorMessage,
 }: DeleteConfirmDialogProps) {
   // 获取项目名称（支持 name、title、filename、sessionId 等字段）
   const getItemName = () => {
@@ -47,6 +49,7 @@ export default function DeleteConfirmDialog({
       open={open}
       title={`删除${itemType}`}
       message={customMessage || defaultMessage}
+      customContent={errorMessage ? <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">{errorMessage}。可再次点击“确定删除”重试，或取消保留当前记录。</p> : undefined}
       confirmText="确定删除"
       cancelText="取消"
       confirmVariant="danger"

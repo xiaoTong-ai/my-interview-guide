@@ -93,6 +93,7 @@ function ResumeDetailWrapper() {
 }
 
 interface InterviewEntryState {
+  returnTo?: string;
   resumeId?: number;
   resumeText?: string;
   sessionIdToResume?: string;
@@ -117,10 +118,14 @@ function InterviewWrapper() {
   const location = useLocation();
   const entryState = (location.state as InterviewEntryState | undefined) ?? {};
   const [resumeText, setResumeText] = useState<string>('');
+  const [resumeError, setResumeError] = useState('');
+  const [resumeRetry, setResumeRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const effectiveResumeId = resumeId ? parseInt(resumeId, 10) : entryState.resumeId;
 
   useEffect(() => {
+    let active = true;
+    setLoading(true); setResumeError(''); setResumeText('');
     // 优先从location state获取resumeText
     const stateText = entryState.resumeText;
     if (stateText) {
@@ -130,24 +135,29 @@ function InterviewWrapper() {
       // 如果没有，从API获取简历详情
       historyApi.getResumeDetail(effectiveResumeId)
         .then(resume => {
+          if (!active) return;
+          if (!resume.resumeText?.trim()) { setResumeError('简历暂时没有可用文本，请确认解析状态后重试'); setLoading(false); return; }
           setResumeText(resume.resumeText);
           setLoading(false);
         })
         .catch(err => {
-          console.error('获取简历文本失败', err);
+          if (!active) return;
+          setResumeError(err instanceof Error ? err.message : '简历加载失败，请重试');
           setLoading(false);
         });
     } else {
       setLoading(false);
     }
-  }, [effectiveResumeId, entryState.resumeText]);
+    return () => { active = false; };
+  }, [effectiveResumeId, entryState.resumeText, resumeRetry]);
 
   const handleBack = () => {
+    if (entryState.returnTo === ROUTES.interviewHub || entryState.returnTo === ROUTES.resumeHistory || (entryState.returnTo && /^\/history\/\d+$/.test(entryState.returnTo))) { navigate(entryState.returnTo); return; }
     if (effectiveResumeId) {
       navigate(`/history/${effectiveResumeId}`, { replace: false });
       return;
     }
-    navigate('/history', { replace: false });
+    navigate(ROUTES.interviewHub, { replace: false });
   };
 
   const handleInterviewComplete = () => {
@@ -181,6 +191,8 @@ function InterviewWrapper() {
       </div>
     );
   }
+
+  if (resumeError) return <section className="workbench-panel mx-auto max-w-xl" role="alert"><h1 className="text-lg font-semibold">暂时无法使用这份简历</h1><p className="my-4 text-sm text-slate-500">{resumeError}</p><div className="flex gap-3"><button className="btn-primary" onClick={() => setResumeRetry(value => value + 1)}>重试加载简历</button><button className="btn-secondary" onClick={handleBack}>返回</button></div></section>;
 
   return (
     <Interview
@@ -403,10 +415,12 @@ function InterviewDetailPageWrapper() {
           面试详情 #{sessionId!.slice(-8)}
         </h1>
       </div>
-      {sessionId?.startsWith("dyn-") && <DynamicInterviewHistory id={sessionId} />}
-      <TextInterviewTimeline sessionId={sessionId!} />
-      <button onClick={() => navigate(ROUTES.interviewReview('TEXT', sessionId!))} className="mb-5 rounded-xl bg-primary-500 px-5 py-3 text-sm text-white">逐题复盘与学习资料</button>
+      <button onClick={() => navigate(ROUTES.interviewReview('TEXT', sessionId!))} className="btn-primary mb-5">逐题复盘与学习资料</button>
       <InterviewDetailPanel interview={interview} />
+      <details className="mt-6 rounded-xl border border-slate-200 p-5 dark:border-slate-700"><summary className="cursor-pointer font-medium">查看完整对话证据与时间线</summary><div className="mt-5">
+        {sessionId?.startsWith('dyn-') && <DynamicInterviewHistory id={sessionId} />}
+        <TextInterviewTimeline sessionId={sessionId!} />
+      </div></details>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import PauseInterviewDialog from '../components/PauseInterviewDialog';
 import type { AvatarRendererHandle, RemotePlayback } from '../types/avatarRenderer';
 import { mergeAvatarAudio } from '../utils/avatarAudio';
 import AvatarInterviewer from '../components/AvatarInterviewer';
@@ -89,6 +90,8 @@ export default function VoiceInterviewPage() {
   const presetVoiceConfig = resumeSessionId ? undefined : entryState.voiceConfig ?? queryVoiceConfig;
   const [sessionSkillId, setSessionSkillId] = useState<string>();
 
+  const [pauseDialogOpen, setPauseDialogOpen] = useState(false);
+  const [shortPaused, setShortPaused] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   useEffect(() => {
     if (!videoMode) return;
@@ -123,6 +126,7 @@ export default function VoiceInterviewPage() {
   const wsRef = useRef<VoiceInterviewWebSocket | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement>(null);
   const pauseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => () => { if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current); }, []);
   const autoStartRef = useRef(false);
   const endedByUserRef = useRef(false);
   const isAiSpeakingRef = useRef(false);
@@ -767,7 +771,6 @@ export default function VoiceInterviewPage() {
       setError(errorMessage);
       setConnectionStatus('disconnected');
       setIsAsrReady(false);
-      alert('创建会话失败：' + errorMessage);
     }
   }, [connectWithHandlers]);
 
@@ -881,10 +884,13 @@ export default function VoiceInterviewPage() {
 
   const handlePause = async (type: 'short' | 'long') => {
     if (!sessionId) return;
+    setPauseDialogOpen(false);
     stopPlayback();
 
     if (type === 'short') {
+      setShortPaused(true);
       setIsRecording(false);
+      if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
       pauseTimeoutRef.current = setTimeout(() => {
         handleLongPause();
       }, 5 * 60 * 1000);
@@ -909,7 +915,8 @@ export default function VoiceInterviewPage() {
       wsRef.current?.disconnect();
       navigate('/interviews');
     } catch (error) {
-      alert('暂停失败，请重试');
+      endedByUserRef.current = false;
+      setError('暂停保存失败，请再次选择“离开并保存”重试');
     }
   };
 
@@ -1137,12 +1144,11 @@ export default function VoiceInterviewPage() {
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
-              <div className="flex items-center justify-center gap-6">
+              <div className="flex flex-wrap items-center justify-center gap-6">
+                {shortPaused && <div role="status" className="text-sm text-slate-600 dark:text-slate-300">已短暂停，5 分钟后保存并离开。<button type="button" className="ml-2 text-primary-600 underline" onClick={() => { if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current); pauseTimeoutRef.current = null; setShortPaused(false); }}>恢复面试</button></div>}
+                <PauseInterviewDialog open={pauseDialogOpen} onClose={() => setPauseDialogOpen(false)} onPause={mode => void handlePause(mode)} />
                 {!dynamicProgress && <button
-                  onClick={() => {
-                    const choice = window.confirm('暂停面试？\n确定 = 短暂停（5分钟）\n取消 = 离开并保存');
-                    handlePause(choice ? 'short' : 'long');
-                  }}
+                  onClick={() => setPauseDialogOpen(true)}
                   disabled={connectionStatus !== 'connected'}
                   className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
                   title="暂停"
@@ -1154,7 +1160,7 @@ export default function VoiceInterviewPage() {
                   inputStream={videoMode ? videoStream : undefined}
                   isRecording={isRecording}
                   disabled={!isRecording && !canRecord}
-                  onRecordingChange={setIsRecording}
+                  onRecordingChange={recording => { if (recording && pauseTimeoutRef.current) { clearTimeout(pauseTimeoutRef.current); pauseTimeoutRef.current = null; setShortPaused(false); } setIsRecording(recording); }}
                   onAudioData={handleAudioData}
                   onSpeechStart={handleSpeechStart}
                   onSpeechEnd={handleSpeechEnd}

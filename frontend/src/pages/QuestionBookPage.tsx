@@ -34,22 +34,17 @@ export default function QuestionBookPage() {
   };
   return <div className="mx-auto max-w-6xl pb-12">
     <header className="mb-6"><h1 className="flex items-center gap-3 app-page-title font-semibold"><BookOpen className="h-7 w-7 text-primary-500" />薄弱题本与重练</h1><p className="mt-2 text-sm text-slate-500">收藏面试问题，查资料、逐题练习，并查看自己的变化</p></header>
-    <section className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-3 font-medium">自动收录设置</h2>
-      {preference && <div className="flex flex-wrap items-center gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={preference.autoCollect} disabled={saving} onChange={e => setPreference({ ...preference, autoCollect: e.target.checked })} />开启薄弱题自动收录</label>
-        <label>收录内容得分低于 <input aria-label="自动收录分数阈值" type="number" min={1} max={100} value={preference.scoreThreshold} onChange={e => setPreference({ ...preference, scoreThreshold: Number(e.target.value) })} className="mx-2 w-16 rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600" />分的题目</label>
-        <button disabled={saving || preference.scoreThreshold < 1 || preference.scoreThreshold > 100} onClick={() => void save()} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">{saving ? '保存中…' : '保存收录设置'}</button></div>}
-      <p className="mt-3 text-xs leading-6 text-slate-500">默认关闭。开启后仅收录之后生成、证据有效且存在薄弱原因的复盘；服务失败不会被计为低分。已移除题目不会自动重新加入。</p>
-      {prefError && <p role="alert" className="mt-2 text-sm text-red-600">{prefError}</p>}
-    </section>
     <div className="mb-5 flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-800">
       <label className="flex items-center gap-2"><Search className="h-4 w-4 text-slate-400" /><input aria-label="搜索题目" value={query.search} placeholder="搜索题目内容" maxLength={200} onChange={e => setQuery({ ...query, search: e.target.value, page: 0 })} className="w-44 bg-transparent outline-none" /></label>
-      <select aria-label="筛选问题类型" value={query.type} onChange={e => setQuery({ ...query, type: e.target.value, page: 0 })} className="rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600"><option value="">全部问题类型</option>{Object.entries(questionTypes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
       <select aria-label="筛选掌握状态" value={query.mastery} onChange={e => setQuery({ ...query, mastery: e.target.value, page: 0 })} className="rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600"><option value="">全部掌握状态</option>{Object.entries(masteryLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
+      <button type="button" className="text-primary-600" onClick={() => setQuery({ search: '', type: '', mastery: '', reason: '', topic: '', favorite: false, automatic: false, page: 0 })}>清空筛选</button>
+      <details className="w-full"><summary className="cursor-pointer text-slate-600 dark:text-slate-300">更多筛选{[query.type, query.reason, query.topic, query.favorite, query.automatic].filter(Boolean).length ? `（${[query.type, query.reason, query.topic, query.favorite, query.automatic].filter(Boolean).length} 项已选）` : ''}</summary><div className="mt-3 flex flex-wrap items-center gap-3">
+      <select aria-label="筛选问题类型" value={query.type} onChange={e => setQuery({ ...query, type: e.target.value, page: 0 })} className="rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600"><option value="">全部问题类型</option>{Object.entries(questionTypes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
       <select aria-label="筛选薄弱原因" value={query.reason} onChange={e => setQuery({ ...query, reason: e.target.value, page: 0 })} className="rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600"><option value="">全部薄弱原因</option>{weaknessReasons.map(name => <option key={name}>{name}</option>)}</select>
       <input aria-label="筛选技术主题" placeholder="技术主题" maxLength={32} value={query.topic} onChange={e => setQuery({ ...query, topic: e.target.value, page: 0 })} className="w-32 rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600" />
       <label className="flex items-center gap-2"><input type="checkbox" checked={query.favorite} onChange={e => setQuery({ ...query, favorite: e.target.checked, page: 0 })} />仅收藏</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={query.automatic} onChange={e => setQuery({ ...query, automatic: e.target.checked, page: 0 })} />自动收录</label>
+      </div></details>
     </div>
     {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
     {loading && <Loader2 aria-label="加载题本中" className="mx-auto mb-4 h-7 w-7 animate-spin text-primary-500" />}
@@ -60,5 +55,14 @@ export default function QuestionBookPage() {
     </Link>)}</div>
     {data && !data.items.length && !loading && <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">暂无匹配题目。<Link to="/interviews" className="ml-2 text-primary-600">从面试复盘收藏题目</Link></div>}
     {data && <div className="mt-5 flex items-center justify-between text-sm text-slate-500"><span>共 {data.total} 道题</span><div className="flex gap-4"><button disabled={data.page <= 0 || loading} onClick={() => setQuery({ ...query, page: query.page - 1 })} className="disabled:opacity-40">上一页</button><span>第 {data.page + 1} 页</span><button disabled={(data.page + 1) * data.size >= data.total || loading} onClick={() => setQuery({ ...query, page: query.page + 1 })} className="disabled:opacity-40">下一页</button></div></div>}
+    <div className="mt-6">    <details className="mb-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+      <summary className="cursor-pointer text-sm font-medium">自动收录设置{preference ? `（${preference.autoCollect ? '已开启' : '已关闭'}）` : ''}</summary><div className="mt-4">
+      {preference && <div className="flex flex-wrap items-center gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={preference.autoCollect} disabled={saving} onChange={e => setPreference({ ...preference, autoCollect: e.target.checked })} />开启薄弱题自动收录</label>
+        <label>收录内容得分低于 <input aria-label="自动收录分数阈值" type="number" min={1} max={100} value={preference.scoreThreshold} onChange={e => setPreference({ ...preference, scoreThreshold: Number(e.target.value) })} className="mx-2 w-16 rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600" />分的题目</label>
+        <button disabled={saving || preference.scoreThreshold < 1 || preference.scoreThreshold > 100} onClick={() => void save()} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">{saving ? '保存中…' : '保存收录设置'}</button></div>}
+      <p className="mt-3 text-xs leading-6 text-slate-500">默认关闭。开启后仅收录之后生成、证据有效且存在薄弱原因的复盘；服务失败不会被计为低分。已移除题目不会自动重新加入。</p>
+      {prefError && <p role="alert" className="mt-2 text-sm text-red-600">{prefError}</p>}
+    </div></details>
+</div>
   </div>;
 }

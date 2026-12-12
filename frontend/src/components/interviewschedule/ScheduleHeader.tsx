@@ -49,10 +49,9 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   };
 
   const getTitle = () => {
-    if (view === 'list') {
-      return '面试列表';
-    }
-    return dayjs(date).format(view === 'month' ? 'YYYY年MM月' : 'YYYY年MM月DD日');
+    if (view === 'month') return dayjs(date).format('YYYY年M月');
+    if (view === 'week') return `${dayjs(date).locale('zh-cn').startOf('week').format('YYYY年M月D日')} — ${dayjs(date).locale('zh-cn').endOf('week').format('M月D日')}`;
+    return view === 'list' ? '面试日程列表' : dayjs(date).format('YYYY年M月D日');
   };
 
   return (

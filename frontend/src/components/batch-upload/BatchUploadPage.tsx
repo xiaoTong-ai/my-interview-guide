@@ -22,13 +22,14 @@ export default function BatchUploadPage({
   const processLabel = adapter.processLabel;
 
   return (
-    <div className="mx-auto max-w-5xl pb-16 pt-10">
-      <div className="mb-8 text-center">
-        <h1 className="mb-3 text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">
+    <div className="mx-auto max-w-5xl pb-12">
+      <div className="mb-6">
+        <button type="button" onClick={onBack} disabled={batchUpload.hasUploadActivity} className="mb-4 inline-flex items-center gap-2 text-sm text-slate-500 disabled:opacity-50"><ArrowLeft size={16} />{backLabel}</button>
+        <h1 className="mb-2 app-page-title">
           批量上传{entityLabel}
         </h1>
         <p className="text-slate-500 dark:text-slate-400">
-          单批最多 {MAX_BATCH_FILES} 个文件，同时上传 {MAX_CONCURRENT_UPLOADS} 个，上传后自动异步{processLabel}
+          每批最多 {MAX_BATCH_FILES} 个文件，最多同时上传 {MAX_CONCURRENT_UPLOADS} 个；上传后自动{processLabel}
         </p>
       </div>
 
@@ -62,16 +63,7 @@ export default function BatchUploadPage({
         onRetryProcessing={clientId => void batchUpload.retryProcessing(clientId)}
       />
 
-      <div className="mt-8 flex flex-wrap justify-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={batchUpload.hasUploadActivity}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-6 py-3 font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {backLabel}
-        </button>
+      <div className="mt-6 flex flex-wrap justify-start gap-4">
         {batchUpload.readyCount > 0 && (
           <button
             type="button"

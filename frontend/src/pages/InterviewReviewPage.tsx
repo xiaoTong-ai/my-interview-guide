@@ -15,6 +15,8 @@ export default function InterviewReviewPage() {
   const [data, setData] = useState<ReviewReport | null>(null);
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseItem[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
+  const [kbSearch, setKbSearch] = useState('');
+  const [readyOnly, setReadyOnly] = useState(false);
   const [error, setError] = useState('');
   const [kbError, setKbError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,14 +84,15 @@ export default function InterviewReviewPage() {
     {!data && refreshing && <Loader2 aria-label="加载复盘中" className="mx-auto h-8 w-8 animate-spin text-primary-500" />}
     {data && <>
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">{[['已提交', `${data.questions.filter(q => q.answer?.trim()).length} / ${data.questions.length}`], ['可用内容复盘', reliable.length], ['待改进事项', reliable.reduce((n, v) => n + (v?.analysis?.content?.weaknesses.length ?? 0), 0)]].map(([label, count]) => <div key={label} className="workbench-stat"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-semibold">{count}</p></div>)}</div>
-      <section className="workbench-panel mb-6">
-        <h2 className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />选择本次复盘可检索的个人知识库</h2>
+      <details className="workbench-panel mb-6"><summary className="cursor-pointer text-sm font-medium">复盘参考资料（已选 {selected.length} / 10）</summary>
+        <h2 className="mt-4 flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />选择本次复盘可检索的个人知识库</h2>
         <p className="mt-2 text-xs text-slate-500">最多选择 10 个，下一次生成或重评时生效。内容分数与表达指标分别展示。</p>
         {kbError && <p className="mt-3 text-sm text-amber-600">{kbError}</p>}
-        <div className="mt-3 flex flex-wrap gap-3">{knowledgeBases.map(kb => <label key={kb.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600"><input type="checkbox" checked={selected.includes(kb.id)} disabled={busy || kb.vectorStatus !== 'COMPLETED' || selected.length >= 10 && !selected.includes(kb.id)}
+        <div className="mt-3 flex flex-wrap gap-3"><input aria-label="搜索复盘知识库" placeholder="搜索知识库" value={kbSearch} onChange={event => setKbSearch(event.target.value)} className="rounded-lg border border-slate-200 bg-transparent p-2 text-sm dark:border-slate-600" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={readyOnly} onChange={event => setReadyOnly(event.target.checked)} />仅显示已就绪</label></div>
+        <div className="mt-3 flex max-h-48 flex-wrap gap-3 overflow-y-auto">{knowledgeBases.filter(kb => kb.name.toLowerCase().includes(kbSearch.toLowerCase()) && (!readyOnly || kb.vectorStatus === 'COMPLETED')).map(kb => <label key={kb.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600"><input type="checkbox" checked={selected.includes(kb.id)} disabled={busy || kb.vectorStatus !== 'COMPLETED' || selected.length >= 10 && !selected.includes(kb.id)}
           onChange={event => setSelected(ids => event.target.checked ? [...ids, kb.id] : ids.filter(id => id !== kb.id))} />{kb.name}{kb.vectorStatus !== 'COMPLETED' ? '（尚未就绪）' : ''}</label>)}</div>
         {!knowledgeBases.length && !kbError && <Link to={ROUTES.knowledgebaseUpload} className="mt-3 inline-block text-sm text-primary-600">上传学习笔记</Link>}
-      </section>
+      </details>
       {!data.questions.length && <p className="rounded-xl bg-white p-5 text-sm text-slate-500 dark:bg-slate-800">暂无可关联的逐题问答。历史语音记录可在“问答与录音”页面查看已有文字。</p>}
       <div className="space-y-5">{data.questions.map(question => <ReviewQuestionCard key={question.key} question={question} kind={kind} sessionId={sessionId} busy={busy} evaluate={evaluate}
         versions={data.versions.filter(v => v.questionKey === question.key).sort((a, b) => b.version - a.version)} />)}</div>
