@@ -98,13 +98,13 @@ export default function KnowledgeBaseInterviewSessionPage() {
   if (awaitingEvaluation) {
     return (
       <div className="max-w-xl mx-auto min-h-[55vh] flex items-center justify-center">
-        <div className="w-full rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center shadow-sm">
+        <div className="w-full rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center shadow-sm">
           {evaluationError && !evaluationError.includes('继续重试') ? (
             <AlertCircle className="w-12 h-12 mx-auto mb-4 text-red-500" />
           ) : (
             <Loader2 className="w-12 h-12 mx-auto mb-4 text-primary-500 animate-spin" />
           )}
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
             {evaluationError && !evaluationError.includes('继续重试')
               ? '面试评估失败'
               : '正在生成面试评估'}
@@ -123,7 +123,7 @@ export default function KnowledgeBaseInterviewSessionPage() {
             <button
               type="button"
               onClick={() => navigate(backTarget)}
-              className="px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600"
+              className="px-4 py-2 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600"
             >
               返回题库
             </button>

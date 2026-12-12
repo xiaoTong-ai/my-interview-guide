@@ -90,7 +90,7 @@ function ScoreCard({
   strokeDashoffset: number;
 }) {
   return (
-    <div className="workbench-panel">
+    <div className="workbench-panel app-report-summary">
       <div className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
         {/* 圆环进度条 */}
         <div className="relative w-32 h-32 shrink-0">
@@ -121,7 +121,7 @@ function ScoreCard({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <motion.span
-              className="text-4xl font-bold"
+              className="text-5xl font-semibold text-primary-700 dark:text-primary-300"
               initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.5 }}
@@ -246,7 +246,7 @@ function QuestionCard({
 }) {
   return (
       <motion.div
-          className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm overflow-hidden"
+          className="bg-white dark:bg-slate-800 rounded-xl shadow-sm overflow-hidden"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 + index * 0.05 }}

@@ -96,7 +96,7 @@ export default function VoiceRecordingPage() {
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Link to="/interviews" aria-label="返回面试记录" className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-700"><ArrowLeft className="h-5 w-5" /></Link>
-        <div><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">面试问答与录音</h1>
+        <div><h1 className="app-page-title font-semibold text-slate-900 dark:text-white">面试问答与录音</h1>
           <p className="mt-1 text-sm text-slate-500">语音面试 #{value}</p></div>
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -112,9 +112,9 @@ export default function VoiceRecordingPage() {
     {timeline?.turns[0]?.configSnapshot && <p className="mb-5 text-sm text-slate-500">{timeline.turns[0].configSnapshot}</p>}
     <div className="space-y-4">
       {timeline?.turns.map(turn => <article key={turn.id} id={`turn-${turn.id}`}
-        className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+        className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className={`rounded-full px-3 py-1 font-medium ${turn.speaker === 'AI' ? 'bg-primary-50 text-primary-700' : 'bg-violet-50 text-violet-700'}`}>
+          <span className={`rounded-full px-3 py-1 font-medium ${turn.speaker === 'AI' ? 'bg-primary-50 text-primary-700' : 'bg-primary-50 text-primary-700'}`}>
             {turn.speaker === 'AI' ? '面试官' : '我的回答'}</span>
           <span className="text-slate-500">{turnLabels[turn.status] ?? turn.status}</span>
           <time className="ml-auto text-xs text-slate-400">{formatDateTime(turn.startedAt)}{turn.endedAt ? ` — ${formatDateTime(turn.endedAt)}` : ''}</time>

@@ -19,7 +19,7 @@ export default function DynamicInterviewControls({ data, busy, receivedAt, contr
   const seconds = Math.max(0, (data.state === 'GRACE' ? data.graceSeconds : data.remainingSeconds) - elapsed);
   const current = data.questions.find(question => question.id === data.currentQuestionId);
   const closed = data.state === 'COMPLETED';
-  return <section aria-label="动态面试控制" className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+  return <section aria-label="动态面试控制" className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="text-sm text-slate-600 dark:text-slate-300">
         <strong className="text-slate-900 dark:text-white">主问题 {data.mainNumber} / {data.mainTotal}</strong>

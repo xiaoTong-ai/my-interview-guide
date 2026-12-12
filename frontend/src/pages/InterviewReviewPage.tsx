@@ -75,7 +75,7 @@ export default function InterviewReviewPage() {
   const reliable = latest?.filter(v => v?.analysis?.content) ?? [];
   return <div className="mx-auto max-w-6xl pb-12">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3"><Link to="/interviews" aria-label="返回面试记录"><ArrowLeft className="h-5 w-5" /></Link><div><h1 className="text-2xl font-semibold">面试复盘与学习资料</h1><p className="mt-1 text-sm text-slate-500">逐题查看依据、改进建议与报告版本</p></div></div>
+      <div className="flex items-center gap-3"><Link to="/interviews" aria-label="返回面试记录"><ArrowLeft className="h-5 w-5" /></Link><div><h1 className="app-page-title font-semibold">面试复盘与学习资料</h1><p className="mt-1 text-sm text-slate-500">逐题查看依据、改进建议与报告版本</p></div></div>
       <button disabled={refreshing} onClick={() => setRefreshKey(n => n + 1)} className="flex items-center gap-2 text-sm text-primary-600"><RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />刷新复盘</button>
     </div>
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}

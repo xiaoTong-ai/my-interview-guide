@@ -214,7 +214,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
     return (
       <div className="text-center py-20">
         <p className="text-red-500 mb-4">加载失败，请返回重试</p>
-        <button onClick={onBack} className="px-6 py-2 bg-primary-500 text-white rounded-lg">返回列表</button>
+        <button onClick={onBack} className="px-6 py-2 bg-primary-600 text-white rounded-full">返回列表</button>
       </div>
     );
   }
@@ -272,7 +272,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
           {detailView !== 'interviewDetail' && (
             <motion.button
               onClick={() => onStartInterview(resumeId)}
-              className="px-5 py-2.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl font-medium shadow-lg shadow-primary-500/30 hover:shadow-xl transition-all flex items-center gap-2"
+              className="px-5 py-2.5 bg-primary-600 text-white rounded-full font-medium shadow-sm hover:shadow-sm transition-all flex items-center gap-2"
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -285,7 +285,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
 
       {/* 标签页切换 - 仅在非面试详情时显示 */}
       {detailView !== 'interviewDetail' && (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-2 mb-6 inline-flex gap-1">
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-2 mb-6 inline-flex gap-1">
           {tabs.map((tab) => (
             <motion.button
               key={tab.id}

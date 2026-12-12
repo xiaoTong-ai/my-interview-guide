@@ -89,8 +89,8 @@ export default function AudioPlayer({ audioData, text, onPlayEnd }: AudioPlayerP
         {/* Play/Pause button */}
         <button
           onClick={togglePlay}
-          className="w-12 h-12 rounded-full bg-primary-500 hover:bg-primary-600
-                     flex items-center justify-center text-white transition-colors"
+          className="w-12 h-12 rounded-full bg-primary-600 hover:bg-primary-600
+ flex items-center justify-center text-white transition-colors"
         >
           {isPlaying ? (
             <Pause className="w-6 h-6" />

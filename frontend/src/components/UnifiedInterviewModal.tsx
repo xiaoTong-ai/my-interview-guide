@@ -118,13 +118,13 @@ export default function UnifiedInterviewModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               onClick={e => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             >
               {/* Header */}
               <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/25">
+                    <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center shadow-sm">
                       <Sparkles className="w-5 h-5 text-white" />
                     </div>
                     <div>
@@ -290,16 +290,16 @@ export default function UnifiedInterviewModal({
                           placeholder="粘贴目标岗位的职位描述（JD），至少 50 字..."
                           rows={4}
                           className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700
-                            bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
-                            placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2
-                            focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                         />
                         <button
                           onClick={config.handleParseJd}
                           disabled={config.parsingJd || !config.customJdText}
-                          className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg
-                            bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50
-                            disabled:cursor-not-allowed transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full
+ bg-primary-600 text-white hover:bg-primary-600 disabled:opacity-50
+ disabled:cursor-not-allowed transition-colors"
                         >
                           {config.parsingJd ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                           解析面试方向
@@ -376,7 +376,7 @@ export default function UnifiedInterviewModal({
                       className="overflow-hidden space-y-4"
                     >
                       {/* 简历选择 */}
-                      <div className="bg-gradient-to-br from-primary-50/80 to-blue-50/80 dark:from-primary-900/20 dark:to-blue-900/10 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30">
+                      <div className="bg-primary-600 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30">
                         <div className="flex items-center gap-3 mb-3">
                           <FileStack className="w-5 h-5 text-primary-500" />
                           <p className="font-semibold text-sm text-primary-900 dark:text-primary-100">
@@ -387,8 +387,8 @@ export default function UnifiedInterviewModal({
                           value={config.resumeId || ''}
                           onChange={e => config.setResumeId(e.target.value ? parseInt(e.target.value) : undefined)}
                           className="w-full px-4 py-2.5 rounded-lg border border-primary-200 dark:border-primary-700/50
-                            bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
-                            focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
+ bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
+ focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
                         >
                           <option value="">不使用简历（通用提问）</option>
                           {config.resumes.map(r => (
@@ -439,10 +439,10 @@ export default function UnifiedInterviewModal({
                             value={config.plannedDuration}
                             onChange={e => config.setPlannedDuration(parseInt(e.target.value))}
                             className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer
-                              [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4
-                              [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full
-                              [&::-webkit-slider-thumb]:bg-primary-500 [&::-webkit-slider-thumb]:cursor-pointer
-                              [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:shadow-primary-500/30"
+ [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4
+ [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full
+ [&::-webkit-slider-thumb]:bg-primary-500 [&::-webkit-slider-thumb]:cursor-pointer
+ [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:"
                           />
                         </div>
                       )}
@@ -459,8 +459,8 @@ export default function UnifiedInterviewModal({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className="flex-1 px-5 py-3 border border-slate-200 dark:border-slate-700
-                      text-slate-700 dark:text-slate-300 rounded-xl font-medium text-sm
-                      hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+ text-slate-700 dark:text-slate-300 rounded-xl font-medium text-sm
+ hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
                   >
                     取消
                   </motion.button>
@@ -469,9 +469,9 @@ export default function UnifiedInterviewModal({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     disabled={config.isCustomStartDisabled}
-                    className="flex-1 px-5 py-3 rounded-xl font-semibold text-sm transition-all
-                      bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700
-                      text-white shadow-lg shadow-primary-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-5 py-3 rounded-full font-semibold text-sm transition-all
+ bg-primary-600
+ text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {startButtonText}
                   </motion.button>

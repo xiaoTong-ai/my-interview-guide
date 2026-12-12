@@ -277,7 +277,7 @@ export default function Interview({
                   startInterview();
                 }
               }}
-              className="px-5 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600"
+              className="px-5 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600"
             >
               重试
             </button>

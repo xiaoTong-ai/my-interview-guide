@@ -1,4 +1,12 @@
 export const ROUTES = {
+  home: '/',
+  interviewHistory: '/interviews',
+  interviewDetail: (sessionId: string) => `/interviews/${encodeURIComponent(sessionId)}`,
+  interviewSchedule: '/interview-schedule',
+  knowledgebase: '/knowledgebase',
+  knowledgebaseInterview: '/knowledgebase-interview',
+  knowledgebaseChat: '/knowledgebase/chat',
+  settings: '/settings',
   algorithms: '/algorithms',
   algorithm: (id: string) => `/algorithms/${encodeURIComponent(id)}`,
   interviewHub: '/interview-hub',

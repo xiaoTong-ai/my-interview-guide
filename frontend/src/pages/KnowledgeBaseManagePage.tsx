@@ -292,7 +292,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
       {/* 页面标题 */}
       <div className="flex items-center justify-between mb-8">
         <div>
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
+            <h1 className="app-page-title font-semibold text-slate-800 dark:text-white flex items-center gap-3">
             <Database className="w-7 h-7 text-primary-500" />
             知识库管理
           </h1>
@@ -301,7 +301,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
         <div className="flex gap-3">
           <button
             onClick={onUpload}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600 transition-colors"
           >
             <Upload className="w-4 h-4" />
             上传知识库
@@ -328,7 +328,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
             icon={MessageSquare}
             label="总提问次数"
             value={stats.totalQuestionCount}
-            color="bg-indigo-500"
+            color="bg-primary-500"
           />
           <StatCard
             icon={Eye}

@@ -72,7 +72,7 @@ export default function GenerateKnowledgeBaseQuestionsModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               onClick={e => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full"
+              className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-md w-full"
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
                 <div className="flex items-center gap-2">
@@ -171,7 +171,7 @@ export default function GenerateKnowledgeBaseQuestionsModal({
                   disabled={submitting}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-5 py-2.5 inline-flex items-center gap-2 text-white rounded-xl font-semibold shadow-lg bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 inline-flex items-center gap-2 text-white rounded-full font-semibold shadow-sm bg-primary-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   {submitting ? '提交中…' : '开始生成'}

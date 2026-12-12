@@ -1,11 +1,9 @@
 import InterviewPreparationSummary from '../components/InterviewPreparationSummary';
-import { useAuth } from '../contexts/AuthContext';
-import { isEvaluateCompleted } from './interviewHistoryStats';
 import AvatarOptions from '../components/AvatarOptions';
 import DynamicInterviewOptions from '../components/DynamicInterviewOptions';
 import { dynamicConfig } from '../utils/dynamicInterview';
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown, ChevronUp, FileStack, FileText, Loader2, Mic,
@@ -42,14 +40,14 @@ interface RecentInterviewItem {
 
 export default function InterviewHubPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const config = useInterviewConfig({ autoLoad: false });
+  const location = useLocation();
+  const entryMode = (location.state as { mode?: InterviewMode } | null)?.mode;
+  const defaultMode = entryMode && ['text', 'voice', 'video'].includes(entryMode) ? entryMode : 'text';
+  const config = useInterviewConfig({ autoLoad: false, defaultMode });
 
   // === 最近面试记录 ===
   const [recentInterviews, setRecentInterviews] = useState<RecentInterviewItem[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
-  const [allInterviews, setAllInterviews] = useState<RecentInterviewItem[]>([]);
   const [recentError, setRecentError] = useState('');
 
   const loadRecentInterviews = useCallback(async (allSkills: SkillDTO[]) => {
@@ -80,14 +78,13 @@ export default function InterviewHubPage() {
           title: getTemplateName(s.roleType, allSkills) || '语音面试',
           mediaMode: s.mediaMode,
           status: s.status,
-          overallScore: null,
+          overallScore: typeof s.overallScore === 'number' && Number.isFinite(s.overallScore) ? s.overallScore : null,
           createdAt: s.createdAt,
           voiceSessionId: s.sessionId,
         })),
       ];
 
       items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setAllInterviews(items);
       setRecentInterviews(items.slice(0, 5));
     } catch (err) {
       setRecentError('面试记录暂时无法加载，请刷新重试。');
@@ -158,29 +155,16 @@ export default function InterviewHubPage() {
     }
   };
 
-  const latestScore = allInterviews.find(item => isEvaluateCompleted(item)
-    && typeof item.overallScore === 'number' && Number.isFinite(item.overallScore))?.overallScore;
-  const modeName = { text: '文字', voice: '语音', video: '视频' }[config.mode];
-
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="mb-2 text-xs font-medium text-primary-600 dark:text-primary-400">我的求职工作台</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{user?.displayName || '你好'}，继续向目标前进。</h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">选一个方向，把准备变成下一场面试的底气。</p>
-        </div>
-        <Link to={ROUTES.resumeHistory} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"><FileStack className="h-4 w-4" />管理简历</Link>
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div><h1 className="app-page-title">准备好，聊聊你的经历。</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">选择面试方向和练习方式，按自己的节奏开始。</p></div>
+        <Link to={ROUTES.resumeHistory} className="btn-secondary"><FileStack className="h-4 w-4" />管理简历</Link>
       </div>
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="workbench-stat"><p className="text-xs text-slate-500">累计练习</p><p className="my-2 text-3xl font-semibold tabular-nums">{loadingRecent || recentError ? '—' : allInterviews.length}<span className="ml-2 text-xs font-normal text-slate-400">场</span></p><p className="text-xs text-slate-400">文字、语音与视频面试</p></div>
-        <div className="workbench-stat"><p className="text-xs text-slate-500">最近文字面试评分</p><p className="my-2 text-3xl font-semibold tabular-nums">{loadingRecent || recentError ? '—' : latestScore ?? '—'}<span className="ml-2 text-xs font-normal text-slate-400">/ 100</span></p><p className="text-xs text-slate-400">{latestScore == null ? '完成练习后查看评估反馈' : '回看报告，找到下一次的提升点'}</p></div>
-        <div className="workbench-stat"><p className="text-xs text-slate-500">当前练习方式</p><p className="my-2 text-2xl font-semibold">{modeName}面试</p><p className="text-xs text-slate-400">{config.dynamicEnabled ? '动态追问已开启' : '按你的节奏，扎实练习'}</p></div>
-      </div>
-      <div className="mb-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="mb-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       {/* 配置区域 */}
       <div className="workbench-panel min-w-0">
-        <div className="mb-6 flex items-center justify-between gap-3"><h2 className="text-base font-semibold">开始一场模拟面试</h2><span className="text-xs text-slate-400">按你的节奏练习</span></div>
+        <div className="mb-6 flex items-center justify-between gap-3"><h2 className="text-base font-semibold">面试配置</h2><span className="text-xs text-slate-400">按你的节奏练习</span></div>
         <div className="space-y-6">
           {/* 面试模式 */}
           <div>
@@ -324,16 +308,16 @@ export default function InterviewHubPage() {
                     placeholder="粘贴目标岗位的职位描述（JD），至少 50 字..."
                     rows={4}
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700
-                      bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
-                      placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2
-                      focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                   />
                   <button
                     onClick={config.handleParseJd}
                     disabled={config.parsingJd || !config.customJdText}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg
-                      bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50
-                      disabled:cursor-not-allowed transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full
+ bg-primary-600 text-white hover:bg-primary-600 disabled:opacity-50
+ disabled:cursor-not-allowed transition-colors"
                   >
                     {config.parsingJd ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     解析面试方向
@@ -374,8 +358,8 @@ export default function InterviewHubPage() {
                     value={config.resumeId || ''}
                     onChange={e => config.setResumeId(e.target.value ? parseInt(e.target.value) : undefined)}
                     className="w-full px-4 py-2.5 rounded-lg border border-primary-200 dark:border-primary-700/50
-                      bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
-                      focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
+ bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
+ focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
                   >
                     <option value="">不使用简历（通用提问）</option>
                     {config.resumes.map(r => (
@@ -476,10 +460,10 @@ export default function InterviewHubPage() {
                       value={config.plannedDuration}
                       onChange={e => config.setPlannedDuration(parseInt(e.target.value))}
                       className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer
-                        [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4
-                        [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full
-                        [&::-webkit-slider-thumb]:bg-primary-500 [&::-webkit-slider-thumb]:cursor-pointer
-                        [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:shadow-primary-500/30"
+ [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4
+ [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full
+ [&::-webkit-slider-thumb]:bg-primary-500 [&::-webkit-slider-thumb]:cursor-pointer
+ [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:"
                     />
                   </div>
                 )}

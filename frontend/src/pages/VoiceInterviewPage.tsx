@@ -985,13 +985,13 @@ export default function VoiceInterviewPage() {
   if (!autoStartRef.current && !presetVoiceConfig && !resumeSessionId) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-8 text-center max-w-md w-full">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-8 text-center max-w-md w-full">
           <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
           <p className="text-slate-700 dark:text-slate-200 text-lg font-semibold mb-2">未检测到语音面试配置</p>
           <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">请从面试记录或"语音面试"入口开始</p>
           <button
             onClick={handleCloseModal}
-            className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            className="px-6 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600 transition-colors"
           >
             返回重新开始
           </button>
@@ -1088,7 +1088,7 @@ export default function VoiceInterviewPage() {
                   <Bot className={`w-14 h-14 ${isAiSpeaking ? 'text-primary-500' : 'text-slate-400 dark:text-slate-500'}`} />
                 </motion.div>)}
                 {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
-                {audioNeedsGesture && <button className="mb-3 rounded-lg bg-primary-500 px-3 py-2 text-sm text-white" onClick={() => {
+                {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
                   void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
                     .catch(() => setError('声音启用失败，请检查浏览器设置，可继续查看文字'));
                 }}>启用声音</button>}
@@ -1097,7 +1097,7 @@ export default function VoiceInterviewPage() {
                 {playbackNotice && <p role="status" className="mb-3 text-sm text-amber-700">{playbackNotice}</p>}
 
 
-                <div className="w-full max-w-2xl min-h-[130px] rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
+                <div className="w-full max-w-2xl min-h-[130px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
                   <AnimatePresence mode="wait">
                     {isAiSpeaking || aiText ? (
                       <motion.p
@@ -1136,7 +1136,7 @@ export default function VoiceInterviewPage() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
               <div className="flex items-center justify-center gap-6">
                 {!dynamicProgress && <button
                   onClick={() => {
@@ -1166,7 +1166,7 @@ export default function VoiceInterviewPage() {
                   disabled={!canSubmit}
                   className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${
                     canSubmit
-                      ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-md shadow-primary-500/30'
+                      ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-md '
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                   }`}
                   title="提交回答"
@@ -1197,7 +1197,7 @@ export default function VoiceInterviewPage() {
             </div>
           </div>
 
-          <div className="h-[520px] md:h-[560px] xl:h-[calc(100vh-240px)] xl:max-h-[760px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
+          <div className="h-[520px] md:h-[560px] xl:h-[calc(100vh-240px)] xl:max-h-[760px] bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
             <RealtimeSubtitle
               messages={messages}
               userText={userText}

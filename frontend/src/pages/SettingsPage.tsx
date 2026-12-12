@@ -498,11 +498,11 @@ export default function SettingsPage() {
       {/* Page header */}
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-2">
-          <div className="p-3 rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25">
+          <div className="p-3 rounded-xl bg-primary-600 shadow-sm">
             <Settings className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-white">系统设置</h1>
+            <h1 className="app-page-title font-semibold text-slate-800 dark:text-white">系统设置</h1>
             <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">管理聊天模型、向量模型和模块配置</p>
           </div>
         </div>
@@ -531,9 +531,9 @@ export default function SettingsPage() {
                   onClick={openCreateModal}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm
-                    bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/25
-                    hover:from-primary-600 hover:to-primary-700 transition-all"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-full font-medium text-sm
+ bg-primary-600 text-white shadow-sm
+ hover:from-primary-600 hover:to-primary-700 transition-all"
                 >
                   <Plus className="w-4 h-4" />
                   新增 Provider
@@ -850,7 +850,7 @@ export default function SettingsPage() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-6"
+                className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-lg w-full p-6"
               >
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-5">
                   {editingProvider ? '编辑 Provider' : '新增 Provider'}
@@ -884,10 +884,10 @@ export default function SettingsPage() {
                       disabled={!!editingProvider}
                       placeholder="例如: dashscope, deepseek, glm, kimi"
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                        bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                        placeholder:text-slate-400 focus:outline-none focus:ring-2
-                        focus:ring-primary-500/50 focus:border-primary-400 transition-shadow
-                        disabled:opacity-50 disabled:cursor-not-allowed"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow
+ disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
 
@@ -902,9 +902,9 @@ export default function SettingsPage() {
                       onChange={(e) => setFormBaseUrl(e.target.value)}
                       placeholder="例如: https://api.openai.com/v1"
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                        bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                        placeholder:text-slate-400 focus:outline-none focus:ring-2
-                        focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                     />
                   </div>
 
@@ -924,15 +924,15 @@ export default function SettingsPage() {
                         onChange={(e) => setFormApiKey(e.target.value)}
                         placeholder={editingProvider ? '留空则保持原值' : '输入 API Key'}
                         className="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-600
-                          bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                          placeholder:text-slate-400 focus:outline-none focus:ring-2
-                          focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                       />
                       <button
                         type="button"
                         onClick={() => setShowApiKey(!showApiKey)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400
-                          hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+ hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                       >
                         {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -956,24 +956,24 @@ export default function SettingsPage() {
                         onBlur={() => setTimeout(() => setShowModelDropdown(false), 150)}
                         placeholder={currentPreset ? '从下拉列表选择或输入自定义聊天模型名' : '输入服务商提供的聊天模型 ID'}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                          bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                          placeholder:text-slate-400 focus:outline-none focus:ring-2
-                          focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                       />
                       {currentPreset && (
                         <button
                           type="button"
                           onClick={() => setShowModelDropdown(!showModelDropdown)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400
-                            hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+ hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                         >
                           <ChevronDown className="w-4 h-4" />
                         </button>
                       )}
                       {showModelDropdown && currentPreset && (
                         <div className="absolute z-10 mt-1 w-full bg-white dark:bg-slate-700
-                          border border-slate-200 dark:border-slate-600 rounded-xl shadow-lg
-                          max-h-60 overflow-auto">
+ border border-slate-200 dark:border-slate-600 rounded-xl shadow-sm
+ max-h-60 overflow-auto">
                           {currentPreset.models.map((m) => (
                             <button
                               key={m}
@@ -1033,25 +1033,25 @@ export default function SettingsPage() {
                           ? (currentPreset?.embeddingModel ? '从下拉列表选择或输入自定义向量模型名' : '输入服务商提供的向量模型 ID')
                           : '启用 Embedding 后填写'}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                          bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                          placeholder:text-slate-400 focus:outline-none focus:ring-2
-                          focus:ring-primary-500/50 focus:border-primary-400 transition-shadow
-                          disabled:cursor-not-allowed disabled:opacity-60"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow
+ disabled:cursor-not-allowed disabled:opacity-60"
                       />
                       {formSupportsEmbedding && currentPreset?.embeddingModel && (
                         <button
                           type="button"
                           onClick={() => setShowEmbeddingDropdown(!showEmbeddingDropdown)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400
-                            hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+ hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                         >
                           <ChevronDown className="w-4 h-4" />
                         </button>
                       )}
                       {formSupportsEmbedding && showEmbeddingDropdown && currentPreset?.embeddingModel && (
                         <div className="absolute z-10 mt-1 w-full bg-white dark:bg-slate-700
-                          border border-slate-200 dark:border-slate-600 rounded-xl shadow-lg
-                          max-h-60 overflow-auto">
+ border border-slate-200 dark:border-slate-600 rounded-xl shadow-sm
+ max-h-60 overflow-auto">
                           <button
                             type="button"
                             onClick={() => {
@@ -1079,9 +1079,9 @@ export default function SettingsPage() {
                         onChange={(e) => setFormEmbeddingDimensions(e.target.value)}
                         placeholder="1024"
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                          bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                          placeholder:text-slate-400 focus:outline-none focus:ring-2
-                          focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                       />
                     </div>
                   )}
@@ -1097,9 +1097,9 @@ export default function SettingsPage() {
                       onChange={(e) => setFormTemperature(e.target.value)}
                       placeholder="例如: 0.2, 0.7, 1"
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-                        bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
-                        placeholder:text-slate-400 focus:outline-none focus:ring-2
-                        focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
+ bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
+ placeholder:text-slate-400 focus:outline-none focus:ring-2
+ focus:ring-primary-500/50 focus:border-primary-400 transition-shadow"
                     />
                   </div>
                 </div>
@@ -1110,9 +1110,9 @@ export default function SettingsPage() {
                     onClick={closeModal}
                     disabled={saving}
                     className="px-5 py-2.5 border border-slate-200 dark:border-slate-600
-                      text-slate-600 dark:text-slate-300 rounded-xl font-medium text-sm
-                      hover:bg-slate-50 dark:hover:bg-slate-700 transition-all
-                      disabled:opacity-50 disabled:cursor-not-allowed"
+ text-slate-600 dark:text-slate-300 rounded-xl font-medium text-sm
+ hover:bg-slate-50 dark:hover:bg-slate-700 transition-all
+ disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -1121,11 +1121,11 @@ export default function SettingsPage() {
                   <motion.button
                     onClick={handleSaveModal}
                     disabled={saving}
-                    className="px-5 py-2.5 text-white rounded-xl font-semibold text-sm
-                      bg-gradient-to-r from-primary-500 to-primary-600
-                      shadow-lg shadow-primary-500/25
-                      hover:from-primary-600 hover:to-primary-700
-                      transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2.5 text-white rounded-full font-semibold text-sm
+ bg-primary-600
+ shadow-sm
+ hover:from-primary-600 hover:to-primary-700
+ transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -1162,7 +1162,7 @@ export default function SettingsPage() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto"
+                className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto"
               >
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-5">
                   {showVoiceModal === 'asr' ? '编辑 ASR 语音识别' : '编辑 TTS 语音合成'}
@@ -1316,7 +1316,7 @@ export default function SettingsPage() {
                   <motion.button
                     onClick={showVoiceModal === 'asr' ? handleSaveAsr : handleSaveTts}
                     disabled={voiceSaving}
-                    className="px-5 py-2.5 text-white rounded-xl font-semibold text-sm bg-gradient-to-r from-primary-500 to-primary-600 shadow-lg shadow-primary-500/25 hover:from-primary-600 hover:to-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2.5 text-white rounded-full font-semibold text-sm bg-primary-600 shadow-sm hover:from-primary-600 hover:to-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -1383,7 +1383,7 @@ export default function SettingsPage() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6"
+                className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-md w-full p-6"
               >
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
                   删除 Provider
@@ -1397,9 +1397,9 @@ export default function SettingsPage() {
                     onClick={() => setDeleteConfirmId(null)}
                     disabled={deleting}
                     className="px-5 py-2.5 border border-slate-200 dark:border-slate-600
-                      text-slate-600 dark:text-slate-300 rounded-xl font-medium text-sm
-                      hover:bg-slate-50 dark:hover:bg-slate-700 transition-all
-                      disabled:opacity-50 disabled:cursor-not-allowed"
+ text-slate-600 dark:text-slate-300 rounded-xl font-medium text-sm
+ hover:bg-slate-50 dark:hover:bg-slate-700 transition-all
+ disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -1409,9 +1409,9 @@ export default function SettingsPage() {
                     onClick={handleDelete}
                     disabled={deleting}
                     className="px-5 py-2.5 text-white rounded-xl font-semibold text-sm
-                      bg-gradient-to-r from-red-500 to-red-600
-                      hover:from-red-600 hover:to-red-700
-                      transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+ bg-gradient-to-r from-red-500 to-red-600
+ hover:from-red-600 hover:to-red-700
+ transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -1438,7 +1438,7 @@ export default function SettingsPage() {
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className={`fixed bottom-6 left-1/2 px-5 py-3 rounded-xl shadow-lg text-sm font-medium
+            className={`fixed bottom-6 left-1/2 px-5 py-3 rounded-xl shadow-sm text-sm font-medium
               flex items-center gap-2 z-[60] ${
                 toast.type === 'success'
                   ? 'bg-emerald-600 text-white'

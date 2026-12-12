@@ -1,7 +1,7 @@
 import {Link, Outlet, useLocation, useNavigate} from 'react-router-dom';
-import {BookOpen, Calendar, ChevronRight, Database, FileStack, Menu, MessageSquare, Moon, Settings, Sparkles, Sun, Upload, Users, X} from 'lucide-react';
+import {BookOpen, Calendar, ChevronRight, Database, FileStack, Home, ChevronDown, MessageSquare, Moon, Settings, Sparkles, Sun, Upload, Users} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import { dynamicConfig } from '../utils/dynamicInterview';
 import UnifiedInterviewModal, {UnifiedInterviewConfig} from './UnifiedInterviewModal';
 import {ROUTES} from '../constants/routes';
@@ -28,7 +28,8 @@ export default function Layout() {
   const currentPath = location.pathname;
   const {theme, toggleTheme} = useTheme();
   const navigate = useNavigate();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => { setMoreOpen(false); }, [currentPath]);
   const [interviewModalPreset, setInterviewModalPreset] = useState<{
     defaultMode: 'text' | 'voice';
     defaultResumeId?: number;
@@ -125,7 +126,6 @@ export default function Layout() {
     if (path.startsWith('#')) return false;
     if (path === '/history') {
       return currentPath === '/history'
-        || currentPath === '/'
         || currentPath.startsWith('/history/')
         || currentPath === '/upload';
     }
@@ -141,112 +141,60 @@ export default function Layout() {
     return currentPath.startsWith(path);
   };
 
+  const viewingReport = currentPath.startsWith(ROUTES.interviewHistory)
+    || /^\/voice-interview\/[^/]+\/(evaluation|recordings)/.test(currentPath);
+  const primaryNav = [
+    { path: ROUTES.home, label: '首页', icon: Home, active: currentPath === ROUTES.home },
+    { path: ROUTES.interviewHub, label: '模拟面试', icon: Sparkles, active: isActive(ROUTES.interviewHub) && !viewingReport },
+    { path: ROUTES.interviewHistory, label: '面试报告', icon: Users, active: viewingReport },
+  ];
+  const secondaryNav = navGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => !['interview-hub', 'interviews'].includes(item.id)
+      && (item.id !== 'settings' || user?.role === 'ADMIN')),
+  })).filter(group => group.items.length > 0);
+  const activeSecondary = secondaryNav.flatMap(group => group.items).find(item => isActive(item.path));
+
   return (
-    <div className="workbench-shell">
-      <div className="workbench-mobile-header">
-        <Link to={ROUTES.interviewHub} className="font-semibold">智能面试助手</Link>
-        <button type="button" onClick={() => setMobileNavOpen(!mobileNavOpen)} aria-expanded={mobileNavOpen} aria-controls="workbench-navigation" aria-label={mobileNavOpen ? '收起导航' : '展开导航'} className="rounded-lg p-2">
-          {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-      {/* 左侧边栏 */}
-      <aside id="workbench-navigation" className={`workbench-sidebar ${mobileNavOpen ? 'is-open' : ''}`}>
-        {/* Logo */}
-        <div className="px-5 py-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <Link to="/history" className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-primary-600 rounded-xl flex items-center justify-center text-white">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-base font-semibold text-slate-800 dark:text-white block">智能面试助手</span>
-              <span className="text-[11px] text-slate-400">每一次练习，都更进一步</span>
-            </div>
+    <div className="app-shell">
+      <a href="#main-content" className="app-skip-link">跳转到主要内容</a>
+      <header className="app-header">
+        <div className="app-header-inner">
+          <Link to={ROUTES.home} className="app-brand" aria-label="InterviewGuide 首页">
+            <span className="app-brand-mark"><Sparkles className="h-5 w-5" /></span>
+            <span>InterviewGuide</span><span className="app-brand-caption">智能面试</span>
           </Link>
-        </div>
-
-        {/* 主题切换按钮 */}
-        <div className="px-3 pt-4">
-          <button
-            onClick={toggleTheme}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="w-4 h-4" />
-                <span className="text-sm font-medium">浅色模式</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-4 h-4" />
-                <span className="text-sm font-medium">深色模式</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* 导航菜单 */}
-        <nav aria-label="主导航" className="flex-1 px-3 py-5 overflow-y-auto">
-          <div className="space-y-6">
-            {navGroups.map(group => ({ ...group, items: group.items.filter(item => item.id !== 'settings' || user?.role === 'ADMIN') })).filter(group => group.items.length > 0).map((group) => (
-              <div key={group.id}>
-                <div className="px-3 mb-2">
-                  <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    {group.title}
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const active = isActive(item.path);
-
-                    return (
-                      <Link
-                        key={item.id}
-                        to={item.path}
-                        onClick={() => setMobileNavOpen(false)}
-                        aria-current={active ? 'page' : undefined}
-                        title={item.description}
-                        className={`workbench-nav ${active ? 'is-active' : ''}`}
-                      >
-                        <div className="flex shrink-0 items-center justify-center">
-                          <item.icon className="w-[18px] h-[18px]" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <span className={`text-sm block ${active ? 'font-semibold' : 'font-medium'}`}>
-                            {item.label}
-                          </span>
-                        </div>
-                        {active && <ChevronRight className="w-4 h-4 text-primary-400" />}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+          <nav className="app-main-nav" aria-label="主导航">
+            {primaryNav.map(item => <Link key={item.path} to={item.path} aria-current={item.active ? 'page' : undefined} className={'app-nav-link ' + (item.active ? 'is-active' : '')}>
+              <item.icon className="h-4 w-4" /><span>{item.label}</span>
+            </Link>)}
+            <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-controls="app-feature-navigation" className={'app-nav-link ' + (activeSecondary || moreOpen ? 'is-active' : '')}>
+              更多功能<ChevronDown className={'h-3.5 w-3.5 transition-transform ' + (moreOpen ? 'rotate-180' : '')} />
+            </button>
+          </nav>
+          <div className="app-account">
+            <button type="button" onClick={toggleTheme} className="app-icon-button" aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'} title={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}>
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <Link to={ROUTES.profile} className="app-profile" aria-label="个人资料与账号安全">
+              <span className="app-avatar">{(user?.displayName || '我').slice(0, 1)}</span><span className="app-profile-name">{user?.displayName || '我的账号'}</span>
+            </Link>
           </div>
+        </div>
+        <nav id="app-feature-navigation" className="app-feature-nav" aria-label="全部功能" hidden={!moreOpen} onKeyDown={event => { if (event.key === 'Escape') setMoreOpen(false); }}>
+          <div className="app-feature-inner">{secondaryNav.map(group => <div key={group.id}>
+            <p className="mb-3 text-xs text-slate-500">{group.title}</p>
+            <div className="flex flex-wrap gap-2">{group.items.map(item => <Link key={item.id} to={item.path} aria-current={isActive(item.path) ? 'page' : undefined} className={'app-nav-link ' + (isActive(item.path) ? 'is-active' : '')}>
+              <item.icon className="h-4 w-4" />{item.label}
+            </Link>)}</div>
+          </div>)}</div>
         </nav>
-
-        {/* 底部信息 */}
-        <div className="p-4 border-t border-slate-100 dark:border-slate-700">
-          <Link to={ROUTES.profile} className="block mb-3 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-            <p className="text-sm font-medium text-slate-800 dark:text-white truncate">{user?.displayName}</p>
-            <p className="text-xs text-slate-500">个人资料与账号安全</p>
-          </Link>
-        </div>
-      </aside>
-
-      {/* 主内容区 */}
-      <div className="workbench-body">
-        <header className="workbench-header">
-          <div className="flex min-w-0 items-center gap-3 text-xs text-slate-400">
-            <span>求职工作台</span><ChevronRight className="h-3 w-3" />
-            <span className="truncate font-medium text-slate-700 dark:text-slate-200">{navGroups.flatMap(group => group.items).find(item => isActive(item.path))?.label || '个人中心'}</span>
-          </div>
-          <Link to={ROUTES.resumeUpload} className="flex shrink-0 items-center gap-2 text-xs font-medium text-primary-600 dark:text-primary-400"><Upload className="h-4 w-4" />上传简历</Link>
-        </header>
-        <main id="main-content" className="workbench-main">
-          <Outlet context={{ openInterviewModalWithResume }} />
-        </main>
-      </div>
+      </header>
+      <main id="main-content" className="app-main" tabIndex={-1}>
+        {activeSecondary && <div className="mb-6 flex items-center gap-2 text-xs text-slate-500"><Link to={ROUTES.home} className="hover:text-primary-600">首页</Link><ChevronRight className="h-3 w-3" /><span>{activeSecondary.label}</span></div>}
+        <Outlet context={{ openInterviewModalWithResume }} />
+      </main>
+      <footer className="app-footer"><span>InterviewGuide · 记录思考，练好表达</span><Link to={ROUTES.resumeUpload} className="inline-flex items-center gap-2 hover:text-primary-600"><Upload className="h-3.5 w-3.5" />管理我的求职简历</Link></footer>
 
       {/* 统一面试弹窗 */}
       <UnifiedInterviewModal

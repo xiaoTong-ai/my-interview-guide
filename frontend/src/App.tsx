@@ -36,6 +36,7 @@ const AlgorithmsPage = lazy(() => import('./pages/AlgorithmsPage'));
 const QuestionPracticePage = lazy(() => import('./pages/QuestionPracticePage'));
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const InterviewHubPage = lazy(() => import('./pages/InterviewHubPage'));
+const HomePage = lazy(() => import('./pages/HomePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const InterviewDetailPanel = lazy(() => import('./components/InterviewDetailPanel'));
 
@@ -203,8 +204,8 @@ function App() {
           <Route path={ROUTES.login} element={<LoginPage />} />
           <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
             <Route path={ROUTES.profile.slice(1)} element={<ProfilePage />} />
-            {/* 默认重定向到简历管理页面 */}
-            <Route index element={<Navigate to="/history" replace />} />
+            {/* 默认进入练习首页 */}
+            <Route index element={<HomePage />} />
 
             {/* 上传页面 */}
             <Route path="upload" element={<UploadPageWrapper />} />

@@ -424,7 +424,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
         <p className="text-slate-500 dark:text-slate-400">知识库不存在或已被删除</p>
         <button
           onClick={() => navigate('/knowledgebase-interview')}
-          className="px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600"
+          className="px-4 py-2 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600"
         >
           返回首页
         </button>
@@ -443,7 +443,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
             <ArrowLeft className="w-4 h-4" />
             返回知识库面试
           </button>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white truncate">
+          <h1 className="app-page-title font-semibold text-slate-900 dark:text-white truncate">
             题库管理：{knowledgeBase.name}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 mt-1 truncate">
@@ -453,7 +453,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
         <div className="flex gap-2 shrink-0">
           <button
             onClick={() => navigate(`/knowledgebase-interview/${knowledgeBaseIdNum}/interviews`)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-500 text-white text-sm font-medium hover:bg-indigo-600 shadow-sm shadow-indigo-500/20 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600 shadow-sm whitespace-nowrap"
           >
             <BarChart3 className="w-4 h-4" />
             查看面试记录
@@ -470,7 +470,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
           </button>
           <button
             onClick={openCreateForm}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             手动新增
@@ -642,7 +642,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
             <button
               onClick={() => setGenerateOpen(true)}
               disabled={generationActive}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Sparkles className="w-4 h-4" />
               生成第一批题目

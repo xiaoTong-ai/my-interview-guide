@@ -178,7 +178,7 @@ export default function VoiceInterviewEvaluationPage() {
             {evaluationPresentation.retryable && (
               <button
                 onClick={handleRetry}
-                className="px-5 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 flex items-center gap-2"
+                className="px-5 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600 flex items-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 重新生成
@@ -207,7 +207,7 @@ export default function VoiceInterviewEvaluationPage() {
             <Link to={ROUTES.voiceRecordings(Number(sessionId))} className="text-primary-600">查看问答与录音</Link>
             <button
               onClick={handleRetry}
-              className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 flex items-center gap-2"
+              className="px-6 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600 flex items-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               重新生成
@@ -239,7 +239,7 @@ export default function VoiceInterviewEvaluationPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">面试评估报告</h1>
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">面试评估报告</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">语音会话 ID: {sessionId}</p>
           </div>
         </div>

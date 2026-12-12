@@ -39,7 +39,7 @@ export default function BatchUploadDropzone({
     <>
       <label
         htmlFor={inputId}
-        className={`relative block rounded-2xl border-2 border-dashed p-10 text-center transition-colors focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2 ${
+        className={`relative block rounded-xl border-2 border-dashed p-10 text-center transition-colors focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2 ${
           full
             ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-70 dark:border-slate-700 dark:bg-slate-800/60'
             : dragOver

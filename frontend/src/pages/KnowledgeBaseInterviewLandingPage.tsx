@@ -180,7 +180,7 @@ export default function KnowledgeBaseInterviewLandingPage() {
     <div className="max-w-[1400px] mx-auto">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+          <h1 className="app-page-title font-semibold text-slate-900 dark:text-white flex items-center gap-3">
             <BookOpen className="w-7 h-7 text-primary-500" />
             知识库面试
           </h1>
@@ -198,7 +198,7 @@ export default function KnowledgeBaseInterviewLandingPage() {
           </button>
           <button
             onClick={() => navigate('/knowledgebase/upload')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             上传知识库
@@ -235,7 +235,7 @@ export default function KnowledgeBaseInterviewLandingPage() {
           <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
         </div>
       ) : filteredAndSorted.length === 0 ? (
-        <div className="flex flex-col items-center justify-center min-h-[320px] rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 gap-3">
+        <div className="flex flex-col items-center justify-center min-h-[320px] rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 gap-3">
           <Database className="w-10 h-10" />
           <p className="text-sm">
             {keyword.trim() ? '没有匹配的知识库' : '暂无已完成知识库，先上传并等待向量化完成'}

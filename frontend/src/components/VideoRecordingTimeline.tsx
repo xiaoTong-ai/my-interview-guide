@@ -65,7 +65,7 @@ export default function VideoRecordingTimeline({ sessionId, ended }: { sessionId
     finally { setBusy(false); }
   };
   if (data && !data.video) return null;
-  return <section aria-label="逐题视频回放" className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+  return <section aria-label="逐题视频回放" className="mb-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">逐题视频回放</h2>
       {ended && data?.video && !data.mediaDeleted && <button disabled={busy} onClick={() => setConfirm(true)} className="text-sm text-red-600">删除本场视频</button>}</div>
     {error && <p role="alert" className="mt-3 text-sm text-amber-700">{error} <button onClick={() => void load()}>刷新重试</button></p>}

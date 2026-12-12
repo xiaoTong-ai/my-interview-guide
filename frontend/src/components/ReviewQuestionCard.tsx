@@ -64,7 +64,7 @@ export default function ReviewQuestionCard({ question, versions, kind, sessionId
   };
   const comparable = latestPrior && latestPrior.model === version?.model && latestPrior.provider === version?.provider
     && latestPrior.ruleVersion === version?.ruleVersion;
-  return <article id={`review-question-${question.key}`} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+  return <article id={`review-question-${question.key}`} className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
     <div className="mb-3 flex flex-wrap items-center gap-3">
       <span className="text-sm font-medium text-primary-600">第 {question.index + 1} 题{question.parentKey ? ' · 追问' : ''}</span>
       {question.category && <span className="text-xs text-slate-500">{question.category}</span>}
@@ -80,7 +80,7 @@ export default function ReviewQuestionCard({ question, versions, kind, sessionId
     {kind === 'VOICE' && question.voiceTurnId != null && <Link to={`${ROUTES.voiceRecordings(Number(sessionId))}#turn-${question.voiceTurnId}`} className="mt-3 inline-flex items-center gap-1 text-sm text-primary-600"><Mic className="h-4 w-4" />查看对应录音</Link>}
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <button disabled={busy || pending || !question.answer?.trim() || !question.question?.trim()}
-        onClick={() => void evaluate(question.key)} className="flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50">
+        onClick={() => void evaluate(question.key)} className="flex items-center gap-2 rounded-full bg-primary-600 px-4 py-2 text-sm text-white disabled:opacity-50">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{version ? '重新评估' : '生成本题复盘'}</button>
       {kind === 'VOICE' && question.answer && <button className="text-sm text-primary-600" onClick={() => setCorrecting(!correcting)}>校正转写后重评</button>}
       <CollectQuestionButton kind={kind} sessionId={sessionId} questionKey={question.key} evaluationId={version?.id} />
@@ -91,7 +91,7 @@ export default function ReviewQuestionCard({ question, versions, kind, sessionId
     {correcting && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-600">
       <label className="block text-sm" htmlFor={`corrected-${question.key}`}>校正识别错误（原始回答和旧报告会保留）</label>
       <textarea id={`corrected-${question.key}`} maxLength={20000} value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} className="w-full rounded-lg border border-slate-200 bg-transparent p-3 dark:border-slate-600" />
-      <button disabled={busy || pending || !transcript.trim()} onClick={() => void evaluate(question.key, transcript)} className="rounded-lg bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50">保存校正并重评</button>
+      <button disabled={busy || pending || !transcript.trim()} onClick={() => void evaluate(question.key, transcript)} className="rounded-full bg-primary-600 px-4 py-2 text-sm text-white disabled:opacity-50">保存校正并重评</button>
     </div>}
     {version?.error && <p role="alert" className="mt-4 text-sm text-amber-700 dark:text-amber-400">{version.error}</p>}
     {version && <p className="mt-4 text-xs text-slate-500">v{version.version} · {formatDateTime(version.createdAt)} · {version.provider ?? '模型待确定'} / {version.model ?? '—'} · {version.ruleVersion}</p>}

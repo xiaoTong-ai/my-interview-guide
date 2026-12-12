@@ -333,10 +333,10 @@ export default function AudioRecorder({
         disabled={disabled && !isRecording}
         className={`
           relative z-10 w-16 h-16 rounded-full flex items-center justify-center
-          transition-all duration-300 shadow-xl
+          transition-all duration-300 shadow-sm
           ${disabled && !isRecording ? 'opacity-50 cursor-not-allowed shadow-none' : ''}
           ${isRecording
-            ? 'bg-primary-500 hover:bg-primary-600 shadow-primary-500/40'
+            ? 'bg-primary-500 hover:bg-primary-600 '
             : 'bg-slate-700 hover:bg-slate-600 shadow-slate-900/50'
           }
         `}

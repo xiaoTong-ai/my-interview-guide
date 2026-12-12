@@ -24,18 +24,18 @@ export default function ProfilePage() {
   };
   const input = 'mt-2 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500';
   return <div className="max-w-2xl mx-auto space-y-6">
-    <div><p className="text-primary-600 text-sm mb-2">个人空间</p><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">账号与个人资料</h1></div>
+    <div><p className="text-primary-600 text-sm mb-2">个人空间</p><h1 className="app-page-title font-semibold text-slate-900 dark:text-white">账号与个人资料</h1></div>
     {error && <p role="alert" className="rounded-xl bg-red-50 text-red-700 p-4">{error}</p>}
     {success && <p role="status" className="rounded-xl bg-emerald-50 text-emerald-700 p-4">{success}</p>}
-    <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-7">
+    <section className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-7">
       <h2 className="flex gap-2 items-center text-lg font-medium text-slate-900 dark:text-white mb-5"><UserRound className="w-5 h-5" />个人资料</h2>
       <p className="text-sm text-slate-500 mb-5">账号：{user?.username} · {user?.role === 'ADMIN' ? '平台管理员' : '个人用户'}</p>
       <form onSubmit={e => { e.preventDefault(); void run('profile', () => updateProfile(name)); }} className="space-y-5">
         <label className="block text-sm text-slate-700 dark:text-slate-300">昵称<input required maxLength={60} value={name} onChange={e => setName(e.target.value)} className={input} disabled={!!pending} /></label>
-        <button disabled={!!pending || !name.trim()} className="px-5 py-2.5 rounded-xl bg-primary-600 text-white disabled:opacity-50 flex gap-2 items-center">{pending === 'profile' && <Loader2 className="w-4 h-4 animate-spin" />}保存资料</button>
+        <button disabled={!!pending || !name.trim()} className="px-5 py-2.5 rounded-full bg-primary-600 text-white disabled:opacity-50 flex gap-2 items-center">{pending === 'profile' && <Loader2 className="w-4 h-4 animate-spin" />}保存资料</button>
       </form>
     </section>
-    <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-7">
+    <section className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-7">
       <h2 className="flex gap-2 items-center text-lg font-medium text-slate-900 dark:text-white mb-2"><ShieldCheck className="w-5 h-5" />修改密码</h2>
       <p className="text-sm text-slate-500 mb-5">修改成功后，所有设备需要重新登录。</p>
       <form onSubmit={passwordSubmit} className="space-y-5">

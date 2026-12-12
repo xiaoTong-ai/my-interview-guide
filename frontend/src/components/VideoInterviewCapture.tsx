@@ -130,7 +130,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
   const toggleCamera = () => {
     stream?.getVideoTracks().forEach(track => { track.enabled = !cameraOn; }); setCameraOn(value => !value);
   };
-  return <section aria-label="视频设备与录制" className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+  return <section aria-label="视频设备与录制" className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Camera className="h-5 w-5" />{ready ? '用户画面' : '视频设备检测'}</h2>
       <button className="text-sm text-primary-600" onClick={() => setLarge(value => !value)}>切换{large ? '小窗' : '大图'}视图</button></div>
     <video ref={preview} autoPlay muted playsInline aria-label="摄像头预览" className={`mt-4 rounded-xl bg-slate-900 ${large ? 'w-full max-h-80' : 'w-48'}`} />
@@ -138,7 +138,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
       <div className="mt-3 flex flex-wrap gap-3"><label>摄像头 <select aria-label="摄像头设备" value={camera} onChange={e => setCamera(e.target.value)}><option value="">默认摄像头</option>{devices.filter(d => d.kind === 'videoinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label>
         <label>麦克风 <select aria-label="麦克风设备" value={microphone} onChange={e => setMicrophone(e.target.value)}><option value="">默认麦克风</option>{devices.filter(d => d.kind === 'audioinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label></div>
       <div className="mt-4 flex flex-wrap gap-3"><button disabled={checking} onClick={() => void inspect()} className="rounded-lg border px-4 py-2 disabled:opacity-50">{checking ? '检测中…' : '检测 / 应用设备'}</button><button onClick={() => void sound()} className="rounded-lg border px-4 py-2">播放测试音</button>
-        <button disabled={!stream || !soundChecked || checking} onClick={() => { stopped.current = false; setReady(true); onReady(); }} className="rounded-lg bg-primary-500 px-4 py-2 text-white disabled:opacity-50">已检查设备，确认开始</button></div>
+        <button disabled={!stream || !soundChecked || checking} onClick={() => { stopped.current = false; setReady(true); onReady(); }} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">已检查设备，确认开始</button></div>
       <Link to={ROUTES.interviewHub} className="mt-3 inline-block text-sm text-primary-600">返回配置，切换语音或文字</Link></>}
     {ready && <div className="mt-3 flex flex-wrap items-center gap-4 text-sm"><span role="status">{active && !stopped.current ? '正在录制回答' : '未录制'} · {uploading ? '正在上传' : `待补传 ${pending} 段`}</span>
       <button onClick={toggleCamera} className="flex items-center gap-1">{cameraOn ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}{cameraOn ? '关闭摄像头' : '开启摄像头'}</button>

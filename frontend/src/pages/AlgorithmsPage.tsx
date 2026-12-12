@@ -85,7 +85,7 @@ function AlgorithmContent() {
   }
   return <div className="mx-auto max-w-7xl p-6 text-slate-800 dark:text-slate-100">
     {openedSource && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5"><section role="dialog" aria-label="学习资料原文片段" className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-xl bg-white p-6 dark:bg-slate-800"><button className="float-right" onClick={() => setOpenedSource(undefined)}>关闭原文</button><h2 className="font-semibold">{openedSource.documentName}</h2><p className="mt-4 whitespace-pre-wrap leading-7">{openedSource.excerpt}</p></section></div>}
-    <header className="mb-6 flex items-center justify-between"><div><h1 className="flex items-center gap-2 text-2xl font-semibold"><Code2 />算法题练习</h1><p className="mt-2 text-sm text-slate-500">Java 编码、真实判题与逐次重练</p></div><Link to={ROUTES.questionBook} className={button}><BookOpen size={16} />薄弱题本</Link></header>
+    <header className="mb-6 flex items-center justify-between"><div><h1 className="flex items-center gap-2 app-page-title font-semibold"><Code2 />算法题练习</h1><p className="mt-2 text-sm text-slate-500">Java 编码、真实判题与逐次重练</p></div><Link to={ROUTES.questionBook} className={button}><BookOpen size={16} />薄弱题本</Link></header>
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
     {notice && <p role="status" className="mb-4 text-emerald-600">{notice}</p>}
     {!enabled && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">判题服务尚未启用，可以浏览题目和保存代码草稿。</p>}

@@ -109,7 +109,7 @@ export default function KnowledgeBaseCard({
   return (
     <div
       ref={ref}
-      className="flex flex-col bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow"
+      className="flex flex-col bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow"
     >
       <div className="flex items-start gap-3 mb-4">
         <div className="w-11 h-11 rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary-500 flex items-center justify-center shrink-0">
@@ -149,7 +149,7 @@ export default function KnowledgeBaseCard({
         <button
           onClick={() => onStart(kb)}
           disabled={!stats || stats.active === 0}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-600 text-white text-sm font-semibold hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <Layers className="w-4 h-4" />
           开始面试

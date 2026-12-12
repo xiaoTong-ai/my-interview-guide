@@ -119,7 +119,7 @@ export default function StartKnowledgeBaseInterviewModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               onClick={e => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full"
+              className="bg-white dark:bg-slate-800 rounded-xl shadow-sm max-w-lg w-full"
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
                 <div className="flex items-center gap-2">
@@ -262,7 +262,7 @@ export default function StartKnowledgeBaseInterviewModal({
                   disabled={!canStart || starting || loadingCapacity}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-5 py-2.5 inline-flex items-center gap-2 text-white rounded-xl font-semibold shadow-lg bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 inline-flex items-center gap-2 text-white rounded-full font-semibold shadow-sm bg-primary-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                   {starting ? '创建中…' : '开始面试'}

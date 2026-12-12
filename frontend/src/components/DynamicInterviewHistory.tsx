@@ -19,7 +19,7 @@ export default function DynamicInterviewHistory({ id }: { id: string }) {
     });
     return () => controller.abort();
   }, [id]);
-  return <details className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+  return <details className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
     <summary className="cursor-pointer font-semibold">动态追问记录与依据</summary>
     {error && <p role="alert" className="mt-3 text-red-600">{error}</p>}
     {data?.questions.map(question => <article id={`dynamic-${question.id}`} key={question.id} className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-700">

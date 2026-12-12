@@ -227,7 +227,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
           type="button"
           onClick={handleParse}
           disabled={!rawText.trim() || parsing}
-          className="px-5 py-2.5 bg-gradient-to-r from-primary-600 to-primary-500 dark:from-primary-500 dark:to-primary-400 text-white rounded-xl font-medium shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="px-5 py-2.5 bg-primary-600 text-white rounded-full font-medium shadow-sm hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {parsing ? '解析中...' : '解析文本'}
         </motion.button>
@@ -311,7 +311,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
           whileTap={{ scale: 0.98 }}
           type="button"
           onClick={() => setStep('form')}
-          className="px-5 py-2.5 bg-gradient-to-r from-primary-600 to-primary-500 dark:from-primary-500 dark:to-primary-400 text-white rounded-xl font-medium shadow-lg hover:shadow-xl flex items-center gap-2 transition-all"
+          className="px-5 py-2.5 bg-primary-600 text-white rounded-full font-medium shadow-sm hover:shadow-sm flex items-center gap-2 transition-all"
         >
           {parseResult?.success ? '确认并编辑' : '手动输入'}
           <ChevronRight className="w-4 h-4" />
@@ -462,7 +462,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
             whileTap={{ scale: 0.98 }}
             type="submit"
             disabled={submitting}
-            className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-500 dark:from-primary-500 dark:to-primary-400 text-white rounded-xl font-medium shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="px-6 py-2.5 bg-primary-600 text-white rounded-full font-medium shadow-sm hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {submitting ? '保存中...' : '保存'}
           </motion.button>
@@ -483,7 +483,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ duration: 0.2 }}
-        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200/50 dark:border-slate-700/50"
+        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-xl shadow-sm w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200/50 dark:border-slate-700/50"
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-700">
           <h2 className="text-2xl font-display font-bold text-slate-900 dark:text-white">

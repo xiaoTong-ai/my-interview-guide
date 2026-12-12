@@ -29,7 +29,7 @@ export default function DynamicInterviewCreatePage() {
   return <div className="mx-auto max-w-xl py-16 text-center">
     <h1 className="text-xl font-semibold">{error ? '动态面试创建失败' : '正在准备主问题与面试规则…'}</h1>
     {error && <p role="alert" className="mt-4 text-red-600">{error}</p>}
-    {error && config && <button className="mt-5 rounded-xl bg-primary-500 px-5 py-2 text-white" onClick={() => { promise.current = null; setError(''); setRetry(value => value + 1); }}>重试</button>}
+    {error && config && <button className="mt-5 rounded-full bg-primary-600 px-5 py-2 text-white" onClick={() => { promise.current = null; setError(''); setRetry(value => value + 1); }}>重试</button>}
     <Link to="/interview-hub" className="mt-5 block text-sm text-slate-500">返回面试配置</Link>
   </div>;
 }

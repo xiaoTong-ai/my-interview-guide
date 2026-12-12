@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, Loader2, LockKeyhole, Sparkles, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Loader2, LockKeyhole, Moon, Sparkles, Sun, UserRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../api/auth';
+import { useTheme } from '../hooks/useTheme';
 import { ROUTES } from '../constants/routes';
 
 export default function LoginPage() {
   const { user, loading, startupError, login, refresh } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [register, setRegister] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +19,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
-  const destination = from?.startsWith('/') && !from.startsWith('//') && from !== ROUTES.login ? from : '/history';
+  const destination = from?.startsWith('/') && !from.startsWith('//') && from !== ROUTES.login ? from : ROUTES.home;
   if (!loading && user) return <Navigate to={destination} replace />;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,27 +58,28 @@ export default function LoginPage() {
     } finally { setSubmitting(false); }
   };
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 grid lg:grid-cols-2">
-      <section className="hidden lg:flex flex-col justify-between p-14 xl:p-20 bg-slate-900 text-white relative overflow-hidden">
-        <div className="flex items-center gap-3 text-xl font-semibold"><Sparkles className="text-teal-300" />InterviewGuide</div>
-        <div className="max-w-lg relative">
-          <p className="text-teal-300 text-sm tracking-widest mb-5">每一次练习，都更进一步</p>
-          <h1 className="text-5xl leading-tight font-semibold mb-7">把准备，变成<br />面试时的底气。</h1>
-          <p className="text-slate-300 text-lg leading-relaxed">从简历分析到模拟面试，让学习、练习和复盘在你的个人空间里持续积累。</p>
-          <div className="mt-10 flex flex-wrap gap-4 text-sm text-slate-200">
-            {['个人简历分析', '文字与语音面试', '知识库专项训练'].map(item => <span className="flex items-center gap-2" key={item}><Check className="w-4 h-4 text-teal-300" />{item}</span>)}
+    <main className="app-login">
+      <section className="app-login-visual">
+        <div className="app-brand"><span className="app-brand-mark"><Sparkles className="h-5 w-5" /></span>InterviewGuide<span className="app-brand-caption">智能面试</span></div>
+        <div className="app-login-story">
+          <span className="inline-flex rounded-full border border-primary-100 bg-white/70 px-3 py-1 text-xs text-primary-700">让练习，更接近真实面试</span>
+          <h1 className="mt-5 mb-5">把每一次准备，<br />变成下一次的从容。</h1>
+          <p className="max-w-sm text-sm leading-8 text-slate-500 dark:text-slate-300">从简历里的真实经历出发，和 AI 深入对话。<br />看见问题，也看见自己的进步。</p>
+          <div className="app-login-preview" aria-label="模拟面试对话示意">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary-600" /><span className="text-xs">你的专属 AI 面试官</span></div><span className="text-[11px] text-slate-500">对话示意</span></div>
+            <div className="p-5 text-xs leading-7"><p>你提到用消息队列处理耗时任务，<br />能具体说说，当时为什么选择这个方案吗？</p><div className="ml-6 mt-4 rounded-lg bg-slate-50 px-4 py-3 text-slate-500">我们先对齐了业务规模和可靠性要求，<br />再比较部署成本与团队维护能力……</div></div>
+            <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-primary-700"><Check className="h-3.5 w-3.5" />有针对性的追问，让每次练习更进一步</div>
           </div>
         </div>
-        <p className="text-slate-400 text-sm flex gap-2 items-center"><BookOpen className="w-4 h-4" />记录每一次思考，练好每一次表达</p>
+        <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"><BookOpen className="h-4 w-4" />记录每一次思考，练好每一次表达</p>
       </section>
-      <section className="flex flex-col justify-center px-6 py-12 sm:px-12">
-        <div className="w-full max-w-md mx-auto">
-          <div className="lg:hidden flex items-center gap-2 mb-12 font-semibold text-slate-800 dark:text-white"><Sparkles className="text-primary-500" />InterviewGuide</div>
-          <p className="text-primary-600 dark:text-primary-400 text-sm font-medium mb-3">你的面试训练空间</p>
-          <h2 className="text-3xl font-semibold text-slate-900 dark:text-white">{register ? '创建账号' : '欢迎回来'}</h2>
-          <p className="mt-3 text-slate-500 dark:text-slate-400">{register ? '开始积累属于你的学习与练习记录。' : '登录后继续你的面试准备。'}</p>
-          <div className="flex gap-2 mt-8 mb-7 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={submitting} onClick={() => { setRegister(mode); setError(''); setInvalidField(null); }} className={'flex-1 py-2.5 rounded-lg text-sm font-medium transition ' + (register === mode ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500')}>{mode ? '注册' : '登录'}</button>)}
+      <section className="app-login-main">
+        <button type="button" className="app-icon-button app-login-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}>{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+        <div className="app-login-form">
+          <h2 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white">{register ? '创建账号' : '欢迎回来'}</h2>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{register ? '开始积累属于你的练习与成长记录。' : '登录你的练习空间，继续向目标前进。'}</p>
+          <div className="flex gap-2 mt-7 mb-6 p-1 rounded-full bg-slate-100 dark:bg-slate-800">
+            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={submitting} onClick={() => { setRegister(mode); setError(''); setInvalidField(null); }} className={'flex-1 py-2 rounded-full text-sm font-medium transition ' + (register === mode ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500')}>{mode ? '注册' : '登录'}</button>)}
           </div>
           {startupError && <div role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-amber-800 text-sm">{startupError}<button type="button" className="ml-3 underline" onClick={() => void refresh()}>重新连接</button></div>}
           <form noValidate onSubmit={submit} className="space-y-5">
@@ -90,12 +93,11 @@ export default function LoginPage() {
               <div className="relative mt-2"><LockKeyhole aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} aria-invalid={invalidField === 'confirm'} aria-describedby={invalidField === 'confirm' ? 'auth-form-error' : undefined} value={confirm} onChange={e => setConfirm(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="再次输入密码" /></div>
             </label>}
             {error && <p id="auth-form-error" role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-            <button disabled={submitting || loading} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition">{submitting || loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}{submitting ? '正在处理…' : register ? '注册并登录' : '登录'}</button>
+            <button disabled={submitting || loading} className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition">{submitting || loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}{submitting ? '正在处理…' : register ? '注册并登录' : '登录'}</button>
           </form>
-          <p className="text-xs text-slate-400 mt-7 leading-relaxed">简历、知识库和面试记录按账号独立保存。</p>
+          <p className="mt-6 text-xs leading-6 text-slate-500">简历、知识库与面试记录按账号独立保存。</p>
         </div>
       </section>
     </main>
   );
 }
-

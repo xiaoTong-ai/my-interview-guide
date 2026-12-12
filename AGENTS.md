@@ -76,6 +76,7 @@ docker compose -f docker-compose.dev.yml up -d
 
 ## Frontend Rules
 
+- 每次新增或修改前端页面前，先阅读根目录 `design.md`，遵循其统一设计规则和版本状态；待确认的风格迁移先交付原型，用户确认后再修改业务页面。
 - API 调用集中在 `frontend/src/api/`，复用 `request.ts` 的 Axios 实例。
 - 类型定义放在 `frontend/src/types/`，不要在页面里重复定义共享接口。
 - 页面放在 `frontend/src/pages/`，可复用 UI 放在 `frontend/src/components/`。

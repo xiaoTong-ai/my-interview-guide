@@ -14,10 +14,10 @@ export default function InterviewPreparationSummary({ config, onStart }: Intervi
     && (config.isCustomSkill || Boolean(config.selectedSkill));
   const resume = config.resumes.find(item => item.id === config.resumeId);
 
-  return <aside className="workbench-panel h-fit xl:sticky xl:top-6" aria-label="本次练习摘要">
+  return <aside className="workbench-panel h-fit border-t-2 border-t-primary-600 lg:sticky lg:top-6" aria-label="本次练习摘要">
     <h2 className="text-base font-semibold">本次练习</h2>
     <p className="mt-1 text-xs text-slate-500">为你的目标岗位做准备</p>
-    <div className="my-5 rounded-lg bg-primary-50 p-4 dark:bg-primary-900/20">
+    <div className="my-5 rounded-lg border border-primary-100 bg-primary-50/40 p-4 dark:bg-primary-900/20">
       <p className="text-xs text-primary-600 dark:text-primary-400">目标岗位</p>
       <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{config.isCustomSkill ? '自定义岗位' : config.selectedSkill?.name || '请选择面试方向'}</p>
       <p className="mt-2 text-xs leading-relaxed text-slate-500">技术基础 · 项目经历 · 综合素质</p>
@@ -28,7 +28,7 @@ export default function InterviewPreparationSummary({ config, onStart }: Intervi
       <div className="flex justify-between gap-3"><dt className="text-slate-500">{config.mode === 'text' && !config.dynamicEnabled ? '题目数量' : '计划时长'}</dt><dd>{config.mode === 'text' && !config.dynamicEnabled ? `${config.questionCount} 题` : `${config.plannedDuration} 分钟`}</dd></div>
       <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">关联简历</dt><dd className="min-w-0 truncate" title={resume?.filename}>{resume?.filename || '暂未关联'}</dd></div>
     </dl>
-    <button type="button" onClick={onStart} disabled={!ready} className="btn-primary mt-6 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+    <button type="button" onClick={onStart} disabled={!ready} className="btn-primary mt-6 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50">
       {config.loadingSkills ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
       开始{modeName}面试
     </button>

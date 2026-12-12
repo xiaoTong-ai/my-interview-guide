@@ -111,7 +111,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
       {/* 头部 */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
+          <h1 className="app-page-title font-semibold text-slate-800 dark:text-white flex items-center gap-3">
             <FileStack className="w-7 h-7 text-primary-500" />
             简历管理
           </h1>
@@ -120,7 +120,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
         <div className="flex gap-3">
           <button
             onClick={() => navigate(ROUTES.resumeUpload)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-full hover:bg-primary-600 transition-colors"
           >
             <Upload className="w-4 h-4" />
             上传简历
@@ -167,7 +167,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
       {/* 空状态 */}
       {!loading && filteredResumes.length === 0 && (
         <motion.div
-          className="text-center py-20 bg-white dark:bg-slate-800 rounded-2xl"
+          className="text-center py-20 bg-white dark:bg-slate-800 rounded-xl"
           initial={{opacity: 0, scale: 0.95}}
           animate={{opacity: 1, scale: 1}}
         >
@@ -180,7 +180,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
       {/* 表格 */}
       {!loading && filteredResumes.length > 0 && (
         <motion.div
-          className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm overflow-hidden"
+          className="bg-white dark:bg-slate-800 rounded-xl shadow-sm overflow-hidden"
           initial={{opacity: 0, y: 20}}
           animate={{opacity: 1, y: 0}}
           transition={{delay: 0.2}}

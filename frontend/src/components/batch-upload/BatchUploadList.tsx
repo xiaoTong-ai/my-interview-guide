@@ -56,7 +56,7 @@ function StatusBadge({ status, processLabel }: { status: BatchUploadStatus; proc
       );
     case 'PROCESSING':
       return (
-        <span className={`${styles} bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-300`}>
+        <span className={`${styles} bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-300`}>
           <Loader2 className="h-3.5 w-3.5 animate-spin" />{processLabel}中
         </span>
       );
@@ -104,7 +104,7 @@ export default function BatchUploadList({
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl bg-white shadow-lg dark:bg-slate-800 dark:shadow-slate-900/50">
+    <section className="mt-6 overflow-hidden rounded-xl bg-white shadow-sm dark:bg-slate-800 dark:shadow-slate-900/50">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-slate-700">
         <div>
           <h2 className="font-semibold text-slate-900 dark:text-white">

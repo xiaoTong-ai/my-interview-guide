@@ -24,7 +24,7 @@ export default function BatchUploadPage({
   return (
     <div className="mx-auto max-w-5xl pb-16 pt-10">
       <div className="mb-8 text-center">
-        <h1 className="mb-3 text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="mb-3 text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">
           批量上传{entityLabel}
         </h1>
         <p className="text-slate-500 dark:text-slate-400">
@@ -76,7 +76,7 @@ export default function BatchUploadPage({
           <button
             type="button"
             onClick={batchUpload.enqueueReadyItems}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-8 py-3 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-primary-600 hover:bg-primary-700 px-8 py-3 font-semibold text-white shadow-sm transition hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Upload className="h-5 w-5" />
             加入上传队列 {batchUpload.readyCount} 个文件

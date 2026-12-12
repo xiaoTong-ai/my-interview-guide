@@ -16,7 +16,7 @@ export default function PracticeAttemptCard({ attempt, number, busy, retry }: { 
     catch (err) { if (alive.current) setError(err instanceof Error ? err.message : '资料读取失败'); }
   };
   const canRetry = attempt.status === 'FAILED' || attempt.status === 'PARTIAL' && !attempt.analysis?.content;
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800" id={`attempt-${attempt.id}`}>
+  return <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800" id={`attempt-${attempt.id}`}>
     <div className="flex flex-wrap items-center gap-3 text-sm"><h3 className="font-semibold">第 {number} 次练习 · {attempt.mode === 'VOICE' ? '语音作答' : '文字作答'}</h3><span className="text-slate-500">{attemptStatuses[attempt.status] ?? attempt.status}</span><time className="ml-auto text-xs text-slate-500">{formatDateTime(attempt.submittedAt ?? attempt.createdAt)}</time></div>
     <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 dark:bg-slate-900/40">{attempt.answer}</p>
     {attempt.originalTranscript && attempt.originalTranscript !== attempt.answer && <details className="mt-3 text-sm text-slate-500"><summary className="cursor-pointer">原始语音转写</summary><p className="mt-2 whitespace-pre-wrap">{attempt.originalTranscript}</p></details>}

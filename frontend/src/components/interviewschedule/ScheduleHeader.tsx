@@ -60,15 +60,15 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 mb-6 shadow-xl shadow-slate-200/50 dark:shadow-slate-900/50"
+      className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/50 dark:border-slate-700/50 p-6 mb-6 shadow-sm shadow-slate-200/50 dark:shadow-slate-900/50"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <motion.h2
             key={getTitle()}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight"
+            className="text-xl font-display font-semibold text-slate-900 dark:text-white tracking-tight"
           >
             {getTitle()}
           </motion.h2>
@@ -105,7 +105,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl p-1.5 gap-1">
             {[
               { key: 'day', icon: Calendar, label: '日视图' },
@@ -134,7 +134,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
             whileHover={{ scale: 1.05, y: -1 }}
             whileTap={{ scale: 0.95 }}
             onClick={onAddClick}
-            className="px-5 py-2.5 bg-gradient-to-r from-primary-600 to-primary-500 dark:from-primary-500 dark:to-primary-400 text-white rounded-xl font-medium shadow-lg shadow-primary-500/20 hover:shadow-xl hover:shadow-primary-500/30 hover:-translate-y-0.5 flex items-center gap-2 transition-all"
+            className="px-5 py-2.5 bg-primary-600 text-white rounded-full font-medium shadow-sm hover:shadow-sm flex items-center gap-2 transition-all"
           >
             <Plus className="w-4 h-4" />
             添加面试
