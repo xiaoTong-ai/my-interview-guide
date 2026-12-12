@@ -1,0 +1,109 @@
+.cobalt-login {
+  --login-ink: #183250;
+  --login-muted: #596f8e;
+  --login-primary: #2458de;
+  --login-border: #d7e2f4;
+  --login-canvas: #f2f6fd;
+  --login-panel: #fff;
+  --login-field: #f8faff;
+  --login-tint: #edf3fe;
+  --login-decoration: #b9cef0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: var(--login-ink);
+  background: var(--login-canvas);
+  font-size: 14px;
+  line-height: 1.7;
+  isolation: isolate;
+}
+.cobalt-login button { cursor: pointer; }
+.cobalt-login button:disabled { opacity: .55; cursor: not-allowed; }
+.cobalt-login :focus-visible { outline: 2px solid var(--login-primary); outline-offset: 4px; }
+.cobalt-header { display: flex; justify-content: space-between; align-items: center; padding: 28px 42px; gap: 24px; }
+.cobalt-brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; letter-spacing: -.3px; }
+.cobalt-brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; color: #fff; background: var(--login-primary); flex-shrink: 0; }
+.cobalt-brand small { margin-left: 4px; font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--login-muted); }
+.cobalt-header-end { display: flex; align-items: center; gap: 20px; color: var(--login-muted); font-size: 12px; }
+.cobalt-theme { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--login-border); background: var(--login-panel); border-radius: 50%; }
+.cobalt-theme:hover { background: var(--login-tint); }
+.cobalt-scene { position: relative; flex: 1; width: 100%; max-width: 1500px; margin: auto; display: grid; grid-template-columns: minmax(0,1fr) 390px minmax(0,1fr); align-items: center; gap: 50px; padding: 26px 60px 56px; isolation: isolate; }
+.cobalt-orbit { position: absolute; z-index: -1; width: 740px; height: 740px; border: 1px solid #d5e1f8; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.cobalt-orbit::before { content: ''; position: absolute; inset: 50px; border-radius: 50%; border: 34px solid #dfe9fb77; }
+.cobalt-orbit::after { content: ''; position: absolute; inset: 145px; border-radius: 50%; border: 1px dashed #c4d5f4; }
+.cobalt-copy { max-width: 320px; }
+.cobalt-flower { position: relative; height: 58px; width: 58px; margin-bottom: 27px; color: #7595ce; }
+.cobalt-flower::before,.cobalt-flower::after { content: ''; position: absolute; height: 58px; width: 30px; border: 1px solid currentColor; border-radius: 50%; top: 0; left: 14px; transform: rotate(45deg); }
+.cobalt-flower::after { transform: rotate(-45deg); }
+.cobalt-copy h1 { font-family: 'Songti SC','Noto Serif CJK SC',SimSun,serif; font-size: 38px; font-weight: 400; line-height: 1.55; letter-spacing: 1px; }
+.cobalt-copy p { color: var(--login-muted); font-size: 12px; margin-top: 22px; line-height: 2; }
+.cobalt-footnote { margin-top: 44px; display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--login-muted); }
+.cobalt-footnote::before { content: ''; height: 1px; width: 30px; background: #89a7dc; }
+.cobalt-ticket { background: var(--login-panel); border: 1px solid var(--login-border); border-radius: 22px; padding: 34px 32px 27px; box-shadow: 0 18px 60px #244a8b0f; position: relative; }
+.cobalt-ticket::before { content: ''; height: 32px; width: 75px; position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-5deg); background: #cbdcf3b3; border: 1px solid var(--login-decoration); }
+.cobalt-ticket h2 { text-align: center; font-size: 26px; font-weight: 600; line-height: 1.4; margin-top: 8px; letter-spacing: -.02em; }
+.cobalt-subtitle { text-align: center; color: var(--login-muted); font-size: 12px; margin: 10px 0 25px; line-height: 1.8; }
+.cobalt-modes { display: flex; gap: 4px; padding: 4px; background: var(--login-tint); border-radius: 999px; margin-bottom: 24px; }
+.cobalt-modes button { flex: 1; min-height: 36px; border-radius: 999px; font-size: 12px; color: var(--login-muted); }
+.cobalt-modes button[aria-pressed=true] { background: var(--login-panel); color: var(--login-ink); box-shadow: 0 1px 4px #1624430b; font-weight: 500; }
+.cobalt-field { margin-top: 20px; }
+.cobalt-field label { display: block; font-size: 12px; margin-bottom: 8px; color: var(--login-muted); }
+.cobalt-input-wrap { position: relative; }
+.cobalt-input-wrap>svg { position: absolute; left: 13px; top: 15px; color: var(--login-muted); pointer-events: none; }
+.cobalt-input-wrap input { width: 100%; min-height: 46px; padding: 11px 42px 11px 39px; border: 1px solid var(--login-border); border-radius: 12px; background: var(--login-field); color: var(--login-ink); font-size: 13px; }
+.cobalt-input-wrap input::placeholder { color: var(--login-muted); opacity: 1; }
+.cobalt-input-wrap input[aria-invalid=true] { border-color: #b3333d; }
+.cobalt-password-toggle { position: absolute; right: 1px; top: 1px; height: 44px; width: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--login-muted); }
+.cobalt-form-hint { margin: 17px 0 22px; font-size: 11px; color: var(--login-muted); }
+.cobalt-submit { width: 100%; display: flex; justify-content: center; align-items: center; gap: 9px; min-height: 46px; border-radius: 999px; padding: 10px 12px; background: var(--login-primary); color: #fff; font-size: 13px; font-weight: 500; }
+.cobalt-submit:hover:not(:disabled) { background: #1f4dc5; }
+.cobalt-note { border-top: 1px solid var(--login-border); margin-top: 24px; padding-top: 16px; font-size: 11px; text-align: center; color: var(--login-muted); line-height: 1.9; }
+.cobalt-error { font-size: 12px; color: #b3333d; padding-bottom: 14px; overflow-wrap: anywhere; }
+.cobalt-warning { font-size: 12px; color: #8a5a17; background: #fff6e7; padding: 12px; border-radius: 10px; overflow-wrap: anywhere; }
+.cobalt-warning button { text-decoration: underline; margin-left: 8px; }
+.cobalt-side { display: flex; flex-direction: column; gap: 28px; align-items: center; }
+.cobalt-quote { max-width: 225px; border-left: 1px solid var(--login-decoration); padding-left: 18px; transform: translateY(-22px); }
+.cobalt-quote>span { display: block; font-size: 40px; font-family: Georgia,serif; line-height: 1; color: #7d9ed5; }
+.cobalt-quote p { font-size: 13px; line-height: 2.1; }
+.cobalt-quote footer { font-size: 11px; color: var(--login-muted); margin-top: 17px; }
+.cobalt-stamp { height: 130px; width: 130px; border-radius: 50%; border: 1px solid var(--login-decoration); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(10deg); background: #e8f0fd; box-shadow: inset 0 0 0 7px var(--login-canvas),inset 0 0 0 8px #cbdaf2; margin-top: 20px; color: #536e99; }
+.cobalt-stamp svg { color: #5a7fbd; margin-bottom: 8px; }
+.cobalt-stamp span { font-size: 11px; letter-spacing: 2px; }
+.cobalt-stamp small { font-size: 9px; margin-top: 4px; letter-spacing: 2px; }
+.cobalt-bottom { display: flex; justify-content: space-between; gap: 20px; padding: 18px 42px 22px; font-size: 11px; color: var(--login-muted); position: relative; }
+.cobalt-spinner { animation: cobalt-spin .8s linear infinite; }
+@keyframes cobalt-spin { to { transform: rotate(360deg); } }
+.dark .cobalt-login { --login-ink: #e2ebf8; --login-muted: #afbed5; --login-border: #334966; --login-canvas: #101c30; --login-panel: #18283f; --login-field: #122137; --login-tint: #233957; --login-decoration: #49658e; }
+.dark .cobalt-orbit { border-color: #2c4265; }
+.dark .cobalt-orbit::before { border-color: #243c5c55; }
+.dark .cobalt-orbit::after { border-color: #3d5479; }
+.dark .cobalt-ticket::before { background: #395a83b3; }
+.dark .cobalt-stamp { background: #233957; color: #afc7eb; box-shadow: inset 0 0 0 7px var(--login-canvas),inset 0 0 0 8px #49658e; }
+.dark .cobalt-stamp svg { color: #9ab9e8; }
+.dark .cobalt-error { color: #ffb3bd; }
+.dark .cobalt-input-wrap input[aria-invalid=true] { border-color: #ffb3bd; }
+.dark .cobalt-warning { background: #3b301e; color: #f3d293; }
+.dark .cobalt-login :focus-visible { outline-color: #9ab9ff; }
+@media (min-width: 1550px) { .cobalt-scene { gap: 70px; } }
+@media (max-width: 1100px) {
+  .cobalt-scene { grid-template-columns: minmax(180px,1fr) 370px; gap: 40px; padding: 45px; overflow: clip; }
+  .cobalt-side { display: none; }
+  .cobalt-copy h1 { font-size: 33px; }
+  .cobalt-orbit { left: 65%; }
+}
+@media (max-width: 767px) {
+  .cobalt-header { padding: 22px 22px 0; }
+  .cobalt-brand { font-size: 15px; }
+  .cobalt-brand small,.cobalt-header-end>span { display: none; }
+  .cobalt-scene { display: flex; flex-direction: column; gap: 32px; padding: 28px 22px 35px; flex: 1 0 auto; }
+  .cobalt-copy { align-self: stretch; max-width: none; text-align: center; }
+  .cobalt-copy h1 { font-size: 27px; line-height: 1.45; }
+  .cobalt-copy p { font-size: 12px; margin-top: 12px; }
+  .cobalt-flower,.cobalt-footnote { display: none; }
+  .cobalt-ticket { width: 100%; max-width: 390px; padding: 30px 24px 24px; border-radius: 18px; }
+  .cobalt-orbit { width: 650px; height: 650px; left: 50%; top: 60%; }
+  .cobalt-input-wrap input { font-size: 16px; }
+  .cobalt-modes button { min-height: 40px; }
+  .cobalt-bottom { padding: 0 22px 22px; flex-wrap: wrap; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .cobalt-spinner { animation: none; } }

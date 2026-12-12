@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, Loader2, LockKeyhole, Moon, Sparkles, Sun, UserRound } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, Mic, Moon, Sparkles, Sun, UserRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../api/auth';
 import { useTheme } from '../hooks/useTheme';
 import { ROUTES } from '../constants/routes';
+import '../styles/login.css';
 
 export default function LoginPage() {
   const { user, loading, startupError, login, refresh } = useAuth();
@@ -13,6 +14,8 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState<'username' | 'password' | 'confirm' | null>(null);
@@ -57,47 +60,56 @@ export default function LoginPage() {
       if (accountTaken) setInvalidField('username');
     } finally { setSubmitting(false); }
   };
+  const disabled = submitting || loading;
+  const fields = [
+    { name: 'username', label: '账号', value: username, setValue: setUsername, placeholder: '3–40 位字母、数字或下划线', min: 3, max: 40, visible: true, toggle: undefined },
+    { name: 'password', label: '密码', value: password, setValue: setPassword, placeholder: '10–128 位字符', min: 10, max: 128, visible: showPassword, toggle: () => setShowPassword(value => !value) },
+    ...(register ? [{ name: 'confirm', label: '确认密码', value: confirm, setValue: setConfirm, placeholder: '再次输入密码', min: 10, max: 128, visible: showConfirm, toggle: () => setShowConfirm(value => !value) }] : []),
+  ];
   return (
-    <main className="app-login">
-      <section className="app-login-visual">
-        <div className="app-brand"><span className="app-brand-mark"><Sparkles className="h-5 w-5" /></span>InterviewGuide<span className="app-brand-caption">智能面试</span></div>
-        <div className="app-login-story">
-          <span className="inline-flex rounded-full border border-primary-100 bg-white/70 px-3 py-1 text-xs text-primary-700">让练习，更接近真实面试</span>
-          <h1 className="mt-5 mb-5">把每一次准备，<br />变成下一次的从容。</h1>
-          <p className="max-w-sm text-sm leading-8 text-slate-500 dark:text-slate-300">从简历里的真实经历出发，和 AI 深入对话。<br />看见问题，也看见自己的进步。</p>
-          <div className="app-login-preview" aria-label="模拟面试对话示意">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary-600" /><span className="text-xs">你的专属 AI 面试官</span></div><span className="text-[11px] text-slate-500">对话示意</span></div>
-            <div className="p-5 text-xs leading-7"><p>你提到用消息队列处理耗时任务，<br />能具体说说，当时为什么选择这个方案吗？</p><div className="ml-6 mt-4 rounded-lg bg-slate-50 px-4 py-3 text-slate-500">我们先对齐了业务规模和可靠性要求，<br />再比较部署成本与团队维护能力……</div></div>
-            <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-primary-700"><Check className="h-3.5 w-3.5" />有针对性的追问，让每次练习更进一步</div>
+    <div className="cobalt-login">
+      <header className="cobalt-header">
+        <div className="cobalt-brand"><span className="cobalt-brand-mark"><Sparkles size={18} aria-hidden="true" /></span><span>InterviewGuide<small>智能面试</small></span></div>
+        <div className="cobalt-header-end"><span>给每一段真实经历，一个被听见的机会。</span><button type="button" className="cobalt-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+      </header>
+      <main className="cobalt-scene">
+        <div className="cobalt-orbit" aria-hidden="true" />
+        <section className="cobalt-copy" aria-labelledby="login-story-title">
+          <div className="cobalt-flower" aria-hidden="true" />
+          <h1 id="login-story-title">先打个招呼，<br />再聊聊你的<br />闪光点。</h1>
+          <p>不必把自己准备成标准答案。<br />从真实经历开始，慢慢找到<br />属于你的表达方式。</p>
+          <div className="cobalt-footnote">这里，允许你多练一次。</div>
+        </section>
+        <section className="cobalt-ticket" aria-labelledby="login-form-title">
+          <h2 id="login-form-title">{register ? '创建你的练习空间' : '欢迎回来'}</h2>
+          <p className="cobalt-subtitle">{register ? '为认真准备的你，留一个专属的位置。' : '继续你的练习，把想说的话说清楚。'}</p>
+          <div className="cobalt-modes" role="group" aria-label="登录与注册">
+            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={disabled} onClick={() => { setRegister(mode); setError(''); setInvalidField(null); setConfirm(''); setShowPassword(false); setShowConfirm(false); }}>{mode ? '创建账号' : '登录'}</button>)}
           </div>
-        </div>
-        <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"><BookOpen className="h-4 w-4" />记录每一次思考，练好每一次表达</p>
-      </section>
-      <section className="app-login-main">
-        <button type="button" className="app-icon-button app-login-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}>{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
-        <div className="app-login-form">
-          <h2 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white">{register ? '创建账号' : '欢迎回来'}</h2>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{register ? '开始积累属于你的练习与成长记录。' : '登录你的练习空间，继续向目标前进。'}</p>
-          <div className="flex gap-2 mt-7 mb-6 p-1 rounded-full bg-slate-100 dark:bg-slate-800">
-            {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={register === mode} disabled={submitting} onClick={() => { setRegister(mode); setError(''); setInvalidField(null); }} className={'flex-1 py-2 rounded-full text-sm font-medium transition ' + (register === mode ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500')}>{mode ? '注册' : '登录'}</button>)}
-          </div>
-          {startupError && <div role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-amber-800 text-sm">{startupError}<button type="button" className="ml-3 underline" onClick={() => void refresh()}>重新连接</button></div>}
-          <form noValidate onSubmit={submit} className="space-y-5">
-            <label className="block text-sm text-slate-700 dark:text-slate-200">账号
-              <div className="relative mt-2"><UserRound aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="username" autoComplete="username" required pattern="[A-Za-z0-9_]{3,40}" minLength={3} maxLength={40} aria-invalid={invalidField === 'username'} aria-describedby={invalidField === 'username' ? 'auth-form-error' : undefined} value={username} onChange={e => setUsername(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="3–40 位字母、数字或下划线" /></div>
-            </label>
-            <label className="block text-sm text-slate-700 dark:text-slate-200">密码
-              <div className="relative mt-2"><LockKeyhole aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} aria-invalid={invalidField === 'password'} aria-describedby={invalidField === 'password' ? 'auth-form-error' : undefined} value={password} onChange={e => setPassword(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="10–128 位字符" /></div>
-            </label>
-            {register && <label className="block text-sm text-slate-700 dark:text-slate-200">确认密码
-              <div className="relative mt-2"><LockKeyhole aria-hidden="true" className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" /><input name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} aria-invalid={invalidField === 'confirm'} aria-describedby={invalidField === 'confirm' ? 'auth-form-error' : undefined} value={confirm} onChange={e => setConfirm(e.target.value)} disabled={submitting || loading} className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="再次输入密码" /></div>
-            </label>}
-            {error && <p id="auth-form-error" role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-            <button disabled={submitting || loading} className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition">{submitting || loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}{submitting ? '正在处理…' : register ? '注册并登录' : '登录'}</button>
+          {startupError && <div role="alert" className="cobalt-warning">{startupError}<button type="button" disabled={disabled} onClick={() => void refresh()}>重新连接</button></div>}
+          <form noValidate onSubmit={submit} aria-busy={disabled}>
+            {fields.map(field => (
+              <div className="cobalt-field" key={field.name}>
+                <label htmlFor={`login-${field.name}`}>{field.label}</label>
+                <div className="cobalt-input-wrap">
+                  {field.name === 'username' ? <UserRound size={16} aria-hidden="true" /> : <LockKeyhole size={16} aria-hidden="true" />}
+                  <input id={`login-${field.name}`} name={field.name} type={field.visible ? 'text' : 'password'} autoComplete={field.name === 'username' ? 'username' : field.name === 'confirm' || register ? 'new-password' : 'current-password'} required minLength={field.min} maxLength={field.max} pattern={field.name === 'username' ? '[A-Za-z0-9_]{3,40}' : undefined} spellCheck={false} autoCapitalize="none" aria-invalid={invalidField === field.name} aria-describedby={invalidField === field.name ? 'auth-form-error' : undefined} value={field.value} onChange={event => field.setValue(event.target.value)} disabled={disabled} placeholder={field.placeholder} />
+                  {field.toggle && <button type="button" className="cobalt-password-toggle" disabled={disabled} onClick={field.toggle} aria-label={`${field.visible ? '隐藏' : '显示'}${field.label}`} aria-pressed={field.visible}>{field.visible ? <EyeOff size={17} /> : <Eye size={17} />}</button>}
+                </div>
+              </div>
+            ))}
+            <p className="cobalt-form-hint">你的面试练习空间</p>
+            {error && <p id="auth-form-error" role="alert" className="cobalt-error">{error}</p>}
+            <button type="submit" disabled={disabled} className="cobalt-submit">{disabled && <Loader2 size={17} className="cobalt-spinner" aria-hidden="true" />}<span>{submitting ? '正在处理…' : loading ? '正在恢复登录状态…' : register ? '注册并进入练习空间' : '进入练习空间'}</span>{!disabled && <ArrowRight size={17} aria-hidden="true" />}</button>
           </form>
-          <p className="mt-6 text-xs leading-6 text-slate-500">简历、知识库与面试记录按账号独立保存。</p>
-        </div>
-      </section>
-    </main>
+          <p className="cobalt-note">简历、知识库与面试记录按账号独立保存。<br />记录每一次思考，练好每一次表达。</p>
+        </section>
+        <aside className="cobalt-side">
+          <blockquote className="cobalt-quote"><span aria-hidden="true">“</span><p>那些曾经说不清楚的经历，<br />会在一次次练习里，<br />慢慢有了自己的形状。</p><footer>致认真准备的你</footer></blockquote>
+          <div className="cobalt-stamp" aria-hidden="true"><Mic size={27} /><span>尽管开口</span><small>认真倾听每次表达</small></div>
+        </aside>
+      </main>
+      <footer className="cobalt-bottom"><span>InterviewGuide · 让练习，也有温度。</span><span>从真实经历出发，让表达更从容。</span></footer>
+    </div>
   );
 }
