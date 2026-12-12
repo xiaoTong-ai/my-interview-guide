@@ -112,8 +112,8 @@ test('语音历史显示后端评分，空分数不拉低平均分，真实零�
     const text = [{ sessionId: 'text-1', skillId: 'java-backend', totalQuestions: 12,
       status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 59, createdAt: '2026-12-09T16:00:00' }];
     const voice = [
-      { sessionId: 3, roleType: 'java-backend', status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 66, createdAt: '2026-12-09T17:00:00' },
-      { sessionId: 4, roleType: 'java-backend', status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null, createdAt: '2026-12-09T18:00:00' },
+      { sessionId: 3, roleType: 'java-backend', status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 66, answeredCount: 1, createdAt: '2026-12-09T17:00:00' },
+      { sessionId: 4, roleType: 'java-backend', status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 0, answeredCount: 0, actualDuration: 174648, createdAt: '2026-12-09T18:00:00' },
     ];
     if (withZero) voice.push({ ...voice[0], sessionId: 5, overallScore: 0 });
     const data = path === '/api/interview/sessions' ? text
@@ -122,10 +122,12 @@ test('语音历史显示后端评分，空分数不拉低平均分，真实零�
   });
   await page.goto('/interviews');
   await expect(page.getByRole('row').filter({ hasText: '#voice-3' }).getByText('66', { exact: true })).toBeVisible();
-  await expect(page.getByText('平均分数', { exact: true }).locator('..')).toHaveText(/平均分数63分/);
+  await expect(page.getByText('平均分（仅已评分）', { exact: true }).locator('..')).toHaveText(/平均分（仅已评分）63分/);
+  await expect(page.getByRole('row').filter({ hasText: '#voice-4' })).toContainText('已结束 · 未作答');
+  await expect(page.getByRole('row').filter({ hasText: '#voice-4' })).toContainText('暂无评分');
   await page.screenshot({ path: testInfo.outputPath('voice-history-scores.png'), fullPage: true });
   withZero = true;
   await page.reload();
   await expect(page.getByRole('row').filter({ hasText: '#voice-5' }).getByText('0', { exact: true })).toBeVisible();
-  await expect(page.getByText('平均分数', { exact: true }).locator('..')).toHaveText(/平均分数42分/);
+  await expect(page.getByText('平均分（仅已评分）', { exact: true }).locator('..')).toHaveText(/平均分（仅已评分）42分/);
 });

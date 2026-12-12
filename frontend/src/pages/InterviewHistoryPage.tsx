@@ -58,7 +58,7 @@ const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
 const COMPLETION_OPTIONS: { value: CompletionFilter; label: string }[] = [
   { value: 'all', label: '全部状态' },
   { value: 'inProgress', label: '进行中' },
-  { value: 'completed', label: '已完成' },
+  { value: 'completed', label: '已结束' },
 ];
 
 const ALL_DIRECTIONS_LABEL = '全部方向';
@@ -78,6 +78,8 @@ interface UnifiedInterviewItem {
   overallScore: number | null;
   totalQuestions?: number;
   actualDuration?: number;
+  answeredCount?: number | null;
+  recordedAnswerSeconds?: number | null;
   createdAt: string;
   resumeId?: number;
   knowledgeBaseId?: number;
@@ -120,12 +122,13 @@ function StatusIcon({ item }: { item: UnifiedInterviewItem }) {
 }
 
 function getStatusText(item: UnifiedInterviewItem): string {
+  if (!isLiveStatus(item.status) && item.answeredCount === 0) return '已结束 · 未作答';
   if (isEvaluateFailed(item)) return '评估失败';
   if (item.type === 'voice' && item.evaluateStatus) {
     return getItemEvaluationPresentation(item).label;
   }
   if (isEvaluating(item)) return item.evaluateStatus === 'PROCESSING' ? '评估中' : '等待评估';
-  if (isEvaluateCompleted(item)) return '已完成';
+  if (isEvaluateCompleted(item)) return item.overallScore == null ? '已结束 · 暂无评分' : '已评分';
   if (item.status === 'IN_PROGRESS') return '进行中';
   if (item.status === 'PAUSED') return '已暂停';
   if (isCompletedStatus(item.status)) return '已提交';
@@ -337,6 +340,8 @@ export default function InterviewHistoryPage({
         evaluateStatusUpdatedAt: session.updatedAt,
         overallScore: session.overallScore ?? null,
         actualDuration: session.actualDuration,
+        answeredCount: session.answeredCount,
+        recordedAnswerSeconds: session.recordedAnswerSeconds,
         createdAt: session.createdAt,
         voiceSessionId: session.sessionId,
       }));
@@ -555,8 +560,8 @@ export default function InterviewHistoryPage({
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard icon={Users} label="面试总数" value={loadErrors.length ? '—' : stats.totalCount} color="bg-primary-500" />
-          <StatCard icon={CheckCircle} label="已完成" value={loadErrors.length ? '—' : stats.completedCount} color="bg-emerald-500" />
-          <StatCard icon={TrendingUp} label="平均分数" value={loadErrors.length ? '—' : stats.averageScore ?? '—'} suffix={loadErrors.length || stats.averageScore == null ? undefined : '分'} color="bg-primary-500" />
+          <StatCard icon={CheckCircle} label="已评分" value={loadErrors.length ? '—' : stats.completedCount} color="bg-emerald-500" />
+          <StatCard icon={TrendingUp} label="平均分（仅已评分）" value={loadErrors.length ? '—' : stats.averageScore ?? '—'} suffix={loadErrors.length || stats.averageScore == null ? undefined : '分'} color="bg-primary-500" />
         </div>
       )}
 
@@ -800,7 +805,7 @@ export default function InterviewHistoryPage({
                       ) : isEvaluateFailed(item) ? (
                         <span className="text-red-500 dark:text-red-400 text-sm">失败</span>
                       ) : (
-                        <span className="text-slate-400 dark:text-slate-500">-</span>
+                        <span className="text-slate-400 dark:text-slate-500">暂无评分</span>
                       )}
                     </td>
                     <td className="px-6 py-4">
@@ -810,7 +815,7 @@ export default function InterviewHistoryPage({
                         </span>
                       ) : item.type === 'voice' ? (
                         <span className="text-sm text-slate-500 dark:text-slate-400">
-                          {formatDuration(item.actualDuration)}
+                          <span title={`会话存续：${formatDuration(item.actualDuration)}，包含离线及等待时间`}>{item.answeredCount === 0 ? '未作答' : item.recordedAnswerSeconds != null ? `作答录音 ${formatDuration(item.recordedAnswerSeconds)}` : '作答时长未记录'}</span>
                         </span>
                       ) : (
                         <span className="text-slate-400">-</span>

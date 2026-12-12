@@ -18,9 +18,9 @@ interface InterviewFormModalProps {
 
 type Step = 'text' | 'parse-result' | 'form';
 
-const INTERVIEW_INVITE_EXAMPLE = `【阿里巴巴】后端开发工程师一面邀请
+const interviewInviteExample = () => `【阿里巴巴】后端开发工程师一面邀请
 候选人：张三
-面试时间：2026-04-15 19:30
+面试时间：${dayjs().add(7, 'day').format('YYYY-MM-DD')} 19:30
 面试形式：视频面试（腾讯会议）
 会议链接：https://meeting.tencent.com/abc-defg-hij
 面试轮次：第一轮技术面
@@ -197,7 +197,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
           </label>
           <button
             type="button"
-            onClick={() => setRawText(INTERVIEW_INVITE_EXAMPLE)}
+            onClick={() => setRawText(interviewInviteExample())}
             className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
           >
             使用示例

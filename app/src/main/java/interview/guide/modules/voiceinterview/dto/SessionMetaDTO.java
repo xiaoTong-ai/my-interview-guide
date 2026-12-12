@@ -22,7 +22,9 @@ public class SessionMetaDTO {
     private String currentPhase;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private Integer actualDuration;
+    private Integer actualDuration; // 会话存续时间，不等同于实际作答
+    private Long answeredCount;
+    private Long recordedAnswerSeconds;
     private Long messageCount;
     private String evaluateStatus;
     private String evaluateError;

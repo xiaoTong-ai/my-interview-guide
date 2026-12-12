@@ -214,7 +214,7 @@ public class VoiceInterviewEvaluationService {
             return VoiceEvaluationDetailDTO.builder()
                 .sessionId(entity.getSessionId())
                 .totalQuestions(answers.size())
-                .overallScore(entity.getOverallScore())
+                .overallScore(answers.stream().anyMatch(a -> a.getUserAnswer() != null && !a.getUserAnswer().isBlank()) ? entity.getOverallScore() : null)
                 .overallFeedback(entity.getOverallFeedback())
                 .strengths(strengths)
                 .improvements(improvements)

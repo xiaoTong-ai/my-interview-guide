@@ -107,7 +107,7 @@ public class ResumeGradingService {
         
         // 调用AI：StructuredOutputInvoker 内部已按配置重试，重试耗尽后会抛出携带
         // RESUME_ANALYSIS_FAILED 的 BusinessException，这里不再包裹一层无意义的 catch
-        ChatClient chatClient = llmProviderRegistry.getDefaultChatClient();
+        ChatClient chatClient = llmProviderRegistry.getChatClientOrDefault(null);
         ResumeAnalysisResponseDTO dto = structuredOutputInvoker.invoke(
             chatClient,
             systemPromptWithFormat,
@@ -140,7 +140,7 @@ public class ResumeGradingService {
         );
         
         List<Suggestion> suggestions = dto.suggestions().stream()
-            .map(s -> new Suggestion(s.category(), s.priority(), s.issue(), s.recommendation()))
+            .map(s -> new Suggestion(s.category(), s.priority(), s.issue(), ResumeMetricGrounding.constrain(originalText, s.recommendation())))
             .toList();
         
         return new ResumeAnalysisResponse(

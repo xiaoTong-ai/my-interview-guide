@@ -44,6 +44,8 @@ public class AlgorithmWorker {
   public void process(String id) {
     var s = store.claim(id);
     if (s == null) return;
+    int total = 0;
+    int passed = 0;
     try {
       var p = problems.findById(s.getProblemId()).orElseThrow(AlgorithmStore::missing);
       List<CaseDTO> cases =
@@ -60,7 +62,7 @@ public class AlgorithmWorker {
               : s.getInput() != null
                   ? List.of(new CaseDTO(s.getInput(), ""))
                   : mapper.readValue(p.getSamplesJson(), new TypeReference<List<CaseDTO>>() {});
-      int passed = 0;
+      total = cases.size();
       for (var c : cases) {
         if (!store.update(id, s.getToken(), "COMPILING", passed, cases.size(), null, null)) return;
         var compile = judge.compile(s.getCode());
@@ -115,7 +117,7 @@ public class AlgorithmWorker {
       }
     } catch (Exception error) {
       log.warn("算法判题失败: {}", id, error);
-      store.update(id, s.getToken(), "SYSTEM_ERROR", 0, 0, null, "");
+      store.update(id, s.getToken(), "SYSTEM_ERROR", passed, total, null, "判题服务连接或请求失败，请确认判题服务与 Docker 已启动后重试");
     }
   }
 

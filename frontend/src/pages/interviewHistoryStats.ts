@@ -1,5 +1,6 @@
 export interface InterviewStatsItem {
   status: string;
+  answeredCount?: number | null;
   evaluateStatus?: string | null;
   overallScore: number | null;
 }
@@ -15,7 +16,7 @@ export function isCompletedStatus(status: string): boolean {
 }
 
 export function isEvaluateCompleted(item: InterviewStatsItem): boolean {
-  return item.evaluateStatus === 'COMPLETED' || item.status === 'EVALUATED';
+  return item.answeredCount !== 0 && (item.evaluateStatus === 'COMPLETED' || item.status === 'EVALUATED');
 }
 
 export function getKnowledgeBaseInterviewCategoryLabel(
@@ -36,7 +37,7 @@ export function calculateInterviewStats<T extends InterviewStatsItem>(
 
   return {
     totalCount: source.length,
-    completedCount: evaluated.length,
+    completedCount: scored.length,
     averageScore: scored.length > 0 ? Math.round(totalScore / scored.length) : null,
   };
 }

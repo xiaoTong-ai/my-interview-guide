@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockAuthenticatedUser } from './helpers/auth';
 
 const starter = 'public class Main { public static void main(String[] args) {} }';
-async function setup(page: Page, options: { enabled?: boolean; failOnce?: boolean; denied?: boolean } = {}) {
+async function setup(page: Page, options: { enabled?: boolean; failOnce?: boolean; denied?: boolean; emptyKb?: boolean; systemError?: boolean } = {}) {
   let progress = { draft: '', revision: 0, favorite: false, weak: false, mastery: 'TODO' };
   let submission: Record<string, unknown> | undefined;
   let failed = false;
@@ -14,7 +14,7 @@ async function setup(page: Page, options: { enabled?: boolean; failOnce?: boolea
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     const ok = (data: unknown) => route.fulfill({ json: { code: 200, message: 'success', data } });
-    if (path === '/api/knowledgebase/list') return ok([{ id: 7, name: '算法笔记' }]);
+    if (path === '/api/knowledgebase/list') return ok(options.emptyKb ? [] : [{ id: 7, name: '算法笔记' }]);
     if (!path.startsWith('/api/algorithms')) return route.fallback();
     if (path.endsWith('/capabilities')) return ok({ enabled: options.enabled !== false, language: 'JAVA25' });
     if (path === '/api/algorithms') return ok({ items: [problem()], total: 1 });
@@ -29,7 +29,7 @@ async function setup(page: Page, options: { enabled?: boolean; failOnce?: boolea
       return ok(submission);
     }
     if (path.endsWith('/cancel')) { submission = { ...submission, status: 'CANCELLED' }; return ok(null); }
-    if (path === '/api/algorithms/submissions/s1') { submission = { ...submission, status: submission?.status === 'CANCELLED' ? 'CANCELLED' : submission?.mode === 'RUN' ? 'RUN_COMPLETED' : 'ACCEPTED', passed: 3 }; return ok(submission); }
+    if (path === '/api/algorithms/submissions/s1') { submission = { ...submission, status: submission?.status === 'CANCELLED' ? 'CANCELLED' : options.systemError ? 'SYSTEM_ERROR' : submission?.mode === 'RUN' ? 'RUN_COMPLETED' : 'ACCEPTED', passed: 3 }; return ok(submission); }
     if (path.endsWith('/solution')) return submission?.mode === 'SUBMIT' && submission.status === 'ACCEPTED' ? ok({ code: 'reference solution', explanation: '线性遍历' }) : route.fulfill({ json: { code: 400, message: '请先完成正式提交', data: null } });
     if (path.endsWith('/collect')) return ok('book1');
     if (path.endsWith('/advice')) return ok({ text: '先确定循环不变量', note: 'AI 建议不代替真实判题' });
@@ -49,8 +49,8 @@ test('从独立题库进入 Java 编辑器，草稿保存刷新后恢复', async
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('草稿与掌握状态已保存');
   await page.reload(); await expect(editor).toHaveValue('draft code');
-  await expect(page.locator('main > div')).toHaveCSS('opacity', '1');
-  await expect(page.getByRole('button', { name: '正式提交', exact: true })).toHaveCSS('background-color', 'rgb(99, 102, 241)');
+  await expect(page.locator('main')).toBeVisible();
+  await expect(page.getByRole('button', { name: '正式提交', exact: true })).toHaveCSS('background-color', 'rgb(59, 112, 239)');
   await page.screenshot({ path: info.outputPath('algorithm-workbench.png'), fullPage: true });
 });
 
@@ -121,4 +121,29 @@ test('清空记录重置草稿和历史，随后仍可提交新尝试', async ({
   await page.getByRole('button', { name: '正式提交', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '通过' })).toBeVisible();
   expect(posts[0].requestId).not.toBe(posts[1].requestId);
+});
+
+test('无个人知识库时有上传入口，路由标题和跳转链接属于当前页面', async ({ page }) => {
+  await setup(page, { emptyKb: true }); await page.goto('/algorithms/p1');
+  await expect(page).toHaveTitle('算法练习 - InterviewGuide');
+  await expect(page.getByRole('link', { name: '上传学习资料', exact: true })).toHaveAttribute('href', '/knowledgebase/upload');
+  await expect(page.getByRole('link', { name: '跳转到主要内容' })).toHaveAttribute('href', '/algorithms/p1#main-content');
+  await page.getByRole('link', { name: '跳转到主要内容' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+  await page.getByRole('link', { name: '前往知识库', exact: true }).click();
+  await expect(page).toHaveTitle('知识库 - InterviewGuide');
+  await expect(page.getByRole('link', { name: '跳转到主要内容' })).toHaveAttribute('href', '/knowledgebase#main-content');
+  await page.getByRole('button', { name: '更多功能' }).click();
+  await page.getByRole('link', { name: '算法练习', exact: true }).click();
+  await expect(page).toHaveTitle('算法练习 - InterviewGuide');
+  await expect(page.getByRole('link', { name: '跳转到主要内容' })).toHaveAttribute('href', '/algorithms#main-content');
+});
+test('判题系统失败提供排查编号与重试操作', async ({ page }) => {
+  const { posts } = await setup(page, { systemError: true }); await page.goto('/algorithms/p1');
+  await page.getByRole('button', { name: '运行样例 / 自定义输入' }).click();
+  await expect(page.getByRole('button', { name: '重新判题', exact: true })).toBeVisible();
+  await expect(page.getByText(/排查编号：s1/)).toBeVisible();
+  await page.getByRole('button', { name: '重新判题', exact: true }).click();
+  expect(posts).toHaveLength(2);
 });

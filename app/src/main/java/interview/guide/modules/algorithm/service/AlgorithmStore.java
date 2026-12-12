@@ -147,7 +147,7 @@ public class AlgorithmStore {
     s.setDiagnostic(
         "RUN".equals(s.getMode()) || "COMPILE_ERROR".equals(status)
             ? diagnostic
-            : "SYSTEM_ERROR".equals(status) ? "判题服务异常，请重新提交；不计为答错" : "");
+            : "SYSTEM_ERROR".equals(status) ? "判题服务连接或执行失败，请确认判题服务与 Docker 已启动后重试；不计为答错" : "");
     return true;
   }
 

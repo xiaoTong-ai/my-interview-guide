@@ -25,6 +25,23 @@ public interface VoiceInterviewMessageRepository extends JpaRepository<VoiceInte
         + "and m.messageType <> 'SUMMARY' group by m.sessionId")
     List<SessionMessageCount> countMessagesBySessionIds(Collection<Long> sessionIds);
 
+    interface SessionActivity {
+        Long getSessionId();
+        Long getAnsweredCount();
+    }
+    interface RecordedDuration {
+        Long getSessionId();
+        Long getDurationMs();
+    }
+    @Query("select m.sessionId as sessionId, count(m.id) as answeredCount from VoiceInterviewMessageEntity m "
+        + "where m.sessionId in :ids and m.messageType <> 'SUMMARY' and length(trim(m.userRecognizedText)) > 0 group by m.sessionId")
+    List<SessionActivity> answeredBySessionIds(Collection<Long> ids);
+
+    @Query("select c.sessionId as sessionId, sum(c.durationMs) as durationMs from VoiceClipEntity c "
+        + "where c.sessionId in :ids and c.durationMs > 0 and exists (select t.id from VoiceTurnEntity t "
+        + "where t.id=c.turnId and t.speaker='USER') group by c.sessionId")
+    List<RecordedDuration> recordedDurationBySessionIds(Collection<Long> ids);
+
     /**
      * 根据会话ID查找所有消息，按序号升序排列
      */

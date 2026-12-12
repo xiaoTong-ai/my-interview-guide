@@ -158,7 +158,7 @@ export default function Layout() {
 
   return (
     <div className="app-shell">
-      <a href="#main-content" className="app-skip-link">跳转到主要内容</a>
+      <a href={`${location.pathname}${location.search}#main-content`} onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); document.getElementById('main-content')?.scrollIntoView(); }} className="app-skip-link">跳转到主要内容</a>
       <header className="app-header">
         <div className="app-header-inner">
           <Link to={ROUTES.home} className="app-brand" aria-label="InterviewGuide 首页">

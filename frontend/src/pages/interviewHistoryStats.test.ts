@@ -56,3 +56,13 @@ test('没有可靠分数时平均分为空，不能显示为零分', () => {
   const items = [{ status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null }];
   assert.equal(calculateInterviewStats(items, items, false).averageScore, null);
 });
+
+test('未作答的历史零分排除，但有效作答零分参与统计', () => {
+  const rows = [
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 0, answeredCount: 0 },
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 0, answeredCount: 1 },
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: 80, answeredCount: 1 },
+  ];
+  assert.equal(calculateInterviewStats(rows, rows, false).averageScore, 40);
+  assert.equal(calculateInterviewStats(rows, rows, false).completedCount, 2);
+});

@@ -1,3 +1,4 @@
+import RouteTitle from './components/RouteTitle';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { RequireAuth, RequireAdmin } from './contexts/AuthContext';
@@ -210,7 +211,7 @@ function InterviewWrapper() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter><RouteTitle />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path={ROUTES.login} element={<LoginPage />} />

@@ -128,6 +128,7 @@ public class VoiceInterviewService {
             return;
         }
         log.info("Auto-ending IN_PROGRESS session {} after WebSocket disconnect", sessionId);
+        if (session.getEndTime() != null) return;
         endSession(session);
         sendEvaluateTaskAfterCommit(sessionIdLong);
     }
@@ -148,11 +149,13 @@ public class VoiceInterviewService {
             return;
         }
 
+        if (session.getEndTime() != null) return;
         endSession(session);
         sendEvaluateTaskAfterCommit(sessionIdLong);
     }
 
     private void endSession(VoiceInterviewSessionEntity session) {
+        if (session.getEndTime() != null) return; // 重复结束不能延长会话或重置评分状态
         session.setEndTime(LocalDateTime.now());
         session.setCurrentPhase(VoiceInterviewSessionEntity.InterviewPhase.COMPLETED);
         session.setStatus(VoiceInterviewSessionStatus.COMPLETED);
@@ -500,6 +503,10 @@ public class VoiceInterviewService {
         });
         Map<Long, Long> counts = messageRepository.countMessagesBySessionIds(sessionIds).stream()
             .collect(Collectors.toMap(item -> item.getSessionId(), item -> item.getMessageCount()));
+        Map<Long, Long> answered = messageRepository.answeredBySessionIds(sessionIds).stream()
+            .collect(Collectors.toMap(item -> item.getSessionId(), item -> item.getAnsweredCount()));
+        Map<Long, Long> recorded = messageRepository.recordedDurationBySessionIds(sessionIds).stream()
+            .collect(Collectors.toMap(item -> item.getSessionId(), item -> item.getDurationMs() / 1000));
         return sessions.stream()
             .map(session -> SessionMetaDTO.builder()
                 .mediaMode(session.getMediaMode())
@@ -510,11 +517,13 @@ public class VoiceInterviewService {
                 .createdAt(session.getCreatedAt())
                 .updatedAt(session.getUpdatedAt())
                 .actualDuration(session.getActualDuration())
+                .answeredCount(answered.getOrDefault(session.getId(), 0L))
+                .recordedAnswerSeconds(recorded.get(session.getId()))
                 .messageCount(counts.getOrDefault(session.getId(), 0L))
                 .evaluateStatus(session.getEvaluateStatus() != null ? session.getEvaluateStatus().name() : null)
                 .evaluateError(session.getEvaluateError())
                 .overallScore(session.getEvaluateStatus() == AsyncTaskStatus.COMPLETED
-                    ? scores.get(session.getId()) : null)
+                    ? (answered.getOrDefault(session.getId(), 0L) > 0 ? scores.get(session.getId()) : null) : null)
                 .build())
             .collect(Collectors.toList());
     }

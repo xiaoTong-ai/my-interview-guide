@@ -1,3 +1,4 @@
+import LearningMaterialsEmpty from '../components/LearningMaterialsEmpty';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Loader2, Mic, RefreshCw, Send, Trash2 } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function QuestionPracticePage() {
   const [refreshKey, setRefreshKey] = useState(0), [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false);
   const [metadata, setMetadata] = useState<BookUpdate | null>(null), [topics, setTopics] = useState('');
   const [activeId, setActiveId] = useState<string>(), [answer, setAnswer] = useState('');
+  const [kbLoaded, setKbLoaded] = useState(false);
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseItem[]>([]), [selected, setSelected] = useState<number[]>([]), [kbError, setKbError] = useState('');
   const [maxAudioSeconds, setMaxAudioSeconds] = useState(300), [materialResults, setMaterialResults] = useState<BookMaterials | null>(null);
   const [source, setSource] = useState<ReviewSource | null>(null), [notice, setNotice] = useState('');
@@ -55,7 +57,7 @@ export default function QuestionPracticePage() {
   useEffect(() => {
     let live = true;
     knowledgeBaseApi.getAllKnowledgeBases().then(items => { if (live) setKnowledgeBases(items); })
-      .catch(err => { if (live) setKbError(err instanceof Error ? err.message : '知识库读取失败'); });
+      .catch(err => { if (live) setKbError(err instanceof Error ? err.message : '知识库读取失败'); }).finally(() => { if (live) setKbLoaded(true); });
     practiceApi.capabilities().then(value => { if (live) setMaxAudioSeconds(value.maxAudioSeconds); }).catch(() => undefined);
     return () => { live = false; };
   }, []);
@@ -141,7 +143,7 @@ export default function QuestionPracticePage() {
       <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
         <h2 className="flex items-center gap-2 font-semibold"><BookOpen className="h-4 w-4" />学习资料</h2><p className="mt-2 text-xs text-slate-500">选择个人知识库，先复习资料，再在下方重练。</p>
         {kbError && <p className="mt-2 text-sm text-amber-600">{kbError}</p>}
-        <div className="mt-3 flex flex-wrap gap-3">{knowledgeBases.map(kb => <label key={kb.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(kb.id)} disabled={busy || kb.vectorStatus !== 'COMPLETED' || selected.length >= 10 && !selected.includes(kb.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, kb.id] : ids.filter(value => value !== kb.id))} />{kb.name}</label>)}</div>
+        {kbLoaded && !kbError && !knowledgeBases.length && <LearningMaterialsEmpty />}<div className="mt-3 flex flex-wrap gap-3">{knowledgeBases.map(kb => <label key={kb.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(kb.id)} disabled={busy || kb.vectorStatus !== 'COMPLETED' || selected.length >= 10 && !selected.includes(kb.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, kb.id] : ids.filter(value => value !== kb.id))} />{kb.name}</label>)}</div>
         <button disabled={busy || !selected.length} onClick={searchMaterials} className="mt-3 rounded-lg border border-primary-200 px-4 py-2 text-sm text-primary-600 disabled:opacity-50">查找学习资料</button>
         {materialResults && <div className="mt-3 text-sm"><p className="text-xs text-slate-500">{materialResults.message}</p>{materialResults.sources.map((item, index) => <button key={`${item.chunkId}-${index}`} disabled={busy || !item.available} onClick={() => openMaterial(index)} className="mt-3 mr-4 text-primary-600">{item.documentName}{item.chunkIndex != null ? ` · 片段 ${item.chunkIndex + 1}` : ''} · 查看原文</button>)}</div>}
         {source && <div role="region" aria-label="题本学习资料原文" className="mt-3 rounded-xl bg-primary-50 p-4 text-sm dark:bg-primary-950/30"><p className="font-medium">{source.documentName}</p><p className="mt-2 whitespace-pre-wrap leading-7">{source.available ? source.excerpt : source.reason}</p>{source.available && <button disabled={busy} onClick={downloadMaterial} className="mt-3 text-primary-600">下载原始资料</button>}</div>}

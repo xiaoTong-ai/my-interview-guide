@@ -357,6 +357,7 @@ export default function AnalysisPanel({
           </span>
         </div>
 
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">AI 建议需核实：具体数字和成果必须来自原始简历或你的真实记录。缺少依据时填写“待补充真实指标”，不要直接采用未经证实的示例数字。历史报告尚未按新约束重新分析。</p>
         <div className="space-y-6">
           {/* 高优先级 */}
           {suggestionsByPriority.high.length > 0 && (

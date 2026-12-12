@@ -121,10 +121,10 @@ test('复盘收藏后可进入独立题本，保留原题与问题组', async ({
 test('题本支持搜索筛选与个人自动收录设置', async ({ page }, testInfo) => {
   const state = await setup(page); await page.goto('/question-book');
   await expect(page.getByRole('heading', { name: '薄弱题本与重练' })).toBeVisible();
-  await page.getByLabel('搜索题目').fill('缓存'); await page.getByLabel('筛选薄弱原因').selectOption('关键点遗漏');
+  await page.getByLabel('搜索题目').fill('缓存'); await page.getByText('更多筛选', { exact: true }).click(); await page.getByLabel('筛选薄弱原因').selectOption('关键点遗漏');
   await page.getByLabel('筛选问题类型').selectOption('BASIC');
   await expect.poll(() => state.listQueries.some(q => q.get('search') === '缓存' && q.get('reason') === '关键点遗漏' && q.get('type') === 'BASIC')).toBeTruthy();
-  await page.getByLabel('开启薄弱题自动收录').check(); await page.getByLabel('自动收录分数阈值').fill('50');
+  await page.getByText(/自动收录设置（/).click(); await page.getByLabel('开启薄弱题自动收录').check(); await page.getByLabel('自动收录分数阈值').fill('50');
   await page.getByRole('button', { name: '保存收录设置' }).click();
   await expect.poll(() => state.posts.some(p => p.path.endsWith('/preferences') && p.body.autoCollect === true && p.body.scoreThreshold === 50)).toBeTruthy();
   await page.screenshot({ path: testInfo.outputPath('question-book.png'), fullPage: true });
