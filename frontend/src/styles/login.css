@@ -42,8 +42,7 @@
 .cobalt-ticket { background: var(--login-panel); border: 1px solid var(--login-border); border-radius: 22px; padding: 34px 32px 27px; box-shadow: 0 18px 60px #244a8b0f; position: relative; }
 .cobalt-ticket::before { content: ''; height: 32px; width: 75px; position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-5deg); background: #cbdcf3b3; border: 1px solid var(--login-decoration); }
 .cobalt-ticket h2 { text-align: center; font-size: 26px; font-weight: 600; line-height: 1.4; margin-top: 8px; letter-spacing: -.02em; }
-.cobalt-subtitle { text-align: center; color: var(--login-muted); font-size: 12px; margin: 10px 0 25px; line-height: 1.8; }
-.cobalt-modes { display: flex; gap: 4px; padding: 4px; background: var(--login-tint); border-radius: 999px; margin-bottom: 24px; }
+.cobalt-modes { display: flex; gap: 4px; padding: 4px; background: var(--login-tint); border-radius: 999px; margin: 24px 0; }
 .cobalt-modes button { flex: 1; min-height: 36px; border-radius: 999px; font-size: 12px; color: var(--login-muted); }
 .cobalt-modes button[aria-pressed=true] { background: var(--login-panel); color: var(--login-ink); box-shadow: 0 1px 4px #1624430b; font-weight: 500; }
 .cobalt-field { margin-top: 20px; }
@@ -54,11 +53,19 @@
 .cobalt-input-wrap input::placeholder { color: var(--login-muted); opacity: 1; }
 .cobalt-input-wrap input[aria-invalid=true] { border-color: #b3333d; }
 .cobalt-password-toggle { position: absolute; right: 1px; top: 1px; height: 44px; width: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--login-muted); }
-.cobalt-form-hint { margin: 17px 0 22px; font-size: 11px; color: var(--login-muted); }
+.cobalt-field-rule { margin-top: 6px; font-size: 11px; color: var(--login-muted); line-height: 1.6; }
+.cobalt-field-error { margin-top: 6px; font-size: 12px; color: #b3333d; line-height: 1.6; }
+.cobalt-ticket form { display: flex; flex-direction: column; }
+.cobalt-ticket form>.cobalt-field:first-child { margin-top: 0; }
+.cobalt-ticket form>.cobalt-submit { margin-top: 24px; }
+.cobalt-recovery { margin-top: 14px; font-size: 12px; color: var(--login-muted); }
+.cobalt-recovery summary { width: fit-content; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.cobalt-recovery p { margin-top: 8px; line-height: 1.8; }
 .cobalt-submit { width: 100%; display: flex; justify-content: center; align-items: center; gap: 9px; min-height: 46px; border-radius: 999px; padding: 10px 12px; background: var(--login-primary); color: #fff; font-size: 13px; font-weight: 500; }
 .cobalt-submit:hover:not(:disabled) { background: #1f4dc5; }
 .cobalt-note { border-top: 1px solid var(--login-border); margin-top: 24px; padding-top: 16px; font-size: 11px; text-align: center; color: var(--login-muted); line-height: 1.9; }
-.cobalt-error { font-size: 12px; color: #b3333d; padding-bottom: 14px; overflow-wrap: anywhere; }
+.cobalt-error { font-size: 12px; color: #b3333d; margin-top: 16px; overflow-wrap: anywhere; }
+.cobalt-ticket form>.cobalt-error+.cobalt-submit { margin-top: 14px; }
 .cobalt-warning { font-size: 12px; color: #8a5a17; background: #fff6e7; padding: 12px; border-radius: 10px; overflow-wrap: anywhere; }
 .cobalt-warning button { text-decoration: underline; margin-left: 8px; }
 .cobalt-side { display: flex; flex-direction: column; gap: 28px; align-items: center; }
@@ -80,7 +87,7 @@
 .dark .cobalt-ticket::before { background: #395a83b3; }
 .dark .cobalt-stamp { background: #233957; color: #afc7eb; box-shadow: inset 0 0 0 7px var(--login-canvas),inset 0 0 0 8px #49658e; }
 .dark .cobalt-stamp svg { color: #9ab9e8; }
-.dark .cobalt-error { color: #ffb3bd; }
+.dark .cobalt-error,.dark .cobalt-field-error { color: #ffb3bd; }
 .dark .cobalt-input-wrap input[aria-invalid=true] { border-color: #ffb3bd; }
 .dark .cobalt-warning { background: #3b301e; color: #f3d293; }
 .dark .cobalt-login :focus-visible { outline-color: #9ab9ff; }
