@@ -136,6 +136,7 @@ test('文字原始记录独立展示提交、跳过和未作答状态及追问�
     ] },
   } }));
   await page.goto('/interviews/text-1');
+  await page.getByText('查看完整对话证据与时间线', { exact: true }).click();
   await page.getByText('原始问答记录', { exact: true }).click();
   await expect(page.getByText(answer, { exact: true })).toBeVisible();
   await expect(page.getByText(/第 2 题 · 追问 · 已跳过/)).toBeVisible();

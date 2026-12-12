@@ -6,7 +6,7 @@ import { useEffect, useState, Suspense, lazy } from 'react';
 import { historyApi, type InterviewDetail } from './api/history';
 import type { Difficulty } from './components/UnifiedInterviewModal';
 import type { CategoryDTO } from './api/skill';
-import { Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { ROUTE_PATTERNS, ROUTES } from './constants/routes';
 import { createUuid } from './utils/uuid';
 
@@ -303,7 +303,7 @@ function InterviewHistoryWrapper() {
   };
 
   const handleViewInterview = async (sessionId: string, _resumeId?: number) => {
-    navigate(`/interviews/${sessionId}`);
+    navigate(ROUTES.interviewDetail(sessionId));
   };
 
   const handleRestartInterview = (resumeId: number) => {
@@ -357,6 +357,9 @@ function InterviewDetailPageWrapper() {
   const [interview, setInterview] = useState<InterviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const backTarget = knowledgeBaseId
     ? `/knowledgebase-interview/${knowledgeBaseId}/interviews`
     : '/interviews';
@@ -366,16 +369,37 @@ function InterviewDetailPageWrapper() {
       navigate(backTarget);
       return;
     }
+    let active = true;
+    setLoading(true); setError(''); setInterview(null); setExportError('');
     historyApi.getInterviewDetail(sessionId)
       .then(detail => {
+        if (!active) return;
         setInterview(detail);
         setLoading(false);
       })
-      .catch(() => {
-        setError('加载面试详情失败');
+      .catch((error: unknown) => {
+        if (!active) return;
+        setError(error instanceof Error ? error.message : '加载面试报告失败');
         setLoading(false);
       });
-  }, [sessionId, navigate, backTarget]);
+    return () => { active = false; };
+  }, [sessionId, navigate, backTarget, reload]);
+
+  const exportPdf = async () => {
+    if (!sessionId || exporting) return;
+    setExporting(true); setExportError('');
+    try {
+      const blob = await historyApi.exportInterviewPdf(sessionId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      try {
+        link.href = url; link.download = `面试报告_${sessionId.slice(-8)}.pdf`;
+        document.body.appendChild(link); link.click();
+      } finally { link.remove(); URL.revokeObjectURL(url); }
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : '报告下载失败，请重试');
+    } finally { setExporting(false); }
+  };
 
   if (loading) {
     return (
@@ -389,13 +413,14 @@ function InterviewDetailPageWrapper() {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="text-center">
-          <p className="text-red-500 mb-4">{error || '面试记录不存在'}</p>
+          <p role="alert" className="text-red-500 mb-4">{error || '面试记录不存在'}</p>
           <button
-            onClick={() => navigate(backTarget)}
+            aria-label="返回面试记录" onClick={() => navigate(backTarget)}
             className="px-5 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600"
           >
             返回面试记录
           </button>
+          <button className="btn-secondary ml-3" onClick={() => setReload(value => value + 1)}>重新加载报告</button>
         </div>
       </div>
     );
@@ -405,7 +430,7 @@ function InterviewDetailPageWrapper() {
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate(backTarget)}
+          aria-label="返回面试记录" onClick={() => navigate(backTarget)}
           className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -413,10 +438,17 @@ function InterviewDetailPageWrapper() {
           </svg>
         </button>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-          面试详情 #{sessionId!.slice(-8)}
+          文字面试报告 #{sessionId!.slice(-8)}
         </h1>
       </div>
       <button onClick={() => navigate(ROUTES.interviewReview('TEXT', sessionId!))} className="btn-primary mb-5">逐题复盘与学习资料</button>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <button onClick={() => void exportPdf()} disabled={exporting} className="btn-secondary disabled:opacity-50">
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {exporting ? '准备下载…' : '下载 PDF 报告'}
+        </button>
+        {exportError && <p role="alert" className="text-sm text-red-600">{exportError}</p>}
+      </div>
       <InterviewDetailPanel interview={interview} />
       <details className="mt-6 rounded-xl border border-slate-200 p-5 dark:border-slate-700"><summary className="cursor-pointer font-medium">查看完整对话证据与时间线</summary><div className="mt-5">
         {sessionId?.startsWith('dyn-') && <DynamicInterviewHistory id={sessionId} />}

@@ -29,7 +29,6 @@ import {
   CheckCircle,
   ChevronRight,
   Clock,
-  Download,
   FileText,
   Filter,
   Loader2,
@@ -245,7 +244,6 @@ export default function InterviewHistoryPage({
   const [completionFilter, setCompletionFilter] = useState<CompletionFilter>('all');
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   const [deleteItem, setDeleteItem] = useState<UnifiedInterviewItem | null>(null);
-  const [exporting, setExporting] = useState<string | null>(null);
   const [retryingVoiceSessionId, setRetryingVoiceSessionId] = useState<number | null>(null);
   const pollingRef = useRef<number | null>(null);
   const skillsRef = useRef<SkillDTO[]>([]);
@@ -408,27 +406,6 @@ export default function InterviewHistoryPage({
       setActionError(`删除“${deleteItem.title}”失败：${err instanceof Error ? err.message : '请稍后重试'}`); setRetryAction(() => () => void handleDeleteConfirm());
     } finally {
       setDeletingSessionId(null);
-    }
-  };
-
-  const handleExport = async (sessionId: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setActionError('');
-    setExporting(sessionId);
-    try {
-      const blob = await historyApi.exportInterviewPdf(sessionId);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `面试报告_${sessionId.slice(-8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-    } catch {
-      setActionError(`面试报告 ${sessionId.slice(-8)} 导出失败，请重试`); setRetryAction(() => () => void handleExport(sessionId));
-    } finally {
-      setExporting(null);
     }
   };
 
@@ -865,16 +842,11 @@ export default function InterviewHistoryPage({
                         )}
                         {isEvaluateCompleted(item) && item.type === 'text' && (
                           <button
-                            onClick={(e) => handleExport(item.sessionId, e)}
-                            disabled={exporting === item.sessionId}
-                            className="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg transition-colors disabled:opacity-50"
-                            title="导出PDF"
+                            onClick={event => { event.stopPropagation(); handleRowClick(item); }}
+                            className="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg transition-colors"
+                            title="在线查看报告" aria-label="在线查看报告"
                           >
-                            {exporting === item.sessionId ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Download className="w-4 h-4" />
-                            )}
+                            <FileText className="w-4 h-4" />
                           </button>
                         )}
                         {isEvaluateCompleted(item) && item.type === 'text' && item.resumeId && onRestartInterview && (
