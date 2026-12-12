@@ -1,3 +1,6 @@
+import InterviewPreparationSummary from '../components/InterviewPreparationSummary';
+import { useAuth } from '../contexts/AuthContext';
+import { isEvaluateCompleted } from './interviewHistoryStats';
 import AvatarOptions from '../components/AvatarOptions';
 import DynamicInterviewOptions from '../components/DynamicInterviewOptions';
 import { dynamicConfig } from '../utils/dynamicInterview';
@@ -39,20 +42,27 @@ interface RecentInterviewItem {
 
 export default function InterviewHubPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const config = useInterviewConfig({ autoLoad: false });
 
   // === 最近面试记录 ===
   const [recentInterviews, setRecentInterviews] = useState<RecentInterviewItem[]>([]);
-  const [loadingRecent, setLoadingRecent] = useState(false);
+  const [loadingRecent, setLoadingRecent] = useState(true);
+  const [allInterviews, setAllInterviews] = useState<RecentInterviewItem[]>([]);
+  const [recentError, setRecentError] = useState('');
 
   const loadRecentInterviews = useCallback(async (allSkills: SkillDTO[]) => {
     setLoadingRecent(true);
     try {
-      const [textSessions, voiceSessions] = await Promise.all([
-        interviewApi.listSessions().catch(() => [] as TextSessionMeta[]),
-        voiceInterviewApi.getAllSessions().catch(() => [] as SessionMeta[]),
+      const [textResult, voiceResult] = await Promise.allSettled([
+        interviewApi.listSessions(),
+        voiceInterviewApi.getAllSessions(),
       ]);
+      const textSessions: TextSessionMeta[] = textResult.status === 'fulfilled' ? textResult.value : [];
+      const voiceSessions: SessionMeta[] = voiceResult.status === 'fulfilled' ? voiceResult.value : [];
+      setRecentError(textResult.status === 'rejected' || voiceResult.status === 'rejected'
+        ? '部分面试记录暂时无法加载，请刷新重试。' : '');
 
       const items: RecentInterviewItem[] = [
         ...textSessions.map(s => ({
@@ -77,8 +87,10 @@ export default function InterviewHubPage() {
       ];
 
       items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setAllInterviews(items);
       setRecentInterviews(items.slice(0, 5));
     } catch (err) {
+      setRecentError('面试记录暂时无法加载，请刷新重试。');
       console.error('Failed to load recent interviews:', err);
     } finally {
       setLoadingRecent(false);
@@ -146,19 +158,29 @@ export default function InterviewHubPage() {
     }
   };
 
-  return (
-    <div className="max-w-5xl mx-auto">
-      {/* 页面标题 */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-          <Sparkles className="w-7 h-7 text-primary-500" />
-          模拟面试
-        </h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">选择面试模式和方向，快速开始练习</p>
-      </div>
+  const latestScore = allInterviews.find(item => isEvaluateCompleted(item)
+    && typeof item.overallScore === 'number' && Number.isFinite(item.overallScore))?.overallScore;
+  const modeName = { text: '文字', voice: '语音', video: '视频' }[config.mode];
 
+  return (
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="mb-2 text-xs font-medium text-primary-600 dark:text-primary-400">我的求职工作台</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{user?.displayName || '你好'}，继续向目标前进。</h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">选一个方向，把准备变成下一场面试的底气。</p>
+        </div>
+        <Link to={ROUTES.resumeHistory} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"><FileStack className="h-4 w-4" />管理简历</Link>
+      </div>
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="workbench-stat"><p className="text-xs text-slate-500">累计练习</p><p className="my-2 text-3xl font-semibold tabular-nums">{loadingRecent || recentError ? '—' : allInterviews.length}<span className="ml-2 text-xs font-normal text-slate-400">场</span></p><p className="text-xs text-slate-400">文字、语音与视频面试</p></div>
+        <div className="workbench-stat"><p className="text-xs text-slate-500">最近文字面试评分</p><p className="my-2 text-3xl font-semibold tabular-nums">{loadingRecent || recentError ? '—' : latestScore ?? '—'}<span className="ml-2 text-xs font-normal text-slate-400">/ 100</span></p><p className="text-xs text-slate-400">{latestScore == null ? '完成练习后查看评估反馈' : '回看报告，找到下一次的提升点'}</p></div>
+        <div className="workbench-stat"><p className="text-xs text-slate-500">当前练习方式</p><p className="my-2 text-2xl font-semibold">{modeName}面试</p><p className="text-xs text-slate-400">{config.dynamicEnabled ? '动态追问已开启' : '按你的节奏，扎实练习'}</p></div>
+      </div>
+      <div className="mb-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       {/* 配置区域 */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 mb-8">
+      <div className="workbench-panel min-w-0">
+        <div className="mb-6 flex items-center justify-between gap-3"><h2 className="text-base font-semibold">开始一场模拟面试</h2><span className="text-xs text-slate-400">按你的节奏练习</span></div>
         <div className="space-y-6">
           {/* 面试模式 */}
           <div>
@@ -189,8 +211,9 @@ export default function InterviewHubPage() {
                 return (
                   <button
                     key={opt.value}
+                    aria-pressed={selected}
                     onClick={() => config.setMode(opt.value)}
-                    className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all duration-200 text-left
+                    className={`flex items-center gap-3 p-4 rounded-xl border transition-colors duration-200 text-left
                       ${selected
                         ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-900/20'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
@@ -225,7 +248,7 @@ export default function InterviewHubPage() {
                 <span className="text-sm">加载中...</span>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {config.skills.map(skill => {
                   const selected = config.skillId === skill.id;
                   const IconComponent = getSkillIcon(skill.id);
@@ -233,8 +256,9 @@ export default function InterviewHubPage() {
                   return (
                     <button
                       key={skill.id}
+                      aria-pressed={selected}
                       onClick={() => config.setSkillId(skill.id)}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border-2 transition-all duration-200 text-left
+                      className={`flex items-center gap-2.5 p-3 rounded-xl border transition-colors duration-200 text-left
                         ${selected
                           ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-900/20'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
@@ -258,8 +282,9 @@ export default function InterviewHubPage() {
                 })}
                 {/* 自定义按钮 */}
                 <button
+                  aria-pressed={config.isCustomSkill}
                   onClick={() => config.setSkillId(CUSTOM_SKILL_ID)}
-                  className={`flex items-center gap-2.5 p-3 rounded-xl border-2 border-dashed transition-all duration-200 text-left
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border border-dashed transition-all duration-200 text-left
                     ${config.isCustomSkill
                       ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-900/20'
                       : 'border-slate-200 dark:border-slate-700 hover:border-primary-300 dark:hover:border-primary-600'
@@ -336,6 +361,29 @@ export default function InterviewHubPage() {
             )}
           </AnimatePresence>
 
+                {/* 简历选择 */}
+                <div className="bg-slate-50 dark:bg-slate-900/30 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30">
+                  <div className="flex items-center gap-3 mb-3">
+                    <FileStack className="w-5 h-5 text-primary-500" />
+                    <p className="font-semibold text-sm text-primary-900 dark:text-primary-100">
+                      基于简历面试（可选）
+                    </p>
+                  </div>
+                  <select
+                    aria-label="关联简历"
+                    value={config.resumeId || ''}
+                    onChange={e => config.setResumeId(e.target.value ? parseInt(e.target.value) : undefined)}
+                    className="w-full px-4 py-2.5 rounded-lg border border-primary-200 dark:border-primary-700/50
+                      bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
+                      focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
+                  >
+                    <option value="">不使用简历（通用提问）</option>
+                    {config.resumes.map(r => (
+                      <option key={r.id} value={r.id}>{r.filename}</option>
+                    ))}
+                  </select>
+                </div>
+
           {/* 难度 */}
           <div>
             <label className="flex items-center gap-2 mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -347,8 +395,9 @@ export default function InterviewHubPage() {
                 return (
                   <button
                     key={opt.value}
+                    aria-pressed={selected}
                     onClick={() => config.setDifficulty(opt.value)}
-                    className={`py-3 px-4 rounded-xl border-2 transition-all duration-200 text-center
+                    className={`py-3 px-4 rounded-xl border transition-colors duration-200 text-center
                       ${selected
                         ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-900/20'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
@@ -365,9 +414,10 @@ export default function InterviewHubPage() {
           </div>
 
           {config.mode !== 'text' && <AvatarOptions value={config.avatar} onChange={config.setAvatar} />}
-                <DynamicInterviewOptions config={config} />
-                {/* 更多选项 */}
+          <DynamicInterviewOptions config={config} />
+          {/* 更多选项 */}
           <button
+            aria-expanded={config.showMore}
             onClick={() => config.setShowMore(!config.showMore)}
             className="w-full flex items-center gap-2 py-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
           >
@@ -384,28 +434,6 @@ export default function InterviewHubPage() {
                 exit={{ height: 0, opacity: 0 }}
                 className="overflow-hidden space-y-4"
               >
-                {/* 简历选择 */}
-                <div className="bg-gradient-to-br from-primary-50/80 to-blue-50/80 dark:from-primary-900/20 dark:to-blue-900/10 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30">
-                  <div className="flex items-center gap-3 mb-3">
-                    <FileStack className="w-5 h-5 text-primary-500" />
-                    <p className="font-semibold text-sm text-primary-900 dark:text-primary-100">
-                      基于简历面试（可选）
-                    </p>
-                  </div>
-                  <select
-                    value={config.resumeId || ''}
-                    onChange={e => config.setResumeId(e.target.value ? parseInt(e.target.value) : undefined)}
-                    className="w-full px-4 py-2.5 rounded-lg border border-primary-200 dark:border-primary-700/50
-                      bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white
-                      focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition-shadow"
-                  >
-                    <option value="">不使用简历（通用提问）</option>
-                    {config.resumes.map(r => (
-                      <option key={r.id} value={r.id}>{r.filename}</option>
-                    ))}
-                  </select>
-                </div>
-
                 {/* 文字面试 - 题目数 */}
                 {!config.dynamicEnabled && config.mode === 'text' && (
                   <div>
@@ -460,24 +488,12 @@ export default function InterviewHubPage() {
           </AnimatePresence>
         </div>
 
-        {/* 开始面试按钮 */}
-        <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700">
-          <motion.button
-            onClick={handleStart}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-            disabled={config.isCustomStartDisabled}
-            className="w-full px-6 py-3 rounded-xl font-semibold text-sm transition-all
-              bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700
-              text-white shadow-lg shadow-primary-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            开始{config.mode === 'text' ? '文字' : config.mode === 'video' ? '视频' : '语音'}面试
-          </motion.button>
-        </div>
+      </div>
+        <InterviewPreparationSummary config={config} onStart={handleStart} />
       </div>
 
       {/* 最近面试记录 */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
+      <div className="workbench-panel">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-800 dark:text-white">最近面试记录</h2>
           <Link
@@ -488,13 +504,14 @@ export default function InterviewHubPage() {
           </Link>
         </div>
 
+        {recentError && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"><span>{recentError}</span><button type="button" disabled={loadingRecent} onClick={() => loadRecentInterviews(config.skills)} className="font-semibold underline disabled:opacity-50">重新加载</button></div>}
         {loadingRecent ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
           </div>
         ) : recentInterviews.length === 0 ? (
           <div className="text-center py-10">
-            <p className="text-slate-400 dark:text-slate-500 text-sm">暂无面试记录，选择方向开始第一次面试吧</p>
+            <p className="text-slate-400 dark:text-slate-500 text-sm">{recentError ? '记录加载不完整，请稍后重试' : '暂无面试记录，选择方向开始第一次面试吧'}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -502,7 +519,8 @@ export default function InterviewHubPage() {
               const isCompleted = item.evaluateStatus === 'COMPLETED' || item.status === 'EVALUATED';
               const isEvaluating = item.evaluateStatus === 'PENDING' || item.evaluateStatus === 'PROCESSING';
               return (
-                <motion.div
+                <motion.button
+                  type="button"
                   key={item.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -514,7 +532,7 @@ export default function InterviewHubPage() {
                       navigate(`/voice-interview/${item.voiceSessionId}/evaluation`);
                     }
                   }}
-                  className="flex items-center gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer group"
+                  className="w-full text-left flex items-center gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer group"
                 >
                   {/* 类型图标 */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
@@ -558,7 +576,7 @@ export default function InterviewHubPage() {
                   <svg className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-primary-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" viewBox="0 0 24 24" fill="none">
                     <polyline points="9,18 15,12 9,6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                </motion.div>
+                </motion.button>
               );
             })}
           </div>

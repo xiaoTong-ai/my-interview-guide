@@ -90,16 +90,17 @@ function ScoreCard({
   strokeDashoffset: number;
 }) {
   return (
-    <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 rounded-2xl p-8 text-white">
-      <div className="flex flex-col items-center text-center">
+    <div className="workbench-panel">
+      <div className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
         {/* 圆环进度条 */}
-        <div className="relative w-32 h-32 mb-6">
+        <div className="relative w-32 h-32 shrink-0">
           <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 120 120">
             <circle
               cx="60"
               cy="60"
               r="54"
-              stroke="rgba(255,255,255,0.2)"
+              className="text-primary-100 dark:text-slate-700"
+              stroke="currentColor"
               strokeWidth="8"
               fill="none"
             />
@@ -107,7 +108,8 @@ function ScoreCard({
               cx="60"
               cy="60"
               r="54"
-              stroke="white"
+              className="text-primary-600 dark:text-primary-400"
+              stroke="currentColor"
               strokeWidth="8"
               fill="none"
               strokeLinecap="round"
@@ -126,14 +128,14 @@ function ScoreCard({
             >
               {score ?? '-'}
             </motion.span>
-            <span className="text-sm text-white/70">总分</span>
+            <span className="text-xs text-slate-500">总分</span>
           </div>
         </div>
 
-        <h3 className="text-2xl font-bold mb-3">面试评估</h3>
-        <p className="text-white/90 max-w-2xl leading-relaxed">
-          {feedback || '表现良好，展示了扎实的技术基础。'}
-        </p>
+        <div><p className="mb-2 text-xs font-medium text-primary-600 dark:text-primary-400">面试复盘报告</p><h3 className="text-xl font-semibold mb-3">回看这次表现，找到下一步方向</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
+          {feedback || '暂无评估反馈，请稍后刷新查看。'}
+        </p></div>
       </div>
     </div>
   );
@@ -143,7 +145,7 @@ function ScoreCard({
 function StrengthsSection({ strengths }: { strengths: string[] }) {
   return (
       <motion.div
-          className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm"
+          className="workbench-panel"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
@@ -171,7 +173,7 @@ function StrengthsSection({ strengths }: { strengths: string[] }) {
 function ImprovementsSection({ improvements }: { improvements: string[] }) {
   return (
       <motion.div
-          className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm"
+          className="workbench-panel"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}

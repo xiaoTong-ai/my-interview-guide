@@ -54,11 +54,11 @@ export default function InterviewChatPanel({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-200px)] max-w-4xl mx-auto">
+    <div className="flex flex-col h-[calc(100dvh-245px)] min-h-[560px] max-w-6xl mx-auto">
       {/* 进度条 */}
         <div
-            className="bg-white dark:bg-slate-800 rounded-2xl p-6 mb-4 shadow-sm dark:shadow-slate-900/50 border border-slate-100 dark:border-slate-700">
-        <div className="flex items-center justify-between mb-3">
+            className="bg-white dark:bg-slate-800 rounded-xl p-6 mb-4 shadow-sm dark:shadow-slate-900/50 border border-slate-200/80 dark:border-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             当前第 {currentQuestion ? currentQuestion.questionIndex + 1 : 0} / {session.totalQuestions} 题
             <span className="ml-3 font-normal text-slate-500">已提交 {session.currentQuestionIndex} / {session.totalQuestions}</span>
@@ -70,7 +70,7 @@ export default function InterviewChatPanel({
             <div role="progressbar" aria-label="面试作答进度" aria-valuemin={0} aria-valuemax={session.totalQuestions}
               aria-valuenow={session.currentQuestionIndex} className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
           <motion.div
-            className="h-full bg-gradient-to-r from-primary-500 to-primary-600 rounded-full"
+            className="h-full bg-primary-500 rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.3 }}
@@ -80,7 +80,7 @@ export default function InterviewChatPanel({
 
       {/* 聊天区域 */}
         <div
-            className="flex-1 bg-white dark:bg-slate-800 rounded-2xl shadow-sm dark:shadow-slate-900/50 overflow-hidden flex flex-col min-h-0 border border-slate-100 dark:border-slate-700">
+            className="flex-1 bg-white dark:bg-slate-800 rounded-xl shadow-sm dark:shadow-slate-900/50 overflow-hidden flex flex-col min-h-0 border border-slate-200/80 dark:border-slate-700">
         <Virtuoso
           ref={virtuosoRef}
           data={messages}
@@ -100,8 +100,9 @@ export default function InterviewChatPanel({
 
         {/* 输入区域 */}
             <div className="border-t border-slate-200 dark:border-slate-600 p-4 bg-slate-50 dark:bg-slate-700/50">
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <textarea
+              aria-label="面试回答"
               value={answer}
               onChange={(e) => onAnswerChange(e.target.value)}
               onKeyDown={handleKeyPress}
@@ -110,7 +111,7 @@ export default function InterviewChatPanel({
               rows={3}
               disabled={isSubmitting}
             />
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-row gap-2 sm:flex-col">
               <motion.button
                 onClick={onSubmit}
                 disabled={!answer.trim() || isSubmitting}

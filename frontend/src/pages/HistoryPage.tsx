@@ -109,7 +109,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
       animate={{opacity: 1}}
     >
       {/* 头部 */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
             <FileStack className="w-7 h-7 text-primary-500" />

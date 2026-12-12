@@ -1,6 +1,5 @@
 import {Link, Outlet, useLocation, useNavigate} from 'react-router-dom';
-import {motion} from 'framer-motion';
-import {BookOpen, Calendar, ChevronRight, Database, FileStack, MessageSquare, Moon, Settings, Sparkles, Sun, Users,} from 'lucide-react';
+import {BookOpen, Calendar, ChevronRight, Database, FileStack, Menu, MessageSquare, Moon, Settings, Sparkles, Sun, Upload, Users, X} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
 import {useState} from 'react';
 import { dynamicConfig } from '../utils/dynamicInterview';
@@ -29,6 +28,7 @@ export default function Layout() {
   const currentPath = location.pathname;
   const {theme, toggleTheme} = useTheme();
   const navigate = useNavigate();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [interviewModalPreset, setInterviewModalPreset] = useState<{
     defaultMode: 'text' | 'voice';
     defaultResumeId?: number;
@@ -142,24 +142,30 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800">
+    <div className="workbench-shell">
+      <div className="workbench-mobile-header">
+        <Link to={ROUTES.interviewHub} className="font-semibold">智能面试助手</Link>
+        <button type="button" onClick={() => setMobileNavOpen(!mobileNavOpen)} aria-expanded={mobileNavOpen} aria-controls="workbench-navigation" aria-label={mobileNavOpen ? '收起导航' : '展开导航'} className="rounded-lg p-2">
+          {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
       {/* 左侧边栏 */}
-      <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-700 fixed h-screen left-0 top-0 z-50 flex flex-col">
+      <aside id="workbench-navigation" className={`workbench-sidebar ${mobileNavOpen ? 'is-open' : ''}`}>
         {/* Logo */}
-        <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div className="px-5 py-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <Link to="/history" className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
+            <div className="w-9 h-9 bg-primary-600 rounded-xl flex items-center justify-center text-white">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-lg font-bold text-slate-800 dark:text-white tracking-tight block">AI Interview</span>
-              <span className="text-xs text-slate-400 dark:text-slate-500">智能面试助手</span>
+              <span className="text-base font-semibold text-slate-800 dark:text-white block">智能面试助手</span>
+              <span className="text-[11px] text-slate-400">每一次练习，都更进一步</span>
             </div>
           </Link>
         </div>
 
         {/* 主题切换按钮 */}
-        <div className="px-4 pb-2">
+        <div className="px-3 pt-4">
           <button
             onClick={toggleTheme}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
@@ -179,7 +185,7 @@ export default function Layout() {
         </div>
 
         {/* 导航菜单 */}
-        <nav className="flex-1 p-4 overflow-y-auto">
+        <nav aria-label="主导航" className="flex-1 px-3 py-5 overflow-y-auto">
           <div className="space-y-6">
             {navGroups.map(group => ({ ...group, items: group.items.filter(item => item.id !== 'settings' || user?.role === 'ADMIN') })).filter(group => group.items.length > 0).map((group) => (
               <div key={group.id}>
@@ -196,29 +202,18 @@ export default function Layout() {
                       <Link
                         key={item.id}
                         to={item.path}
-                        className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
-                          ${active
-                            ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
-                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                        onClick={() => setMobileNavOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        title={item.description}
+                        className={`workbench-nav ${active ? 'is-active' : ''}`}
                       >
-                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors
-                          ${active
-                            ? 'bg-primary-100 dark:bg-primary-900/50 text-primary-600 dark:text-primary-400'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 group-hover:text-slate-700 dark:group-hover:text-white'
-                          }`}
-                        >
-                          <item.icon className="w-5 h-5" />
+                        <div className="flex shrink-0 items-center justify-center">
+                          <item.icon className="w-[18px] h-[18px]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className={`text-sm block ${active ? 'font-semibold' : 'font-medium'}`}>
                             {item.label}
                           </span>
-                          {item.description && (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 truncate block">
-                              {item.description}
-                            </span>
-                          )}
                         </div>
                         {active && <ChevronRight className="w-4 h-4 text-primary-400" />}
                       </Link>
@@ -236,25 +231,22 @@ export default function Layout() {
             <p className="text-sm font-medium text-slate-800 dark:text-white truncate">{user?.displayName}</p>
             <p className="text-xs text-slate-500">个人资料与账号安全</p>
           </Link>
-          <div className="px-3 py-2 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/30 dark:to-slate-800 rounded-xl">
-            <p className="text-xs text-primary-600 dark:text-primary-400 font-medium">AI 面试助手 v1.0</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Powered by AI</p>
-          </div>
         </div>
       </aside>
 
       {/* 主内容区 */}
-      <main className="flex-1 ml-64 p-10 min-h-screen overflow-y-auto">
-        <motion.div
-          key={currentPath}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.3 }}
-        >
+      <div className="workbench-body">
+        <header className="workbench-header">
+          <div className="flex min-w-0 items-center gap-3 text-xs text-slate-400">
+            <span>求职工作台</span><ChevronRight className="h-3 w-3" />
+            <span className="truncate font-medium text-slate-700 dark:text-slate-200">{navGroups.flatMap(group => group.items).find(item => isActive(item.path))?.label || '个人中心'}</span>
+          </div>
+          <Link to={ROUTES.resumeUpload} className="flex shrink-0 items-center gap-2 text-xs font-medium text-primary-600 dark:text-primary-400"><Upload className="h-4 w-4" />上传简历</Link>
+        </header>
+        <main id="main-content" className="workbench-main">
           <Outlet context={{ openInterviewModalWithResume }} />
-        </motion.div>
-      </main>
+        </main>
+      </div>
 
       {/* 统一面试弹窗 */}
       <UnifiedInterviewModal

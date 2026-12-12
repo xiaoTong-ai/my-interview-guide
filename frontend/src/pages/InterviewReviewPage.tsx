@@ -73,7 +73,7 @@ export default function InterviewReviewPage() {
 
   const latest = data?.questions.map(q => data.versions.filter(v => v.questionKey === q.key).sort((a, b) => b.version - a.version)[0]);
   const reliable = latest?.filter(v => v?.analysis?.content) ?? [];
-  return <div className="mx-auto max-w-5xl pb-12">
+  return <div className="mx-auto max-w-6xl pb-12">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3"><Link to="/interviews" aria-label="返回面试记录"><ArrowLeft className="h-5 w-5" /></Link><div><h1 className="text-2xl font-semibold">面试复盘与学习资料</h1><p className="mt-1 text-sm text-slate-500">逐题查看依据、改进建议与报告版本</p></div></div>
       <button disabled={refreshing} onClick={() => setRefreshKey(n => n + 1)} className="flex items-center gap-2 text-sm text-primary-600"><RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />刷新复盘</button>
@@ -81,8 +81,8 @@ export default function InterviewReviewPage() {
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}
     {!data && refreshing && <Loader2 aria-label="加载复盘中" className="mx-auto h-8 w-8 animate-spin text-primary-500" />}
     {data && <>
-      <div className="mb-5 grid grid-cols-3 gap-3">{[['已提交', `${data.questions.filter(q => q.answer?.trim()).length} / ${data.questions.length}`], ['可用内容复盘', reliable.length], ['待改进事项', reliable.reduce((n, v) => n + (v?.analysis?.content?.weaknesses.length ?? 0), 0)]].map(([label, count]) => <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-semibold">{count}</p></div>)}</div>
-      <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">{[['已提交', `${data.questions.filter(q => q.answer?.trim()).length} / ${data.questions.length}`], ['可用内容复盘', reliable.length], ['待改进事项', reliable.reduce((n, v) => n + (v?.analysis?.content?.weaknesses.length ?? 0), 0)]].map(([label, count]) => <div key={label} className="workbench-stat"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-semibold">{count}</p></div>)}</div>
+      <section className="workbench-panel mb-6">
         <h2 className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />选择本次复盘可检索的个人知识库</h2>
         <p className="mt-2 text-xs text-slate-500">最多选择 10 个，下一次生成或重评时生效。内容分数与表达指标分别展示。</p>
         {kbError && <p className="mt-3 text-sm text-amber-600">{kbError}</p>}
