@@ -43,6 +43,35 @@ public class QuestionBookStore {
   private final ObjectMapper mapper;
 
   @Transactional
+  public String collectAlgorithm(
+      String problemId, String title, String description, String tags, String owner) {
+    String source = "ALG:" + problemId;
+    var old = entries.findByOwnerIdAndSourceKey(owner, source);
+    if (old.isPresent() && !old.get().isDeleted()) return old.get().getId();
+    var row = old.orElseGet(QuestionBookEntity::new);
+    row.setId(old.isPresent() ? row.getId() : UUID.randomUUID().toString());
+    row.setOwnerId(owner);
+    row.setSourceKey(source);
+    row.setSourceKind("ALGORITHM");
+    row.setQuestionKey(problemId);
+    row.setQuestionText(title);
+    row.setQuestionType("ALGORITHM");
+    row.setFavorite(true);
+    row.setDeleted(false);
+    row.setMastery("TODO");
+    row.setReasonsJson("[]");
+    row.setTopicsJson(mapper.writeValueAsString(List.of(tags.split("[,，]")).stream()
+        .map(String::trim).filter(t -> !t.isEmpty()).limit(10).toList()));
+    row.setQuestionJson(mapper.writeValueAsString(new Question(
+        problemId, 0, null, description, null, null, "算法编程", null, null, null, null)));
+    row.setContextJson("[]");
+    row.setCreatedAt(Instant.now());
+    row.setUpdatedAt(Instant.now());
+    entries.save(row);
+    return row.getId();
+  }
+
+  @Transactional
   public String collect(CollectRequest request, String owner, boolean automatic) {
     sources.requireParent(request.kind(), request.sessionId(), owner, true);
     var all = sources.questions(request.kind(), request.sessionId(), owner);

@@ -1,4 +1,6 @@
 export const ROUTES = {
+  algorithms: '/algorithms',
+  algorithm: (id: string) => `/algorithms/${encodeURIComponent(id)}`,
   interviewHub: '/interview-hub',
   questionBook: '/question-book',
   questionBookEntry: (id: string) => `/question-book/${encodeURIComponent(id)}`,
@@ -18,6 +20,8 @@ export const ROUTES = {
 } as const;
 
 export const ROUTE_PATTERNS = {
+  algorithms: 'algorithms',
+  algorithm: 'algorithms/:id',
   questionBook: 'question-book',
   questionBookEntry: 'question-book/:id',
   interviewReview: 'interviews/review/:kind/:sessionId',

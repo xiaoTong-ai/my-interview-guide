@@ -4,7 +4,7 @@ export type PracticeMode = 'TEXT' | 'VOICE';
 export type Mastery = 'TODO' | 'IN_PROGRESS' | 'MASTERED';
 export type QuestionType = 'BASIC' | 'PROJECT' | 'SYSTEM_DESIGN' | 'BEHAVIOR' | 'SCENARIO' | 'ALGORITHM';
 export interface QuestionBookEntry {
-  id: string; sourceKind: PracticeMode; textSessionId: string | null; voiceSessionId: number | null;
+  id: string; sourceKind: PracticeMode | 'ALGORITHM'; textSessionId: string | null; voiceSessionId: number | null;
   questionKey: string; question: string; questionType: QuestionType; reasons: string[]; topics: string[];
   favorite: boolean; automatic: boolean; mastery: Mastery; practiceCount: number;
   latestScore: number | null; createdAt: string; lastPracticedAt: string | null;

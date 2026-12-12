@@ -30,6 +30,7 @@ public class PracticeStore {
   @Transactional
   public String create(String entryId, String owner, CreateAttemptRequest request) {
     var entry = books.require(entryId, owner, true);
+    if ("ALGORITHM".equals(entry.getSourceKind())) throw bad("请从算法练习入口编码与判题");
     var old = attempts.findByOwnerIdAndRequestId(owner, request.requestId());
     if (old.isPresent()) {
       if ("DELETED".equals(old.get().getStatus())) throw bad("该练习已移除，请重新创建");

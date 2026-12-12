@@ -32,6 +32,7 @@ const VoiceRecordingPage = lazy(() => import('./pages/VoiceRecordingPage'));
 const TextInterviewTimeline = lazy(() => import('./components/TextInterviewTimeline'));
 const InterviewReviewPage = lazy(() => import('./pages/InterviewReviewPage'));
 const QuestionBookPage = lazy(() => import('./pages/QuestionBookPage'));
+const AlgorithmsPage = lazy(() => import('./pages/AlgorithmsPage'));
 const QuestionPracticePage = lazy(() => import('./pages/QuestionPracticePage'));
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const InterviewHubPage = lazy(() => import('./pages/InterviewHubPage'));
@@ -245,6 +246,8 @@ function App() {
             <Route path={ROUTE_PATTERNS.voiceRecordings} element={<VoiceRecordingPage />} />
             <Route path={ROUTE_PATTERNS.interviewReview} element={<InterviewReviewPage />} />
             <Route path={ROUTE_PATTERNS.questionBook} element={<QuestionBookPage />} />
+            <Route path={ROUTE_PATTERNS.algorithms} element={<AlgorithmsPage />} />
+            <Route path={ROUTE_PATTERNS.algorithm} element={<AlgorithmsPage />} />
             <Route path={ROUTE_PATTERNS.questionBookEntry} element={<QuestionPracticePage />} />
 
             {/* 知识库管理 */}

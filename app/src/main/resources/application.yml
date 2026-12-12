@@ -94,6 +94,11 @@ spring:
 
 # Application custom configuration
 app:
+  algorithm:
+    enabled: ${ALGORITHM_ENABLED:false}
+    judge-url: ${ALGORITHM_JUDGE_URL:http://127.0.0.1:8091}
+    judge-token: ${ALGORITHM_JUDGE_TOKEN:}
+
   avatar:
     renderer:
       enabled: ${OPENTALKING_ENABLED:false}

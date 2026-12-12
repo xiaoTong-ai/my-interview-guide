@@ -30,4 +30,7 @@ frontend/playwright-report/
 skills-lock.json
 **/data/voice-staging/
 /data/opentalking*/
+/data/algorithm-judge/
 /app/hs_err_pid*.log
+
+/scripts/judge/__pycache__/

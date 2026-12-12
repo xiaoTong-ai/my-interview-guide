@@ -64,6 +64,7 @@ export default function QuestionPracticePage() {
     setMetadata({ favorite: data.entry.favorite, mastery: data.entry.mastery, questionType: data.entry.questionType, reasons: data.entry.reasons, topics: data.entry.topics });
     setTopics(data.entry.topics.join('，'));
   }, [data?.entry]);
+  useEffect(() => { if (data?.entry.sourceKind === 'ALGORITHM') navigate(ROUTES.algorithm(data.entry.questionKey), { replace: true }); }, [data?.entry, navigate]);
   useEffect(() => { setAnswer(''); dirty.current = false; }, [draft?.id]);
   useEffect(() => { if (!dirty.current && draft?.originalTranscript) setAnswer(draft.originalTranscript); }, [draft?.id, draft?.originalTranscript]);
 
@@ -123,7 +124,8 @@ export default function QuestionPracticePage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
         <h1 className="whitespace-pre-wrap text-xl font-semibold leading-8">{data.entry.question}</h1>
         <p className="mt-2 text-xs text-slate-500">{data.entry.automatic ? '可靠复盘自动收录' : '手动收藏'} · 已提交 {data.entry.practiceCount} 次练习</p>
-        {data.entry.textSessionId || data.entry.voiceSessionId ? <Link to={ROUTES.interviewReview(data.entry.sourceKind, data.entry.textSessionId ?? data.entry.voiceSessionId!)} className="mt-3 inline-block text-sm text-primary-600">查看原面试复盘</Link> : <p className="mt-3 text-xs text-slate-500">原面试记录已删除，题目快照和独立练习仍可使用。</p>}
+        {data.entry.questionType === 'ALGORITHM' && <Link className="mt-3 block text-primary-600" to={ROUTES.algorithms + '?q=' + encodeURIComponent(data.entry.topics[0] || '')}>查找相关算法编码练习</Link>}
+        {data.entry.textSessionId || data.entry.voiceSessionId ? <Link to={ROUTES.interviewReview(data.entry.sourceKind === 'VOICE' ? 'VOICE' : 'TEXT', data.entry.textSessionId ?? data.entry.voiceSessionId!)} className="mt-3 inline-block text-sm text-primary-600">查看原面试复盘</Link> : <p className="mt-3 text-xs text-slate-500">原面试记录已删除，题目快照和独立练习仍可使用。</p>}
         <details className="mt-4 text-sm"><summary className="cursor-pointer font-medium">原面试问题组与回答上下文</summary><div className="mt-3 space-y-3">{data.context.map(q => <div key={q.key} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-900/40"><p className="whitespace-pre-wrap font-medium">{q.parentKey ? '追问：' : '主问题：'}{q.question}</p><p className="mt-2 whitespace-pre-wrap leading-7 text-slate-500">{q.answer || '原面试未作答'}</p></div>)}</div></details>
       </section>
       {metadata && <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-700 dark:bg-slate-800">
