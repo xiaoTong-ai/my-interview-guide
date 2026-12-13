@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 export function pageTitle(path: string): string {
   const routes: [RegExp, string][] = [
+    [/^\/history\/\d+\/edit$/, '简历优化'],
     [/^\/login/, '登录'], [/^\/profile/, '个人资料'], [/^\/algorithms/, '算法练习'],
     [/^\/question-book/, '薄弱题本'], [/^\/interview-schedule/, '面试日程'],
     [/^\/knowledgebase\/chat/, '问答助手'], [/^\/knowledgebase-interview/, '知识库面试'],

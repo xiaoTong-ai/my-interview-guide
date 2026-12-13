@@ -254,6 +254,8 @@ app:
       fallback-max-extra-calls: ${APP_INTERVIEW_EVALUATION_FALLBACK_MAX_EXTRA_CALLS:6}
       fallback-min-groups: ${APP_INTERVIEW_EVALUATION_FALLBACK_MIN_GROUPS:2}
   resume:
+    rewrite:
+      timeout-seconds: ${APP_RESUME_REWRITE_TIMEOUT_SECONDS:90}
     upload-dir: ${java.io.tmpdir}/ai-interview/resumes
     allowed-types:
       - application/pdf

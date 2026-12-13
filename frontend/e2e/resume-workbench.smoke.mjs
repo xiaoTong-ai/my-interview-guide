@@ -1,0 +1,32 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch({headless:true, channel:"msedge"});
+const page = await browser.newPage({viewport:{width:1440,height:1120}});
+const errors=[]; page.on('pageerror', e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:5181/resume-workbench.html');
+await page.getByRole('heading',{name:'简历优化工作台'}).waitFor();
+await page.screenshot({path:'../docs/resume-workbench-desktop.png',fullPage:true});
+await page.getByRole('button',{name:'采纳此建议',exact:true}).click();
+if (!(await page.locator('#resume-paper').innerText()).includes('降低数据库')) throw Error('Apply failed');
+await page.getByRole('button',{name:'撤销修改',exact:true}).click();
+if ((await page.locator('#resume-paper').innerText()).includes('降低数据库')) throw Error('Undo failed');
+await page.getByRole('button',{name:'编辑内容',exact:true}).click();
+await page.getByLabel('姓名',{exact:true}).fill('测试姓名');
+await page.waitForTimeout(650);
+await page.reload();
+if (!(await page.locator('#resume-paper').innerText()).includes('测试姓名')) throw Error('Persistence failed');
+await page.getByRole('button',{name:'导出简历'}).click();
+const downloadWait=page.waitForEvent('download');
+await page.getByRole('button',{name:/Word 文档/}).click();
+const download=await downloadWait;
+await download.saveAs('../docs/resume-workbench-sample.docx');
+await page.evaluate(()=>localStorage.removeItem('resume-workbench-demo'));
+await page.reload();
+await page.setViewportSize({width:390,height:844});
+await page.screenshot({path:'../docs/resume-workbench-mobile.png',fullPage:true});
+const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
+if(overflow || errors.length) throw Error(JSON.stringify({overflow,errors}));
+await page.pdf({path:'../docs/resume-workbench-sample.pdf',format:'A4',preferCSSPageSize:true});
+console.log('PASS: apply, undo, edit, persistence, DOCX download, mobile overflow, PDF render; no browser errors');
+await browser.close();
+
+

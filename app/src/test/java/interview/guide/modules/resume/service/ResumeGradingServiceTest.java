@@ -16,6 +16,8 @@ import org.springframework.core.io.ResourceLoader;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.ai.converter.BeanOutputConverter;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -72,5 +74,23 @@ class ResumeGradingServiceTest {
         assertThatThrownBy(() -> service.analyzeResume("简历正文"))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("连接被重置");
+    }
+    @Test
+    @DisplayName("局部数字乱码不阻断模型分析，保留原文并返回真实评分")
+    void shouldAnalyzeReadableResumeWithCorruptCharacters() {
+        when(structuredOutputInvoker.invoke(any(), anyString(), anyString(), any(), any(),
+            anyString(), anyString(), any())).thenAnswer(call -> {
+                BeanOutputConverter<?> converter = call.getArgument(3);
+                return converter.convert("""
+                    {"overallScore":73,"scoreDetail":{"contentScore":18,"structureScore":15,
+                    "skillMatchScore":20,"expressionScore":10,"projectScore":10},
+                    "summary":"项目经验可读，英语等级字符需核实","strengths":["有项目经验"],"suggestions":[]}
+                    """);
+            });
+        String source = "熟悉 Java 与 Redis，具备项目经验，英语 CET-�";
+        var result = service.analyzeResume(source);
+        assertThat(result.overallScore()).isEqualTo(73);
+        assertThat(result.originalText()).isEqualTo(source);
+        assertThat(result.summary()).contains("需核实");
     }
 }

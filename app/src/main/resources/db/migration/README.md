@@ -52,3 +52,17 @@
 自动验证：后端运行 `./gradlew :app:test --no-daemon`；前端运行 `pnpm run build` 和
 `pnpm run test:e2e -- e2e/recordings.spec.ts e2e/auth.spec.ts e2e/voice-interview.spec.ts e2e/voice-connection.spec.ts`。
 使用 npm 时将 `pnpm` 替换为 `npm`；浏览器测试需要已安装 Playwright Chromium。
+
+## 简历在线优化工作台
+
+`V20261217__resume_workbench.sql` 新增独立的 `resume_revisions` 表，保存结构化内容快照、内容 SHA-256、模板、采纳记录以及该版本的分析任务与结果。通过 `resume_id` 外键关联原稿，删除原稿时级联清理。
+
+- Flyway 在应用启动时自动迁移，Hibernate 继续使用 validate；无需手动执行 SQL。
+- 旧简历不会批量调用模型；首次进入工作台后，由用户点击「创建编辑草稿」触发整理。
+- 草稿分析使用独立 Redis Stream `resume:draft:analysis:stream`，复用生产/消费模板；已删除实体跳过，失败最多重试三次。执行代次令牌防止旧消费者覆盖结果。
+- 入队失败显示失败状态；卡住超过十分钟的任务支持页面手动重试。保存和分析分别使用短事务，模型调用位于事务外。
+
+
+`V20261218__resume_rewrite_tasks.sql` 为简历版本增加独立的改写任务状态、建议索引、执行令牌、开始时间和错误信息。改写使用 `resume:rewrite:stream`，只处理单条建议的局部替换。默认总时限 90 秒，`APP_RESUME_REWRITE_TIMEOUT_SECONDS` 可在 10–180 秒范围配置。任务超时和失败支持页面手动重试；进程中断的任务会按截止时间显示失败，旧令牌结果不能覆盖新一轮任务。
+
+模块化表单数据存储于既有 `content_json` 的 `layout` 字段，不增加业务表，旧版纯正文和分字段快照继续兼容。升级后通过 Flyway 正常自动迁移，无需手动运行 SQL。

@@ -1,6 +1,9 @@
 package interview.guide.modules.resume.service;
 
 import interview.guide.infrastructure.file.ContentTypeDetectionService;
+import java.io.IOException;
+import interview.guide.common.exception.BusinessException;
+import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.file.DocumentParseService;
 import interview.guide.infrastructure.file.FileStorageService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ResumeParseService {
 
     private final DocumentParseService documentParseService;
+    private final ResumePdfTextRecovery textRecovery;
     private final ContentTypeDetectionService contentTypeDetectionService;
     private final FileStorageService storageService;
 
@@ -29,7 +33,11 @@ public class ResumeParseService {
      */
     public String parseResume(MultipartFile file) {
         log.info("开始解析简历文件: {}", file.getOriginalFilename());
-        return documentParseService.parseContent(file);
+        try {
+            return parseResume(file.getBytes(), file.getOriginalFilename());
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.RESUME_PARSE_FAILED, "读取简历失败", e);
+        }
     }
 
     /**
@@ -41,7 +49,7 @@ public class ResumeParseService {
      */
     public String parseResume(byte[] fileBytes, String fileName) {
         log.info("开始解析简历文件（从字节数组）: {}", fileName);
-        return documentParseService.parseContent(fileBytes, fileName);
+        return textRecovery.recover(fileBytes, fileName, documentParseService.parseContent(fileBytes, fileName));
     }
 
     /**
@@ -53,7 +61,7 @@ public class ResumeParseService {
      */
     public String downloadAndParseContent(String storageKey, String originalFilename) {
         log.info("从存储下载并解析简历文件: {}", originalFilename);
-        return documentParseService.downloadAndParseContent(storageService, storageKey, originalFilename);
+        return parseResume(storageService.downloadFile(storageKey), originalFilename);
     }
 
     /**

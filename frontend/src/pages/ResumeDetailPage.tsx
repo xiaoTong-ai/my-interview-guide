@@ -1,6 +1,7 @@
 import ActionFeedback from '../components/ActionFeedback';
 import {useCallback, useEffect, useState} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
+import { ROUTES } from '../constants/routes';
 import {AnimatePresence, motion} from 'framer-motion';
 import {historyApi, InterviewDetail, ResumeDetail} from '../api/history';
 import AnalysisPanel from '../components/AnalysisPanel';
@@ -20,6 +21,7 @@ type DetailViewType = 'list' | 'interviewDetail';
 
 export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }: ResumeDetailPageProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [actionError, setActionError] = useState('');
   const [retryAction, setRetryAction] = useState<(() => void) | undefined>();
   const [resume, setResume] = useState<ResumeDetail | null>(null);
@@ -277,6 +279,7 @@ export default function ResumeDetailPage({ resumeId, onBack, onStartInterview }:
               {exporting === selectedInterview.sessionId ? '导出中...' : '导出 PDF'}
             </motion.button>
           )}
+          {detailView !== 'interviewDetail' && <button className="btn-secondary" disabled={!resume?.resumeText} onClick={() => navigate(ROUTES.resumeWorkbench(resumeId))}>在线优化简历</button>}
           {detailView !== 'interviewDetail' && (
             <motion.button
               onClick={() => onStartInterview(resumeId)}

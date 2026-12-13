@@ -132,6 +132,33 @@ class AnalyzeStreamTest {
     }
 
     @Test
+    @DisplayName("已有可读正文含局部乱码时继续分析，不重新下载并陷入重试")
+    void shouldAnalyzeReadableTextWithReplacementCharacters() {
+      String text = "Java 后端项目经历，英语 CET-�";
+      when(resumeRepository.findById(5L)).thenReturn(Optional.of(resume(text, "resume/5", "a.pdf")));
+      when(gradingService.analyzeResume(text)).thenReturn(analysis());
+      when(resumeRepository.heartbeatAnalyzeProcessing(anyLong(), anyString(), any())).thenReturn(1);
+      consumer.processBusiness(payload());
+      consumer.markCompleted(payload());
+      verify(parseService, never()).downloadAndParseContent(anyString(), anyString());
+      verify(persistenceService).saveAnalysisIfOwned(anyLong(), anyString(), any(ResumeAnalysisResponse.class));
+      verify(resumeRepository).completeAnalyzeIfProcessing(anyLong(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("缺失正文从原文件恢复后仍有局部乱码时，可读正文仍进入分析")
+    void shouldAnalyzeRecoveredReadableTextWithReplacementCharacters() {
+      String text = "Java 项目与教育经历，CET-�";
+      when(resumeRepository.findById(5L)).thenReturn(Optional.of(resume(null, "resume/5", "a.pdf")));
+      when(parseService.downloadAndParseContent("resume/5", "a.pdf")).thenReturn(text);
+      when(gradingService.analyzeResume(text)).thenReturn(analysis());
+      when(resumeRepository.heartbeatAnalyzeProcessing(anyLong(), anyString(), any())).thenReturn(1);
+      consumer.processBusiness(payload());
+      verify(persistenceService).updateResumeText(5L, text);
+      verify(persistenceService).saveAnalysisIfOwned(anyLong(), anyString(), any(ResumeAnalysisResponse.class));
+    }
+
+    @Test
     @DisplayName("分析失败时向上抛出，且不落库占位报告")
     void shouldPropagateGradingFailureAndNotPersist() {
       when(resumeRepository.findById(5L))

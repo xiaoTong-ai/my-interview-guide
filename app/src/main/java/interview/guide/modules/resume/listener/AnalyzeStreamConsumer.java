@@ -150,7 +150,7 @@ public class AnalyzeStreamConsumer extends AbstractStreamConsumer<AnalyzeStreamC
 
         String resumeText = resume.getResumeText();
         if (isBlank(resumeText)) {
-            // 历史数据正文为空时，从 RustFS 恢复文本并以独立短事务回填后再分析
+            // 仅正文缺失时恢复；局部字符识别异常不能阻断已有可读正文的分析
             resumeText = parseService.downloadAndParseContent(
                 resume.getStorageKey(), resume.getOriginalFilename());
             // 下载 + 解析完成心跳

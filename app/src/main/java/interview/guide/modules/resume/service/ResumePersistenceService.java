@@ -10,6 +10,7 @@ import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeAnalysisRepository;
 import interview.guide.modules.resume.repository.ResumeRepository;
+import interview.guide.modules.resume.repository.ResumeRevisionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ResumePersistenceService {
 
+    private final ResumeRevisionRepository revisionRepository;
     private final ResumeRepository resumeRepository;
     private final ResumeAnalysisRepository analysisRepository;
     private final ObjectMapper objectMapper;
@@ -226,6 +228,7 @@ public class ResumePersistenceService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void deleteResume(Long id) {
+        revisionRepository.deleteByResumeId(id);
         Optional<ResumeEntity> resumeOpt = resumeRepository.findById(id);
         if (resumeOpt.isEmpty()) {
             throw new BusinessException(ErrorCode.RESUME_NOT_FOUND);

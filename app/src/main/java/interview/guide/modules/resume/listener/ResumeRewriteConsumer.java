@@ -1,0 +1,69 @@
+package interview.guide.modules.resume.listener;
+
+import interview.guide.common.async.AbstractStreamConsumer;
+import interview.guide.common.constant.AsyncTaskStreamConstants;
+import interview.guide.common.exception.BusinessException;
+import interview.guide.infrastructure.redis.RedisService;
+import interview.guide.modules.resume.service.ResumeRevisionStore;
+import interview.guide.modules.resume.service.ResumeRevisionStore.RewriteJobDTO;
+import interview.guide.modules.resume.service.ResumeRewriteProperties;
+import interview.guide.modules.resume.service.ResumeWorkbenchAiService;
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import interview.guide.common.log.ErrorLogSanitizer;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.redisson.api.stream.StreamMessageId;
+import org.springframework.stereotype.Component;
+
+@Slf4j
+@Component
+public class ResumeRewriteConsumer extends AbstractStreamConsumer<RewriteJobDTO> {
+  private final ResumeRevisionStore store;
+  private final ResumeWorkbenchAiService ai;
+  private final ResumeRewriteProperties properties;
+  private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 2, 30, TimeUnit.SECONDS,
+      new ArrayBlockingQueue<>(4), r -> { var thread = new Thread(r, "resume-rewrite-call"); thread.setDaemon(true); return thread; },
+      new ThreadPoolExecutor.AbortPolicy());
+  public ResumeRewriteConsumer(RedisService redis, ResumeRevisionStore store,
+      ResumeWorkbenchAiService ai, ResumeRewriteProperties properties) {
+    super(redis); this.store = store; this.ai = ai; this.properties = properties;
+  }
+  @PreDestroy public void closeCalls() { executor.shutdownNow(); }
+  @Override protected String taskDisplayName() { return "简历局部改写"; }
+  @Override protected String streamKey() { return AsyncTaskStreamConstants.RESUME_REWRITE_STREAM; }
+  @Override protected String groupName() { return AsyncTaskStreamConstants.RESUME_REWRITE_GROUP; }
+  @Override protected String consumerPrefix() { return "resume-rewrite-"; }
+  @Override protected String threadName() { return "resume-rewrite-consumer"; }
+  @Override protected RewriteJobDTO parsePayload(StreamMessageId id, Map<String, String> data) {
+    return new RewriteJobDTO(Long.valueOf(data.get(AsyncTaskStreamConstants.FIELD_REVISION_ID)),
+        data.get(AsyncTaskStreamConstants.FIELD_REWRITE_TOKEN), Integer.parseInt(data.get(AsyncTaskStreamConstants.FIELD_SUGGESTION_INDEX)));
+  }
+  @Override protected String payloadIdentifier(RewriteJobDTO task) { return "revisionId=" + task.id(); }
+  @Override protected boolean shouldSkip(RewriteJobDTO task) { return store.task(task.id()).isEmpty(); }
+  @Override protected void markProcessing(RewriteJobDTO task) { }
+  @Override protected boolean tryMarkProcessing(RewriteJobDTO task) { return store.claimRewrite(task); }
+  @Override protected void processBusiness(RewriteJobDTO task) {
+    var snapshot = store.task(task.id()); if (snapshot.isEmpty()) return;
+    var future = executor.submit(() -> ai.rewriteOne(snapshot.get().content(), snapshot.get().analysis(), task.index()));
+    try {
+      var suggestion = future.get(Math.max(10, properties.getTimeoutSeconds()), TimeUnit.SECONDS);
+      store.finishRewrite(task, suggestion, null);
+    } catch (TimeoutException e) {
+      future.cancel(true); store.finishRewrite(task, null, "生成超时，请重试或自行编辑");
+    } catch (InterruptedException e) {
+      future.cancel(true); Thread.currentThread().interrupt(); store.finishRewrite(task, null, "生成已中断，请重试");
+    } catch (ExecutionException e) {
+      Throwable cause = e.getCause();
+      log.warn("简历改写失败: revisionId={}, error={}", task.id(), ErrorLogSanitizer.summarize(cause), ErrorLogSanitizer.forLogging(cause));
+      store.finishRewrite(task, null, cause instanceof BusinessException ? cause.getMessage() : "生成失败，请重试或自行编辑");
+    }
+  }
+  @Override protected void markCompleted(RewriteJobDTO task) { }
+  @Override protected void markFailed(RewriteJobDTO task, String error) { store.finishRewrite(task, null, error); }
+  @Override protected void retryMessage(RewriteJobDTO task, int retry) { store.finishRewrite(task, null, "生成失败，请重试"); }
+}

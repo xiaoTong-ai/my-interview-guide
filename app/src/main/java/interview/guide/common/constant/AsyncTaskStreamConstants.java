@@ -6,6 +6,14 @@ package interview.guide.common.constant;
  */
 public final class AsyncTaskStreamConstants {
 
+    public static final String RESUME_REWRITE_STREAM = "resume:rewrite:stream";
+    public static final String RESUME_REWRITE_GROUP = "resume-rewrite";
+    public static final String FIELD_REWRITE_TOKEN = "rewriteToken";
+    public static final String FIELD_SUGGESTION_INDEX = "suggestionIndex";
+    public static final String RESUME_DRAFT_STREAM = "resume:draft:analysis:stream";
+    public static final String RESUME_DRAFT_GROUP = "resume-draft-analysis";
+    public static final String FIELD_REVISION_ID = "revisionId";
+
     private AsyncTaskStreamConstants() {
         // 私有构造函数，防止实例化
     }

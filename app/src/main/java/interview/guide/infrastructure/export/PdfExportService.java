@@ -51,7 +51,7 @@ public class PdfExportService {
     /**
      * 使用中文字体，并为其缺少的带圈编号等字符提供内嵌回退字体。
      */
-    private void configureFonts(Document document) {
+    void configureFonts(Document document) {
         FontProvider fontProvider = new FontProvider();
         fontProvider.setFontSelectorStrategyFactory(new BestMatchFontSelectorStrategyFactory());
         registerFont(fontProvider, "fonts/ZhuqueFangsong-Regular.ttf", "report-cjk");

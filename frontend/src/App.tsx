@@ -18,6 +18,7 @@ const UploadPage = lazy(() => import('./pages/UploadPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const HistoryList = lazy(() => import('./pages/HistoryPage'));
+const ResumeWorkbenchPage = lazy(() => import('./pages/ResumeWorkbenchPage'));
 const ResumeDetailPage = lazy(() => import('./pages/ResumeDetailPage'));
 const Interview = lazy(() => import('./pages/InterviewPage'));
 const InterviewHistoryPage = lazy(() => import('./pages/InterviewHistoryPage'));
@@ -228,6 +229,7 @@ function App() {
 
             {/* 简历详情 */}
             <Route path="history/:resumeId" element={<ResumeDetailWrapper />} />
+            <Route path={ROUTE_PATTERNS.resumeWorkbench} element={<ResumeWorkbenchPage />} />
 
             {/* 面试中心 */}
             <Route path="interview-hub" element={<InterviewHubPage />} />

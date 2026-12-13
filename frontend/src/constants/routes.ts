@@ -24,10 +24,13 @@ export const ROUTES = {
   interviewSession: (sessionId: string) => `/interview/session/${sessionId}`,
   resumeUpload: '/upload',
   resumeHistory: '/history',
+  resumeDetail: (id: number) => `/history/${id}`,
+  resumeWorkbench: (id: number) => `/history/${id}/edit`,
   knowledgebaseUpload: '/knowledgebase/upload',
 } as const;
 
 export const ROUTE_PATTERNS = {
+  resumeWorkbench: 'history/:resumeId/edit',
   algorithms: 'algorithms',
   algorithm: 'algorithms/:id',
   questionBook: 'question-book',
