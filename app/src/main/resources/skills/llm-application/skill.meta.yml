@@ -1,0 +1,22 @@
+displayName: 大模型应用开发
+display:
+  icon: 💻
+  gradient: from-blue-500 to-cyan-500
+  iconBg: bg-blue-100 dark:bg-blue-900/30
+  iconColor: text-blue-600 dark:text-blue-400
+categories:
+  - key: LLM_APPLICATION_1
+    label: 模型接入与结构化输出
+    priority: CORE
+  - key: LLM_APPLICATION_2
+    label: RAG 与检索质量
+    priority: CORE
+  - key: LLM_APPLICATION_3
+    label: 应用评测与安全
+    priority: CORE
+  - key: LLM_APPLICATION_4
+    label: 延迟成本与可靠性
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目经历
+    priority: ALWAYS_ONE

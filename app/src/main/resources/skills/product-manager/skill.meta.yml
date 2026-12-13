@@ -1,0 +1,22 @@
+displayName: 产品经理
+display:
+  icon: 💻
+  gradient: from-blue-500 to-cyan-500
+  iconBg: bg-blue-100 dark:bg-blue-900/30
+  iconColor: text-blue-600 dark:text-blue-400
+categories:
+  - key: PRODUCT_MANAGER_1
+    label: 用户研究与需求分析
+    priority: CORE
+  - key: PRODUCT_MANAGER_2
+    label: 产品设计与优先级
+    priority: CORE
+  - key: PRODUCT_MANAGER_3
+    label: 数据指标与实验
+    priority: CORE
+  - key: PRODUCT_MANAGER_4
+    label: 项目推进与协作
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目经历
+    priority: ALWAYS_ONE

@@ -78,6 +78,7 @@ export default function InterviewHubPage() {
           title: getTemplateName(s.roleType, allSkills) || '语音面试',
           mediaMode: s.mediaMode,
           status: s.status,
+          evaluateStatus: s.evaluateStatus,
           overallScore: typeof s.overallScore === 'number' && Number.isFinite(s.overallScore) ? s.overallScore : null,
           createdAt: s.createdAt,
           voiceSessionId: s.sessionId,

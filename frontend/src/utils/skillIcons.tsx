@@ -1,4 +1,5 @@
 import type { IconType } from 'react-icons';
+import { Server, Layers, Database, BrainCircuit, Cpu, Gamepad2, ClipboardList, MessagesSquare } from 'lucide-react';
 import {
   SiOpenjdk,
   SiReact,
@@ -20,6 +21,14 @@ import {
  * 未命中的 skill 使用后端返回的 emoji 作为兜底
  */
 const SKILL_ICON_MAP: Record<string, IconType> = {
+  'backend': Server,
+  'fullstack': Layers,
+  'data-development': Database,
+  'algorithm-engineer': BrainCircuit,
+  'llm-application': MessagesSquare,
+  'embedded': Cpu,
+  'game-development': Gamepad2,
+  'product-manager': ClipboardList,
   'java-backend': SiOpenjdk,
   'frontend': SiReact,
   'python-backend': SiPython,

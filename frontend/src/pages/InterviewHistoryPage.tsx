@@ -752,7 +752,6 @@ export default function InterviewHistoryPage({
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-400 dark:text-slate-500">#{item.id.slice(-8)}</p>
                         </div>
                       </div>
                     </td>

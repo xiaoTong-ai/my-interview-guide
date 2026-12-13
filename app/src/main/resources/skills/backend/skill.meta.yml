@@ -1,0 +1,22 @@
+displayName: 后端开发
+display:
+  icon: 💻
+  gradient: from-blue-500 to-cyan-500
+  iconBg: bg-blue-100 dark:bg-blue-900/30
+  iconColor: text-blue-600 dark:text-blue-400
+categories:
+  - key: BACKEND_1
+    label: 服务端语言与运行时
+    priority: CORE
+  - key: BACKEND_2
+    label: 数据库与事务
+    priority: CORE
+  - key: BACKEND_3
+    label: 缓存与消息队列
+    priority: CORE
+  - key: BACKEND_4
+    label: 接口与分布式系统
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目经历
+    priority: ALWAYS_ONE

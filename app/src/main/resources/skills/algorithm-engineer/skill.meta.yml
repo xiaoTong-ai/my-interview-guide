@@ -1,0 +1,22 @@
+displayName: 算法工程师
+display:
+  icon: 💻
+  gradient: from-blue-500 to-cyan-500
+  iconBg: bg-blue-100 dark:bg-blue-900/30
+  iconColor: text-blue-600 dark:text-blue-400
+categories:
+  - key: ALGORITHM_ENGINEER_1
+    label: 机器学习基础
+    priority: CORE
+  - key: ALGORITHM_ENGINEER_2
+    label: 模型训练与评估
+    priority: CORE
+  - key: ALGORITHM_ENGINEER_3
+    label: 特征与数据处理
+    priority: CORE
+  - key: ALGORITHM_ENGINEER_4
+    label: 算法部署与实验
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目经历
+    priority: ALWAYS_ONE

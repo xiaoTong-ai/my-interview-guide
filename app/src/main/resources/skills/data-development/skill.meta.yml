@@ -1,0 +1,22 @@
+displayName: 数据开发
+display:
+  icon: 💻
+  gradient: from-blue-500 to-cyan-500
+  iconBg: bg-blue-100 dark:bg-blue-900/30
+  iconColor: text-blue-600 dark:text-blue-400
+categories:
+  - key: DATA_DEVELOPMENT_1
+    label: SQL 与数据建模
+    priority: CORE
+  - key: DATA_DEVELOPMENT_2
+    label: 离线计算与数仓
+    priority: CORE
+  - key: DATA_DEVELOPMENT_3
+    label: 实时计算与流处理
+    priority: CORE
+  - key: DATA_DEVELOPMENT_4
+    label: 数据质量与治理
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目经历
+    priority: ALWAYS_ONE

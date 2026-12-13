@@ -7,7 +7,7 @@ import InterviewPageHeader from '../components/InterviewPageHeader';
 import type {InterviewQuestion, InterviewSession} from '../types/interview';
 import type {Difficulty} from '../components/UnifiedInterviewModal';
 import type {CategoryDTO} from '../api/skill';
-import { CUSTOM_SKILL_ID } from '../hooks/useInterviewConfig';
+import { CUSTOM_SKILL_ID, DEFAULT_SKILL_ID } from '../hooks/useInterviewConfig';
 import {resolveInterviewEntry} from './interviewEntry';
 
 interface Message {
@@ -64,7 +64,7 @@ export default function Interview({
 
   const questionCount = initialConfig?.questionCount ?? 8;
   const llmProvider = initialConfig?.llmProvider ?? '';
-  const skillId = initialConfig?.skillId ?? 'java-backend';
+  const skillId = initialConfig?.skillId ?? DEFAULT_SKILL_ID;
   const difficulty = initialConfig?.difficulty ?? 'mid';
   const customCategories = initialConfig?.customCategories;
   const jdText = initialConfig?.jdText;
@@ -268,7 +268,7 @@ export default function Interview({
             <button
               onClick={() => {
                 // 重试应按入口类型走对应路径：恢复失败必须重试恢复，
-                // 否则会用 resumeText="" 创建一个新的默认 java-backend 普通面试，
+                // 否则会用 resumeText="" 创建一个新的默认后端开发普通面试，
                 // 知识库面试场景下会让用户从错误页面突然跳进无关会话
                 const entry = resolveInterviewEntry(sessionIdToResume);
                 if (entry.type === 'resume') {

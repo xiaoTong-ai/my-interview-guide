@@ -43,6 +43,12 @@ public class InterviewSkillService {
 
     public static final String CUSTOM_SKILL_ID = "custom";
 
+    // 新建面试展示的方向；旧 Skill 仍加载以支持历史面试和参考资料。
+    private static final List<String> SELECTABLE_SKILL_IDS = List.of(
+        "backend", "frontend", "fullstack", "test-development", "data-development",
+        "algorithm-engineer", "llm-application", "embedded", "game-development",
+        "product-manager", "ai-agent-dev");
+
     private static final int MIN_JD_LENGTH = 50;
     private static final int MAX_CATEGORY_LABEL_LENGTH = 50;
     private static final int MAX_CATEGORY_KEY_LENGTH = 50;
@@ -133,8 +139,8 @@ public class InterviewSkillService {
     }
 
     public List<SkillDTO> getAllSkills() {
-        return presetRegistry.entrySet().stream()
-            .map(e -> toSkillDTO(e.getKey(), e.getValue()))
+        return SELECTABLE_SKILL_IDS.stream()
+            .map(this::getSkill)
             .toList();
     }
 
