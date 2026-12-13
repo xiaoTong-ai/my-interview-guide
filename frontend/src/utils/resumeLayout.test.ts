@@ -54,3 +54,11 @@ test('持续至今的经历正确识别日期',()=>{
  const layout=parseResumeLayout({...raw,documentText:'项目经历\n持续维护项目 2023.09 至今\n真实维护职责'});
  assert.equal(layout.sections[0].entries[0].startDate,'2023.09');assert.equal(layout.sections[0].entries[0].endDate,'至今');
 });
+
+test('旧的单片段术语建议采纳时也覆盖所有模块和所有出现位置',()=>{
+ const content={...raw,documentText:'专业技能\n熟悉Springboot与MySql\n项目经历\n使用SpringBoot和nacos、xx-job\nCET-4 CET-6'};
+ const patch:RewriteSuggestion={id:'terms',field:'documentText',issue:'技术术语大小写不一致',before:'nacos、xx-job',after:'Nacos、XXL-JOB',missingInformation:'统一修正为规范名称'};
+ const updated=applyRewrite(content,patch);
+ assert.match(updated.documentText!,/Spring Boot与MySQL/);assert.match(updated.documentText!,/Spring Boot和Nacos、XXL-JOB/);
+ assert.match(updated.documentText!,/CET-4 CET-6/);assert.equal(patchState(updated,patch),'applied');
+});

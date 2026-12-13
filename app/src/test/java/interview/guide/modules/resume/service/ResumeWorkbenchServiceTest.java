@@ -44,7 +44,7 @@ class ResumeWorkbenchServiceTest {
   ResumeWorkbenchService service;
   final String source = "XX  \r\n手机 xxx\n\n专业技能\n熟悉 Java\n";
   @BeforeEach void setup() {
-    service = new ResumeWorkbenchService(store, persistence, rewriteProducer, producer, storage, layoutExporter, new ResumePdfTextRecovery());
+    service = new ResumeWorkbenchService(store, persistence, rewriteProducer, producer, storage, layoutExporter, new ResumePdfTextRecovery(), exporter);
   }
   private ResumeEntity original() {
     var entity = new ResumeEntity(); entity.setId(1L); entity.setOriginalFilename("简历.pdf");
@@ -106,7 +106,7 @@ class ResumeWorkbenchServiceTest {
   @Test @DisplayName("修复旧稿乱码保留用户已有修改与采纳状态，新增版本保留历史")
   void repairExistingDraft() {
     var recovery = mock(ResumePdfTextRecovery.class);
-    var service = new ResumeWorkbenchService(store, persistence, rewriteProducer, producer, storage, layoutExporter, recovery);
+    var service = new ResumeWorkbenchService(store, persistence, rewriteProducer, producer, storage, layoutExporter, recovery, exporter);
     var entity = original(); String broken = "英语 CET-�\n项目经历\n原项目";
     String repaired = broken.replace("�", "4"); entity.setResumeText(broken);
     when(persistence.findById(1L)).thenReturn(Optional.of(entity));

@@ -40,6 +40,11 @@ public class ResumeWorkbenchAiService {
     }
     var advice = analysis.suggestions().get(index);
     String source = content.text();
+    if (ResumeTerminology.applies(advice.issue() + " " + advice.recommendation())) {
+      String normalized = ResumeTerminology.normalize(source);
+      if (!source.equals(normalized)) return new RewriteSuggestionDTO(UUID.randomUUID().toString(),
+          "documentText", advice.issue(), source, normalized, advice.recommendation(), index);
+    }
     var fragments = ResumeRewriteLocator.fragments(source);
     var converter = new BeanOutputConverter<>(RewritePatchDTO.class);
     var result = invoker.invoke(registry.getChatClientOrDefault(null),

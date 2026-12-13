@@ -214,3 +214,15 @@ test('项目条目、描述块与自定义模块可以增删并保存，历史�
   await expect.poll(()=>server.rows()[0].content.layout?.sections.some(s=>s.title==='开源贡献')).toBe(false);
   expect(server.rows().some(row=>row.content.layout?.sections.some(s=>s.title==='开源贡献'))).toBe(true);
 });
+
+test('自动保存后仍可确认保存，并可下载 Word 文档',async({page})=>{
+  await setup(page);
+  await page.getByLabel('姓名',{exact:true}).fill('保存测试姓名');
+  await expect(page.locator('.rw-heading [role=status]')).toHaveText('已保存至服务器');
+  const saved=page.getByRole('button',{name:'已保存',exact:true});await expect(saved).toBeEnabled();await saved.click();
+  await expect(page.getByText('当前修改已保存至服务器。',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'导出简历',exact:true}).click();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'下载可编辑 Word 文档 (.docx)',exact:true}).click();
+  expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+});

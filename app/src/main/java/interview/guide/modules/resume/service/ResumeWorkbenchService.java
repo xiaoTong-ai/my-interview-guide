@@ -3,6 +3,7 @@ package interview.guide.modules.resume.service;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.export.OriginalResumeLayoutExporter;
+import interview.guide.infrastructure.export.ResumeDocumentExportService;
 import interview.guide.infrastructure.file.FileStorageService;
 import interview.guide.modules.resume.listener.ResumeDraftProducer;
 import interview.guide.modules.resume.listener.ResumeRewriteProducer;
@@ -24,6 +25,7 @@ public class ResumeWorkbenchService {
   private final FileStorageService storage;
   private final OriginalResumeLayoutExporter layoutExporter;
   private final ResumePdfTextRecovery textRecovery;
+  private final ResumeDocumentExportService documentExporter;
 
   public ResumeWorkbenchResponse open(Long id) {
     store.requireOwner(id);
@@ -73,8 +75,8 @@ public class ResumeWorkbenchService {
     var snapshot = store.get(id, revision);
     var resume = persistence.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
     if (resume.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-      if (!"pdf".equals(format)) throw new BusinessException(ErrorCode.BAD_REQUEST,
-          "PDF 原稿导出 Word 无法保证原排版，请导出保留原模板的 PDF");
+      if ("docx".equals(format)) return documentExporter.wordFromOriginal(snapshot.content(), original(id).bytes());
+      if (!"pdf".equals(format)) throw new BusinessException(ErrorCode.BAD_REQUEST, "仅支持 PDF 和 DOCX");
       snapshot.content().validateExport();
       return renderOriginal(id, snapshot.content());
     }

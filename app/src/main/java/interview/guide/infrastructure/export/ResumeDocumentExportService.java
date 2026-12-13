@@ -1,24 +1,30 @@
 package interview.guide.infrastructure.export;
 
+import com.itextpdf.kernel.colors.Color;
 import com.itextpdf.kernel.colors.DeviceRgb;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
+import com.itextpdf.layout.borders.Border;
+import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.element.Cell;
-import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.properties.TextAlignment;
-import interview.guide.modules.resume.model.ResumeLayoutDTO;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.modules.resume.model.ResumeContentDTO;
+import interview.guide.modules.resume.model.ResumeLayoutDTO;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +51,51 @@ public class ResumeDocumentExportService {
       log.error("导出简历失败: format={}", format, e);
       throw new BusinessException(ErrorCode.EXPORT_PDF_FAILED, "简历导出失败，请重试", e);
     }
+  }
+
+  public byte[] wordFromOriginal(ResumeContentDTO content, byte[] original) {
+    content.validateExport();
+    var style = ResumeSourceStyle.read(original);
+    try {
+      byte[] base = word(content, "classic");
+      var output = new ByteArrayOutputStream();
+      try (var input = new ZipInputStream(new ByteArrayInputStream(base));
+          var zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
+        ZipEntry item;
+        while ((item = input.getNextEntry()) != null) {
+          byte[] data = input.readAllBytes();
+          if (item.getName().equals("word/document.xml")) {
+            String xml = new String(data, StandardCharsets.UTF_8);
+            String family = style.fontName().contains("NotoSansSC") ? "Noto Sans SC" : style.fontName();
+            family = family.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
+            xml = xml.replace("w:ascii=\"Calibri\" w:eastAsia=\"微软雅黑\"", "w:ascii=\"" + family + "\" w:eastAsia=\"" + family + "\"");
+            var paragraphs = Pattern.compile("<w:p>.*?</w:p>", Pattern.DOTALL).matcher(xml);
+            var styled = new StringBuffer();
+            while (paragraphs.find()) {
+              String paragraph = paragraphs.group();
+              boolean sectionHeading = paragraph.contains("<w:sz w:val=\"26\"/>");
+              paragraph = paragraph.replace("w:color w:val=\"222222\"", "w:color w:val=\"" + rgbHex(sectionHeading ? style.headingInk() : style.ink()) + "\"");
+              if (sectionHeading && style.band() != null) paragraph = paragraph.replace("<w:pPr>",
+                  "<w:pPr><w:shd w:val=\"clear\" w:fill=\"" + rgbHex(style.band()) + "\"/>");
+              paragraphs.appendReplacement(styled, Matcher.quoteReplacement(paragraph));
+            }
+            paragraphs.appendTail(styled); xml = styled.toString();
+            xml = xml.replace("w:after=\"120\"", "w:after=\"30\"");
+            xml = xml.replace("<w:sz w:val=\"22\"/>", "<w:sz w:val=\"" + Math.round(style.bodySize() * 2) + "\"/>")
+                .replace("<w:sz w:val=\"26\"/>", "<w:sz w:val=\"" + Math.round(style.headingSize() * 2) + "\"/>")
+                .replace("<w:sz w:val=\"36\"/>", "<w:sz w:val=\"" + Math.round(style.nameSize() * 2) + "\"/>");
+            data = xml.getBytes(StandardCharsets.UTF_8);
+          }
+          zip.putNextEntry(new ZipEntry(item.getName())); zip.write(data); zip.closeEntry();
+        }
+      }
+      return output.toByteArray();
+    } catch (IOException e) { throw new BusinessException(ErrorCode.EXPORT_PDF_FAILED, "Word 导出失败，请重试", e); }
+  }
+
+  private String rgbHex(Color color) {
+    float[] rgb = color.getColorValue();
+    return String.format(Locale.ROOT, "%02X%02X%02X", Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255));
   }
 
   private byte[] pdf(ResumeContentDTO content, String template) {

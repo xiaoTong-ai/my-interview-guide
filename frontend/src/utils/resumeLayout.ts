@@ -1,3 +1,4 @@
+import { isTerminologyAdvice, normalizeTerminology } from './resumeTerminology.ts';
 import type { ResumeContent, ResumeEntry, ResumeLayout, ResumeSection, RewriteSuggestion } from '../types/resumeWorkbench';
 export const MODULES = [
   { kind: 'education', title: '教育背景' }, { kind: 'work', title: '工作经历' },
@@ -145,6 +146,7 @@ export function blocksText(blocks: EntryBlock[]): string {
 }
 export function patchState(content: ResumeContent, suggestion: RewriteSuggestion): 'ready' | 'missing' | 'applied' | 'stale' {
   if (!suggestion.after || !suggestion.before) return 'missing';
+  if (isTerminologyAdvice(suggestion.issue + ' ' + suggestion.missingInformation) && normalizeTerminology(contentText(content)) !== contentText(content)) return 'ready';
   const source = suggestion.field === 'documentText' ? contentText(content) : String(content[suggestion.field] ?? '');
   if (source.includes(suggestion.after)) return 'applied';
   if (source.includes(suggestion.before) && source.indexOf(suggestion.before) === source.lastIndexOf(suggestion.before)) return 'ready';
@@ -152,6 +154,10 @@ export function patchState(content: ResumeContent, suggestion: RewriteSuggestion
 }
 export function applyRewrite(content: ResumeContent, suggestion: RewriteSuggestion): ResumeContent {
   if (patchState(content, suggestion) !== 'ready') throw new Error('原文已修改或无法唯一定位，请重新生成改写');
+  if (isTerminologyAdvice(suggestion.issue + ' ' + suggestion.missingInformation)) {
+    const text = normalizeTerminology(contentText(content));
+    if (text !== contentText(content)) { const next = { ...content, documentText: text, layout: null }; return withLayout(next, parseResumeLayout(next)); }
+  }
   if (suggestion.field !== 'documentText') return { ...content, [suggestion.field]: String(content[suggestion.field]).replace(suggestion.before, suggestion.after), layout: null };
   const next = { ...content, documentText: contentText(content).replace(suggestion.before, () => suggestion.after), layout: null };
   return withLayout(next, parseResumeLayout(next));

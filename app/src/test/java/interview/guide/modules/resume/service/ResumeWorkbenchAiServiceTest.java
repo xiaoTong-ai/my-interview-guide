@@ -76,5 +76,15 @@ class ResumeWorkbenchAiServiceTest {
     assertThatThrownBy(() -> missing.rewriteOne(ResumeContentDTO.fromOriginal("原文"), analysis, 0))
         .isInstanceOf(ResumeRewriteException.class).extracting("reason").isEqualTo(ResumeRewriteException.Reason.NEEDS_INPUT);
   }
+  @Test @DisplayName("术语统一覆盖全文全部位置，不遗漏 Springboot 或后续项目")
+  void terminologyAcrossDocument() throws Exception {
+    var service = new ResumeWorkbenchAiService(mock(LlmProviderRegistry.class), mock(StructuredOutputInvoker.class), new DefaultResourceLoader());
+    var advice = new ResumeAnalysisResponse(62, null, "", List.of(), List.of(
+        new ResumeAnalysisResponse.Suggestion("表达", "中", "技术术语大小写不一致", "统一修正为规范名称：Spring Boot、MySQL、Nacos、XXL-JOB")), "");
+    String source = "专业技能\n熟悉Springboot、MySql\n项目经历\n使用 SpringBoot 和 nacos、xx-job\nCET-4 CET-6";
+    var result = service.rewriteOne(ResumeContentDTO.fromOriginal(source), advice, 0);
+    assertThat(result.before()).isEqualTo(source);
+    assertThat(result.after()).contains("熟悉Spring Boot、MySQL", "使用 Spring Boot 和 Nacos、XXL-JOB", "CET-4 CET-6");
+  }
 
 }

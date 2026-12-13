@@ -95,5 +95,19 @@ class ResumeDocumentExportServiceTest {
         if (entry.getName().equals("word/document.xml")) assertThat(xml).contains("示例大学", "抽奖系统", "接口开发").doesNotContain("旧正文");
       }
     }
+  }  @Test @DisplayName("PDF 原稿可以导出可编辑 Word，内容和原字体设置正确")
+  void editableWordFromPdf() throws Exception {
+    var input = content("真实职责与项目成果");
+    byte[] original = service.export(input, "blue", "pdf");
+    byte[] word = service.wordFromOriginal(input, original);
+    try (var zip = new ZipInputStream(new ByteArrayInputStream(word))) {
+      boolean found = false; ZipEntry item;
+      while ((item = zip.getNextEntry()) != null) if (item.getName().equals("word/document.xml")) {
+        String xml = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(xml).contains("真实职责与项目成果", "w:rFonts").doesNotContain("w:ascii=\"Calibri\""); found = true;
+      }
+      assertThat(found).isTrue();
+    }
   }
+
 }
