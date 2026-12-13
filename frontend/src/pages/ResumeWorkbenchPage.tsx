@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Download, Eye, FileText, History, Loader2, PencilLine, RefreshCw, Save, Sparkles, Undo2, X } from 'lucide-react';
 import ActionFeedback from '../components/ActionFeedback';
 import ResumeModuleEditor from '../components/ResumeModuleEditor';
-import ResumeDocumentPreview from '../components/ResumeDocumentPreview';
+import OriginalResumePreview from '../components/OriginalResumePreview';
 import { applyRewrite, patchState, contentText } from '../utils/resumeLayout';
 import { resumeWorkbenchApi as api } from '../api/resumeWorkbench';
 import { historyApi, type ResumeDetail } from '../api/history';
@@ -17,7 +17,6 @@ export default function ResumeWorkbenchPage() {
   const navigate = useNavigate();
   const [originalUrl, setOriginalUrl] = useState('');
   const [originalError, setOriginalError] = useState('');
-  const [previewOriginal, setPreviewOriginal] = useState(true);
   const [originalRetry, setOriginalRetry] = useState(0);
   const [original, setOriginal] = useState<ResumeDetail | null>(null);
   const [snapshot, setSnapshot] = useState<ResumeRevision | null>(null);
@@ -150,7 +149,7 @@ export default function ResumeWorkbenchPage() {
     try {
       const result = await api.fromOriginal(id, snapshot.revision);
       applySnapshot(result); setReference(result.analysis ? result : null); setUndo([]);
-      setPreviewOriginal(true); setTab('edit');
+      setTab('edit');
     } catch (e) { setError(e instanceof Error ? e.message : '载入原稿失败'); }
     finally { setBusy(''); }
   }
@@ -185,6 +184,29 @@ export default function ResumeWorkbenchPage() {
     const timer = setInterval(() => void poll(), 2000);
     return () => { cancelled = true; clearInterval(timer); };
   }, [id, reference?.revision, reference?.rewriteTask?.status]);
+  async function adopt(suggestion: Parameters<typeof applyRewrite>[1]) {
+    if (!content) return;
+    setBusy('adopt'); setError('');
+    try {
+      const next = applyRewrite(content, suggestion);
+      await api.preview(id, next);
+      setUndo(items => [...items.slice(-49), content]); setContent(next);
+      setAccepted(items => [...new Set([...items, suggestion.id])]);
+      setNotice('已采纳，原模板文字已更新。');
+    } catch (e) { setError(e instanceof Error ? e.message : '采纳失败，请重试'); }
+    finally { setBusy(''); }
+  }
+  async function repairText() {
+    setBusy('repair'); setError('');
+    try {
+      const current = await save(); if (!current) return;
+      const result = await api.repairText(id, current.revision);
+      applySnapshot(result);
+      setOriginal(await historyApi.getResumeDetail(id));
+      setNotice('已依据原文件字体映射恢复可验证字符，历史版本仍保留。');
+    } catch (e) { setError(e instanceof Error ? e.message : '字符恢复失败'); }
+    finally { setBusy(''); }
+  }
   async function analyze() {
     setBusy('analyze'); setError('');
     try {
@@ -220,7 +242,6 @@ export default function ResumeWorkbenchPage() {
   });
   const unmodified = content.documentText != null && content.documentText === original?.resumeText;
   const isPdf = !!original?.filename.toLowerCase().endsWith('.pdf');
-  const showOriginal = unmodified && isPdf && previewOriginal && template === 'blue';
   const suggestion = suggestions[active];
   const stale = dirty || !snapshot.analysis;
   const rewriteRunning = ['PENDING', 'PROCESSING'].includes(reference?.rewriteTask?.status ?? '');
@@ -232,7 +253,7 @@ export default function ResumeWorkbenchPage() {
     <div className="rw-breadcrumb"><Link to={ROUTES.resumeHistory}>简历管理</Link><span>›</span><button onClick={back}>简历详情</button><span>› 在线优化</span></div>
     <header className="rw-heading"><div><button className="btn-icon" aria-label="返回简历详情" onClick={back}><ArrowLeft size={18}/></button><div><h1>简历优化</h1><p>{original?.filename} · 版本 {snapshot.revision}</p></div></div><div className="rw-actions"><span role="status">{saving ? '正在保存…' : saveError ? '保存失败' : dirty ? '有未保存的修改' : '已保存至服务器'}</span><button className="btn-secondary" disabled={saving || !!busy} onClick={async () => { setError(''); try { await refreshHistory(); setTab('history'); } catch (e) { setError(e instanceof Error ? e.message : '获取版本失败'); } }}><History size={16}/>版本记录</button><button className="btn-primary" disabled={saving || !!busy} onClick={() => setExportOpen(true)}><Download size={16}/>导出简历</button></div></header>
     {notice && <div className="rw-success" role="status">{notice}<button onClick={() => setNotice('')} aria-label="关闭成功提示"><X size={14}/></button></div>}
-    {contentText(content).includes('\uFFFD') && <div className="rw-failure" role="alert"><span>正文存在无法识别的字符（�），数字可能在 PDF 提取时丢失。请对照原稿在对应模块校正；系统不会猜测替换成 4 或 6。</span><button className="btn-secondary" onClick={() => setTab('original')}>校对原文</button></div>}
+    {contentText(content).includes('\uFFFD') && <div className="rw-failure" role="alert"><span>正文含未识别字符，可从原文件字体映射重新恢复数字。无法验证的字符请对照原稿校正。</span><button className="btn-secondary" disabled={saving || !!busy} onClick={() => void repairText()}>修复数字解析</button><button className="btn-secondary" onClick={() => setTab('original')}>校对原文</button></div>}
     <ActionFeedback message={error} onDismiss={() => setError('')}/>
     <ActionFeedback message={saveError} onDismiss={() => setSaveError('')} onRetry={() => void save()}/>
     {saveError && <button className="btn-secondary mb-4" onClick={() => { if (window.confirm('请先复制未保存的内容。重新加载会丢弃当前修改，是否继续？')) { setSaveError(''); void load(); } }}>重新加载服务器版本</button>}
@@ -240,7 +261,7 @@ export default function ResumeWorkbenchPage() {
     {snapshot.status === 'FAILED' && <div role="alert" className="rw-failure"><span>{snapshot.error || '分析失败，草稿已保留'}</span><button className="btn-secondary" disabled={saving || !!busy} onClick={() => void analyze()}>重试分析</button></div>}
     <div className="rw-workspace"><section className="rw-editor"><div className="rw-tabs">{([['suggestions', 'AI 优化建议', Sparkles], ['edit', '编辑内容', PencilLine], ['original', '校对原文', FileText]] as const).map(([key, title, Icon]) => <button key={key} className={tab === key ? 'is-selected' : ''} onClick={() => setTab(key)}><Icon size={15}/>{title}</button>)}</div><div className="rw-editor-body" tabIndex={0} aria-label="简历编辑滚动区域">
     {tab === 'edit' && <ResumeModuleEditor content={content} active={editModule} onActive={setEditModule} onChange={next => { setUndo(items => [...items.slice(-49), content]); setContent(next); }}/>}
-    {tab === 'original' && <><h2>原稿文本</h2><p className="rw-muted">请核对姓名、日期、项目、工作经历和联系方式。原稿未被修改。</p>{content.documentText == null && <button className="btn-secondary mt-4" disabled={saving || !!busy} onClick={() => void restartOriginal()}>从原稿重新开始</button>}<div className="rw-original">{original?.resumeText || '原稿暂无可用文本'}</div></>}
+    {tab === 'original' && <><h2>原稿文本</h2><p className="rw-muted">请核对姓名、日期、项目、工作经历和联系方式。原稿未被修改。</p>{<button className="btn-secondary mt-4" disabled={saving || !!busy} onClick={() => void restartOriginal()}>从原稿重新开始</button>}<div className="rw-original">{original?.resumeText || '原稿暂无可用文本'}</div></>}
     {tab === 'suggestions' && <>
       <div className="rw-section-title"><h2>简历分析 · 改进建议</h2><small>{suggestions.length} 条建议</small></div>
       <p className="rw-muted">{reference ? `建议来自版本 ${reference.revision}，每次只生成一条局部改写。` : '以下建议来自原稿的简历分析。'}</p>
@@ -254,13 +275,17 @@ export default function ResumeWorkbenchPage() {
         <p className="rw-muted">{state === 'ready' ? '已定位原文，可以采纳；只替换上面的片段，其他内容保留。' : state === 'applied' ? '此建议已应用，可在编辑内容中继续调整。' : state === 'stale' ? '原文已修改或无法唯一定位，请重新分析后生成改写。' : rewriteRunning && currentRewrite ? '当前建议正在生成改写。' : '尚未生成候选内容，请先生成当前建议的改写；需要补充事实的建议请自行编辑。'}</p>
         {!canGenerate && !rewriteRunning && state !== 'ready' && <p className="rw-muted">{dirty || reference?.revision !== snapshot.revision ? '内容已变化，请保存并重新分析当前版本后再生成。' : !reference?.analysis ? '请先分析当前版本。' : ''}</p>}
         <div className="rw-rewrite-controls"><button className="btn-secondary" disabled={!canGenerate} onClick={() => void rewrite()}>{rewriteRunning && currentRewrite ? '正在生成…' : suggestion.after ? '重新生成当前改写' : '生成当前建议的改写'}</button></div>
-        <div className="rw-review-actions"><button className="btn-secondary" onClick={() => { setEditModule(adviceModule); setTab('edit'); }}>自行编辑</button><button className="btn-primary" disabled={state !== 'ready' || !!busy} onClick={() => { try { const next = applyRewrite(content, suggestion); setUndo(items => [...items.slice(-49), content]); setContent(next); setAccepted(items => [...new Set([...items, suggestion.id])]); setNotice('已采纳，编辑内容与预览已更新。'); } catch (e) { setError(e instanceof Error ? e.message : '采纳失败，请重试'); } }}><Check size={16}/>{state === 'applied' ? '已采纳' : '采纳此建议'}</button></div>
+        <div className="rw-review-actions"><button className="btn-secondary" onClick={() => { setEditModule(adviceModule); setTab('edit'); }}>自行编辑</button><button className="btn-primary" disabled={state !== 'ready' || !!busy} onClick={() => void adopt(suggestion)}><Check size={16}/>{state === 'applied' ? '已采纳' : '采纳此建议'}</button></div>
       </div>}
     </>}
     {tab === 'history' && <><h2>版本记录</h2><p className="rw-muted">恢复内容后会生成新版本，保留既有记录。</p>{versions.map(row => <div className="rw-version" key={row.id}><div><strong>版本 {row.revision}</strong><p>{new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false })} · {row.analysis ? `${row.analysis.overallScore} 分` : '未评估'}</p></div><button className="btn-secondary" disabled={row.revision === snapshot.revision || saving || !!busy} onClick={() => setRestore(row)}>恢复内容</button></div>)}</>}
     </div><footer className="rw-editor-footer"><span>原稿保留，放心修改</span><div><button className="btn-secondary" disabled={!undo.length || !!busy} onClick={() => { setContent(undo[undo.length - 1]); setUndo(items => items.slice(0, -1)); setAccepted([]); }}><Undo2 size={14}/>撤销</button><button className="btn-secondary" disabled={saving || !dirty || !!busy} onClick={() => void save()}><Save size={14}/>保存</button></div></footer></section>
-    <section className="rw-preview"><header><span><Eye size={16}/>实时预览 <small>A4</small></span><label>模板<select value={template} onChange={e => setTemplate(e.target.value as 'blue' | 'classic')}><option value="blue">简约蓝白</option><option value="classic">经典黑白</option></select></label></header><div className="rw-preview-mode">{unmodified && isPdf ? <button onClick={() => setPreviewOriginal(value => !value)}>{showOriginal ? '原稿 PDF · 保留原始排版（切换正文）' : '切换到原稿 PDF'}</button> : <span>{unmodified ? '原稿正文 · 内容原样保留' : '编辑后正文预览 · 按 A4 排版'}</span>}</div><div className={`rw-paper-wrap ${showOriginal ? 'rw-source-wrap' : ''}`} tabIndex={0} aria-label="简历预览滚动区域">{showOriginal ? originalUrl ? <iframe title="原始简历 PDF" className="rw-original-pdf" src={`${originalUrl}#toolbar=0&navpanes=0`}/> : <div className="rw-empty">{originalError || '正在加载原始 PDF…'}{originalError && <button className="btn-secondary" onClick={() => setOriginalRetry(n => n + 1)}>重试加载原稿</button>}</div> : <article className={`rw-paper ${template}`}><ResumeDocumentPreview content={content}/></article>}</div><footer>{showOriginal ? '原稿 PDF 未重新排版，未修改时导出 PDF 保留原文件。' : '编辑后导出采用正文排版，长简历按 A4 自动分页。'}</footer></section></div>
+    <section className="rw-preview"><header><span><Eye size={16}/>实时预览</span><span>原稿模板</span></header>
+      {isPdf ? <OriginalResumePreview id={id} content={content} originalUrl={originalUrl} unmodified={unmodified}/>
+        : <div className="rw-empty">当前文件格式暂不支持保留模板编辑，请使用 PDF 原稿。</div>}
+      {originalError && <div className="rw-failure" role="alert">{originalError}<button className="btn-secondary" onClick={() => setOriginalRetry(n => n + 1)}>重试加载原稿</button></div>}
+      <footer>预览与 PDF 导出使用相同样式，内容调整后自动换行、分页。</footer></section></div>
     {restore && <div className="rw-overlay"><section role="dialog" aria-modal="true" aria-labelledby="rw-restore"><h2 id="rw-restore">恢复版本 {restore.revision} 的内容？</h2><p>当前未保存的修改将被替换，恢复后另存为新版本。</p><div><button className="btn-secondary" onClick={() => setRestore(null)}>取消</button><button className="btn-primary" onClick={() => { setUndo(items => [...items, content]); setContent(restore.content); setTemplate(restore.template); setAccepted(restore.accepted); setRestore(null); setTab('edit'); }}>恢复到编辑区</button></div></section></div>}
-    {exportOpen && <div className="rw-overlay"><section role="dialog" aria-modal="true" aria-labelledby="rw-export"><button className="btn-icon rw-close" aria-label="关闭导出" disabled={!!busy} onClick={() => setExportOpen(false)}><X size={18}/></button><h2 id="rw-export">导出当前简历</h2><p>导出前会保存当前修改。请核实个人信息、经历和日期。</p>{error && <p role="alert">{error}</p>}{saveError && <p role="alert">{saveError}</p>}<button className="btn-secondary rw-export-option" disabled={saving || !!busy} onClick={() => void download('pdf')}><FileText size={18}/>{busy === 'pdf' ? '正在生成…' : '下载 PDF 文档'}</button><button className="btn-secondary rw-export-option" disabled={saving || !!busy} onClick={() => void download('docx')}><FileText size={18}/>{busy === 'docx' ? '正在生成…' : '下载可编辑 Word 文档 (.docx)'}</button><small>Word 使用基础排版，与 PDF 的分页可能略有差异。</small></section></div>}
+    {exportOpen && <div className="rw-overlay"><section role="dialog" aria-modal="true" aria-labelledby="rw-export"><button className="btn-icon rw-close" aria-label="关闭导出" disabled={!!busy} onClick={() => setExportOpen(false)}><X size={18}/></button><h2 id="rw-export">导出当前简历</h2><p>导出前会保存当前修改。请核实个人信息、经历和日期。</p>{error && <p role="alert">{error}</p>}{saveError && <p role="alert">{saveError}</p>}<button className="btn-secondary rw-export-option" disabled={saving || !!busy} onClick={() => void download('pdf')}><FileText size={18}/>{busy === 'pdf' ? '正在生成…' : '下载 PDF 文档'}</button><button className="btn-secondary rw-export-option" disabled={isPdf || saving || !!busy} onClick={() => void download('docx')}><FileText size={18}/>{busy === 'docx' ? '正在生成…' : '下载可编辑 Word 文档 (.docx)'}</button><small>PDF 原稿请导出 PDF，以保留原始风格和排版。</small></section></div>}
   </div>;
 }

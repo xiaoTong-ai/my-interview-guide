@@ -49,5 +49,32 @@ class ResumeWorkbenchAiServiceTest {
     var service = service("", "", "需要本人提供真实压测记录");
     assertThatThrownBy(() -> service.rewriteOne(ResumeContentDTO.fromOriginal("原文"), analysis, 0))
         .isInstanceOf(BusinessException.class).hasMessageContaining("真实压测记录");
+  }  @Test @DisplayName("空白和兼容字符差异仍生成可直接应用到原稿的补丁")
+  void normalizedModelCopy() throws Exception {
+    var result = service("熟悉Java和项目开发", "熟悉 Java 项目开发", "").rewriteOne(
+        ResumeContentDTO.fromOriginal("专业技能\n熟悉 Ｊａｖａ 和项⽬\n开发\n教育背景"), analysis, 0);
+    assertThat(result.before()).isEqualTo("熟悉 Ｊａｖａ 和项⽬\n开发");
+    assertThat(result.after()).isEqualTo("熟悉 Java 项目开发");
   }
+  @Test @DisplayName("优先使用系统编号，重复原文也能生成唯一补丁")
+  void usesServerFragmentId() throws Exception {
+    var invoker = mock(StructuredOutputInvoker.class);
+    doReturn(new ResumeWorkbenchAiService.RewritePatchDTO("", "负责接口实现", "", "fragment-4")).when(invoker)
+        .invoke(isNull(), anyString(), anyString(), any(), any(), anyString(), anyString(), any());
+    var service = new ResumeWorkbenchAiService(mock(LlmProviderRegistry.class), invoker, new DefaultResourceLoader());
+    String source = "项目甲\n负责接口开发\n项目乙\n负责接口开发";
+    var result = service.rewriteOne(ResumeContentDTO.fromOriginal(source), analysis, 0);
+    assertThat(source.replace(result.before(), result.after()))
+        .isEqualTo("项目甲\n负责接口开发\n项目乙\n负责接口实现");
+  }
+  @Test @DisplayName("超长输出和缺少事实使用不同原因码，不把事实不足当作可采纳改写")
+  void separatesOutputAndMissingFacts() throws Exception {
+    var invalid = service("原文", "文".repeat(8001), "");
+    assertThatThrownBy(() -> invalid.rewriteOne(ResumeContentDTO.fromOriginal("原文"), analysis, 0))
+        .isInstanceOf(ResumeRewriteException.class).extracting("reason").isEqualTo(ResumeRewriteException.Reason.INVALID_OUTPUT);
+    var missing = service("", "", "需本人确认真实指标");
+    assertThatThrownBy(() -> missing.rewriteOne(ResumeContentDTO.fromOriginal("原文"), analysis, 0))
+        .isInstanceOf(ResumeRewriteException.class).extracting("reason").isEqualTo(ResumeRewriteException.Reason.NEEDS_INPUT);
+  }
+
 }

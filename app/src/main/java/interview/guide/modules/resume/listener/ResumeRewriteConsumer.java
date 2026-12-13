@@ -3,20 +3,21 @@ package interview.guide.modules.resume.listener;
 import interview.guide.common.async.AbstractStreamConsumer;
 import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.common.exception.BusinessException;
+import interview.guide.common.log.ErrorLogSanitizer;
 import interview.guide.infrastructure.redis.RedisService;
-import interview.guide.modules.resume.service.ResumeRevisionStore;
 import interview.guide.modules.resume.service.ResumeRevisionStore.RewriteJobDTO;
+import interview.guide.modules.resume.service.ResumeRevisionStore;
+import interview.guide.modules.resume.service.ResumeRewriteException;
 import interview.guide.modules.resume.service.ResumeRewriteProperties;
 import interview.guide.modules.resume.service.ResumeWorkbenchAiService;
 import jakarta.annotation.PreDestroy;
-import lombok.extern.slf4j.Slf4j;
-import interview.guide.common.log.ErrorLogSanitizer;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.stream.StreamMessageId;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,7 @@ public class ResumeRewriteConsumer extends AbstractStreamConsumer<RewriteJobDTO>
   }
   @PreDestroy public void closeCalls() { executor.shutdownNow(); }
   @Override protected String taskDisplayName() { return "简历局部改写"; }
+  @Override protected String completionLogLabel() { return "message handled (business outcome logged separately)"; }
   @Override protected String streamKey() { return AsyncTaskStreamConstants.RESUME_REWRITE_STREAM; }
   @Override protected String groupName() { return AsyncTaskStreamConstants.RESUME_REWRITE_GROUP; }
   @Override protected String consumerPrefix() { return "resume-rewrite-"; }
@@ -53,13 +55,19 @@ public class ResumeRewriteConsumer extends AbstractStreamConsumer<RewriteJobDTO>
     try {
       var suggestion = future.get(Math.max(10, properties.getTimeoutSeconds()), TimeUnit.SECONDS);
       store.finishRewrite(task, suggestion, null);
+      log.info("Resume rewrite candidate generated and handled: revisionId={}, suggestionIndex={}", task.id(), task.index());
     } catch (TimeoutException e) {
       future.cancel(true); store.finishRewrite(task, null, "生成超时，请重试或自行编辑");
+      log.warn("Resume rewrite failed: revisionId={}, suggestionIndex={}, reason=TIMEOUT", task.id(), task.index());
     } catch (InterruptedException e) {
       future.cancel(true); Thread.currentThread().interrupt(); store.finishRewrite(task, null, "生成已中断，请重试");
+      log.warn("Resume rewrite failed: revisionId={}, suggestionIndex={}, reason=INTERRUPTED", task.id(), task.index());
     } catch (ExecutionException e) {
       Throwable cause = e.getCause();
-      log.warn("简历改写失败: revisionId={}, error={}", task.id(), ErrorLogSanitizer.summarize(cause), ErrorLogSanitizer.forLogging(cause));
+      String reason = cause instanceof ResumeRewriteException rejected ? rejected.reason().name()
+          : cause instanceof BusinessException ? "BUSINESS_REJECTED" : "MODEL_CALL_FAILED";
+      log.warn("Resume rewrite failed: revisionId={}, suggestionIndex={}, reason={}, error={}", task.id(), task.index(),
+          reason, ErrorLogSanitizer.summarize(cause), ErrorLogSanitizer.forLogging(cause));
       store.finishRewrite(task, null, cause instanceof BusinessException ? cause.getMessage() : "生成失败，请重试或自行编辑");
     }
   }

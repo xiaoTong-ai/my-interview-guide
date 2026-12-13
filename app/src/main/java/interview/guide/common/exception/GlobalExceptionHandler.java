@@ -1,8 +1,11 @@
 package interview.guide.common.exception;
 
 import interview.guide.common.log.ErrorLogSanitizer;
-
 import interview.guide.common.result.Result;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.SocketTimeoutException;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -15,9 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-
-import java.net.SocketTimeoutException;
-import java.util.stream.Collectors;
+import org.springframework.web.servlet.HandlerMapping;
 
 /**
  * 全局异常处理器
@@ -32,8 +33,13 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BusinessException.class)
     @ResponseStatus(HttpStatus.OK)
-    public Result<Void> handleBusinessException(BusinessException e) {
-        log.warn("业务异常: code={}", e.getCode());
+    public Result<Void> handleBusinessException(BusinessException e, HttpServletRequest request) {
+        Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        String origin = Arrays.stream(e.getStackTrace()).limit(2)
+            .map(StackTraceElement::toString).collect(Collectors.joining(" <- "));
+        log.warn("Business exception: code={}, method={}, route={}, error={}, origin={}",
+            e.getCode(), request.getMethod(), route == null ? "unmapped" : route,
+            ErrorLogSanitizer.summarize(e), origin);
         return Result.error(e.getCode(), e.getMessage());
     }
     

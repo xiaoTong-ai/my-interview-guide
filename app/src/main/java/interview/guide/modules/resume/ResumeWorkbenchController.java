@@ -3,6 +3,7 @@ package interview.guide.modules.resume;
 import interview.guide.common.annotation.RateLimit;
 import interview.guide.common.result.Result;
 import interview.guide.modules.resume.model.ResumeDraftRequest;
+import interview.guide.modules.resume.model.ResumeContentDTO;
 import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
 import interview.guide.modules.resume.service.ResumeRevisionStore;
 import interview.guide.modules.resume.service.ResumeWorkbenchService;
@@ -41,7 +42,7 @@ public class ResumeWorkbenchController {
   }
   @PutMapping
   public Result<ResumeWorkbenchResponse> save(@PathVariable Long id, @Valid @RequestBody ResumeDraftRequest request) {
-    return Result.success(store.save(id, request));
+    return Result.success(service.save(id, request));
   }
   @GetMapping("/versions")
   public Result<List<ResumeWorkbenchResponse>> versions(@PathVariable Long id) {
@@ -74,6 +75,18 @@ public class ResumeWorkbenchController {
         .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
             .filename(file.filename(), StandardCharsets.UTF_8).build().toString())
         .header("X-Content-Type-Options", "nosniff").body(file.bytes());
+  }
+  @PostMapping("/repair-text")
+  @RateLimit(dimension = RateLimit.Dimension.USER, count = 5)
+  public Result<ResumeWorkbenchResponse> repairText(@PathVariable Long id, @RequestParam int baseRevision) {
+    return Result.success(service.repairText(id, baseRevision));
+  }
+  @PostMapping("/preview")
+  @RateLimit(dimension = RateLimit.Dimension.USER, count = 60)
+  public ResponseEntity<byte[]> preview(@PathVariable Long id, @Valid @RequestBody ResumeContentDTO content) {
+    return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+        .header("X-Content-Type-Options", "nosniff").body(service.preview(id, content));
   }
   @GetMapping("/versions/{revision}/export")
   public ResponseEntity<byte[]> export(@PathVariable Long id, @PathVariable int revision, @RequestParam String format) {

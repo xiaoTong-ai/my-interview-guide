@@ -1,10 +1,18 @@
 package interview.guide.modules.resume.listener;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
+import ch.qos.logback.core.read.ListAppender;
+import interview.guide.common.async.AbstractStreamConsumer;
+import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.redis.RedisService;
@@ -12,12 +20,16 @@ import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeContentDTO;
 import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
 import interview.guide.modules.resume.service.ResumeRevisionStore;
+import interview.guide.modules.resume.service.ResumeRewriteException;
 import interview.guide.modules.resume.service.ResumeRewriteProperties;
 import interview.guide.modules.resume.service.ResumeWorkbenchAiService;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.stream.StreamMessageId;
+import org.slf4j.LoggerFactory;
 
 @DisplayName("异步改写失败与超时恢复")
 class ResumeRewriteConsumerTest {
@@ -44,5 +56,35 @@ class ResumeRewriteConsumerTest {
     var task = new ResumeRevisionStore.RewriteJobDTO(1L, "token", 0);
     try { consumer.processBusiness(task); verify(store).finishRewrite(task, null, "生成超时，请重试或自行编辑"); }
     finally { consumer.closeCalls(); }
+  }  @Test @DisplayName("业务失败后只记录消息已处理并正常 ACK；原因码可诊断但不泄露简历与模型解释")
+  void failedBusinessIsNotLoggedAsCompleted() throws Exception {
+    var redis = mock(RedisService.class); var store = mock(ResumeRevisionStore.class); var ai = mock(ResumeWorkbenchAiService.class);
+    var snapshot = mock(ResumeWorkbenchResponse.class);
+    when(store.task(1L)).thenReturn(Optional.of(snapshot));
+    when(store.claimRewrite(any())).thenReturn(true);
+    when(ai.rewriteOne(any(), any(), eq(0))).thenThrow(new ResumeRewriteException(
+        ResumeRewriteException.Reason.NEEDS_INPUT, "private-resume-and-model-reason"));
+    var consumer = new ResumeRewriteConsumer(redis, store, ai, new ResumeRewriteProperties());
+    var appender = new ListAppender<ILoggingEvent>(); appender.start();
+    Logger own = (Logger) LoggerFactory.getLogger(ResumeRewriteConsumer.class);
+    Logger base = (Logger) LoggerFactory.getLogger(AbstractStreamConsumer.class);
+    own.addAppender(appender); base.addAppender(appender);
+    try {
+      var method = AbstractStreamConsumer.class.getDeclaredMethod("processMessage", StreamMessageId.class, Map.class);
+      method.setAccessible(true); var id = new StreamMessageId(1, 0);
+      method.invoke(consumer, id, Map.of(AsyncTaskStreamConstants.FIELD_REVISION_ID, "1",
+          AsyncTaskStreamConstants.FIELD_REWRITE_TOKEN, "token", AsyncTaskStreamConstants.FIELD_SUGGESTION_INDEX, "0"));
+      verify(redis).streamAck(consumer.streamKey(), consumer.groupName(), id);
+      String logs = appender.list.stream().map(event -> event.getFormattedMessage()
+          + (event.getThrowableProxy() == null ? "" : ThrowableProxyUtil.asString(event.getThrowableProxy())))
+          .reduce("", (a, b) -> a + "\n" + b);
+      assertThat(logs).contains("reason=NEEDS_INPUT", "message handled")
+          .doesNotContain("task completed", "private-resume-and-model-reason");
+      verify(store).finishRewrite(new ResumeRevisionStore.RewriteJobDTO(1L, "token", 0), null,
+          "private-resume-and-model-reason");
+    } finally {
+      consumer.closeCalls(); own.detachAppender(appender); base.detachAppender(appender); appender.stop();
+    }
   }
+
 }

@@ -8,14 +8,16 @@ const fixture = (): ResumeRevision => ({
   analysis:{overallScore:62,summary:'建议突出个人贡献',strengths:[],suggestions:[{category:'项目',priority:'高',issue:'明确个人贡献',recommendation:'说明本人负责的接口与业务链路。'}]},
   suggestions:[],rewriteTask:{status:'IDLE',suggestionIndex:null,error:null,startedAt:null},
 });
-async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|'enqueue-failure'='success') {
+async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|'enqueue-failure'='success', text=originalText) {
   await mockAuthenticatedUser(page);
-  let rows: ResumeRevision[]= mode === 'empty' ? [] : [fixture()]; let jobs=0;let polls=0;
-  await page.route('**/api/resumes/42/detail',r=>r.fulfill({json:{code:200,message:'success',data:{id:42,filename:'原稿.pdf',resumeText:originalText,analyses:[],interviews:[]}}}));
+  const initial=fixture();initial.content.documentText=text;
+  let rows: ResumeRevision[]= mode === 'empty' ? [] : [initial]; let jobs=0;let polls=0;
+  await page.route('**/api/resumes/42/detail',r=>r.fulfill({json:{code:200,message:'success',data:{id:42,filename:'原稿.pdf',resumeText:text,analyses:[],interviews:[]}}}));
   await page.route('**/api/resumes/42/workbench**',async route=>{
     const url=new URL(route.request().url());const method=route.request().method();
     const success=(data:unknown)=>route.fulfill({json:{code:200,message:'success',data}});
     if(url.pathname.endsWith('/original'))return route.fulfill({body:Buffer.from('%PDF-1.4\n%%EOF'),contentType:'application/pdf'});
+    if(url.pathname.endsWith('/preview'))return route.fulfill({body:Buffer.from('%PDF-1.4\n%%EOF'),contentType:'application/pdf'});
     if(url.pathname.endsWith('/export'))return route.fulfill({body:Buffer.from('saved document'),contentType:'application/pdf'});
     if(url.pathname.endsWith('/rewrite')){
       expect(url.searchParams.get('suggestionIndex')).toBe('0');jobs++;polls=0;
@@ -57,10 +59,11 @@ test('单条异步改写完成后可以采纳，预览、模块表单及保存�
   await expect(page.locator('.rw-progress')).toContainText('正在生成第 1 条');
   await expect(page.getByRole('button',{name:'采纳此建议',exact:true})).toBeEnabled({timeout:15000});
   await page.getByRole('button',{name:'采纳此建议',exact:true}).click();
-  await expect(page.locator('.rw-paper')).toContainText('负责库存模块的接口设计与开发');
+  await expect(page.getByTitle('原模板简历 PDF')).toHaveAttribute('src',/^blob:/);
+  await expect(page.locator('.rw-paper')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'已采纳',exact:true})).toBeDisabled();
   await expect.poll(()=>server.rows()[0].revision).toBe(2);
-  expect(server.rows()[0].content.layout?.sections.find(s=>s.kind==='projects')?.entries[0].details).toContain('接口设计与开发');
+  expect(server.rows()[0].content.documentText).toContain('负责库存模块的接口设计与开发');
   await page.getByRole('button',{name:'编辑内容',exact:true}).click();
   await page.getByRole('navigation',{name:'简历内容模块'}).getByRole('button',{name:'项目经历',exact:true}).click();
   await expect(page.getByLabel('职责、项目描述与成果',{exact:true})).toHaveValue('负责库存模块的接口设计与开发');
@@ -91,33 +94,28 @@ test('原稿初始化不改文，模块表单识别教育和项目，字段编�
   await expect(page.getByLabel('姓名',{exact:true})).toHaveValue('张三');
   await expect(page.getByLabel('电话',{exact:true})).toHaveValue('13800000000');
   await expect(page.getByLabel('补充信息 / 未分类原文',{exact:true})).toHaveValue('QQ 12345');
-  await expect(page.getByTitle('原始简历 PDF')).toHaveAttribute('src',/^blob:/);
+  await expect(page.getByTitle('原模板简历 PDF')).toHaveAttribute('src',/^blob:/);
   expect(server.rows()[0].revision).toBe(1);expect(server.rows()[0].content.documentText).toBe(originalText);
   await page.getByRole('navigation',{name:'简历内容模块'}).getByRole('button',{name:'教育背景',exact:true}).click();
   await expect(page.getByLabel('学校名称',{exact:true})).toHaveValue('示例大学');
   await page.getByLabel('学校名称',{exact:true}).fill('更新后的大学');
-  await expect(page.locator('.rw-paper')).toContainText('更新后的大学');
+  await expect(page.getByTitle('原模板简历 PDF')).toHaveAttribute('src',/^blob:/);
   await expect.poll(()=>server.rows()[0].revision).toBe(2);
   expect(server.rows()[0].content.documentText).toContain('负责库存模块');
   const dims=await page.evaluate(()=>{const a=document.querySelector('.rw-editor')!,b=document.querySelector('.rw-preview')!;return[a.clientHeight,b.clientHeight,a.clientWidth,b.clientWidth];});
   expect(dims[0]).toBe(dims[1]);expect(dims[2]).toBe(dims[3]);
 });
 
-test('新增与删除经历、版本恢复、手机和深色布局均可用',async({page})=>{
+test('原文编辑继续可用，取消模板选择但允许编辑模块',async({page})=>{
   const server=await setup(page);
-  const tabs=page.getByRole('navigation',{name:'简历内容模块'});
-  await tabs.getByRole('button',{name:'项目经历',exact:true}).click();
-  await page.getByRole('button',{name:'新增条目',exact:true}).click();
-  await page.getByLabel('项目名称',{exact:true}).last().fill('新项目');
-  await expect.poll(()=>server.rows()[0].content.documentText?.includes('新项目')).toBe(true);
-  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'删除项目经历条目 2',exact:true}).click();
-  await expect(page.getByLabel('项目名称',{exact:true})).toHaveCount(1);
-  await expect(page.locator('.rw-heading [role=status]')).toHaveText('已保存至服务器');
-  await page.getByRole('button',{name:'版本记录',exact:true}).click();
-  await page.getByRole('button',{name:'恢复内容',exact:true}).last().click();await page.getByRole('button',{name:'恢复到编辑区',exact:true}).click();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.classList.add('dark'));
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'自定义模块',exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'简历内容模块'}).getByRole('button',{name:'原文编辑',exact:true}).click();
+  await page.getByLabel('原稿正文（仅修改文字）',{exact:true}).fill(originalText.replace('熟悉 Java','掌握 Java'));
+  await expect.poll(()=>server.rows()[0].content.documentText).toBe(originalText.replace('熟悉 Java','掌握 Java'));
+  await expect(page.getByTitle('原模板简历 PDF')).toHaveAttribute('src',/^blob:/);
+  await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:'../docs/resume-modules-mobile.png',fullPage:true});
 });
 
 test('保存冲突保留字段输入，并提供重试入口',async({page})=>{
@@ -134,6 +132,7 @@ test('导出请求使用包含模块字段的已保存版本',async({page})=>{
   await page.getByRole('button',{name:'下载 PDF 文档',exact:true}).click();await request;
   expect((await download).suggestedFilename()).toBe('简历-版本2.pdf');
   expect(server.rows()[0].content.layout?.basics.name).toBe('导出姓名');
+  expect(server.rows()[0].content.documentText).toContain('负责库存模块');
 });
 
 test('重新生成期间采纳旧候选，后台完成不能覆盖已保存的新版本',async({page})=>{
@@ -145,7 +144,8 @@ test('重新生成期间采纳旧候选，后台完成不能覆盖已保存的�
   await expect.poll(()=>server.rows()[0].revision).toBe(2);
   await expect(page.locator('.rw-progress')).toHaveCount(0,{timeout:15000});
   await expect(page.locator('.rw-heading')).toContainText('版本 2');
-  await expect(page.locator('.rw-paper')).toContainText('负责库存模块的接口设计与开发');
+  await expect(page.getByTitle('原模板简历 PDF')).toHaveAttribute('src',/^blob:/);
+  await expect(page.locator('.rw-paper')).toHaveCount(0);
 });
 
 test('正文已损坏时提示校对，不将乱码猜成数字',async({page})=>{
@@ -153,7 +153,64 @@ test('正文已损坏时提示校对，不将乱码猜成数字',async({page})=>
   const corrupted=fixture();corrupted.content.documentText='英语（CET-�）、英语（CET-�）';
   await page.route('**/api/resumes/42/workbench/versions',route=>route.fulfill({json:{code:200,message:'success',data:[corrupted]}}));
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('系统不会猜测替换成 4 或 6');
+  await expect(page.getByRole('alert')).toContainText('无法验证的字符请对照原稿校正');
   await page.getByRole('alert').getByRole('button',{name:'校对原文',exact:true}).click();
   await expect(page.getByRole('heading',{name:'原稿文本',exact:true})).toBeVisible();
+});
+
+test('原模板不支持候选时不能显示采纳成功或保存成另一套模板',async({page})=>{
+  const server=await setup(page);
+  await page.route('**/api/resumes/42/workbench/preview',r=>r.fulfill({json:{code:400,message:'原文件嵌入字体缺少新增字符',data:null}}));
+  await generate(page);
+  const adopt=page.getByRole('button',{name:'采纳此建议',exact:true});
+  await expect(adopt).toBeEnabled({timeout:15000}); await adopt.click();
+  await expect(page.getByRole('alert')).toContainText('原文件嵌入字体缺少新增字符');
+  expect(server.rows()[0].content.documentText).toBe(originalText);
+  expect(server.rows()[0].revision).toBe(1);
+  await expect(page.locator('.rw-paper')).toHaveCount(0);
+});
+
+test('三个项目与实习经历完整分栏，项目角色及日期均识别',async({page})=>{
+  const multi=originalText.replace('抽奖系统 2025.01 至 2026.01\n技术栈 Spring Boot\n负责库存模块',
+    '支付系统  Java后端开发 2023-10 ⾄ 2024-02\n项⽬描述：支付业务\n抽奖系统  Java后端开发 2024-05 ⾄ 2024-10\n项目职责：库存模块\n学习平台  后端开发 2023-10 ⾄ 2024-12\n负责课程模块\n⼯作经历\n某科技有限公司\n算法研究工程师 2023-06 ⾄ 2023-09\n在实习期间负责接口开发');
+  await setup(page,'success',multi);
+  const tabs=page.getByRole('navigation',{name:'简历内容模块'});
+  await tabs.getByRole('button',{name:'项目经历',exact:true}).click();
+  await expect(page.getByLabel('项目名称',{exact:true})).toHaveCount(3);
+  await expect(page.getByLabel('项目名称',{exact:true}).nth(0)).toHaveValue('支付系统');
+  await expect(page.getByLabel('开始时间',{exact:true}).nth(1)).toHaveValue('2024-05');
+  await expect(page.getByLabel('技术栈 / 项目角色',{exact:true}).nth(2)).toHaveValue('后端开发');
+  await tabs.getByRole('button',{name:'实习经历',exact:true}).click();
+  await expect(page.getByLabel('单位 / 经历名称',{exact:true})).toHaveValue('某科技有限公司');
+  await expect(page.getByLabel('职位 / 角色',{exact:true})).toHaveValue('算法研究工程师');
+});
+
+test('项目条目、描述块与自定义模块可以增删并保存，历史版本保留',async({page})=>{
+  const server=await setup(page);
+  const tabs=page.getByRole('navigation',{name:'简历内容模块'});
+  await tabs.getByRole('button',{name:'项目经历',exact:true}).click();
+  await page.getByRole('button',{name:'新增条目',exact:true}).click();
+  await expect(page.getByLabel('项目名称',{exact:true})).toHaveCount(2);
+  await page.getByLabel('项目名称',{exact:true}).last().fill('新增真实项目');
+  await page.getByLabel('添加内容块',{exact:true}).last().selectOption('项目描述');
+  await page.getByLabel('项目描述',{exact:true}).fill('新增项目描述和业务职责');
+  await page.getByLabel('添加内容块',{exact:true}).last().selectOption('项目成果');
+  await page.getByLabel('项目成果',{exact:true}).fill('本人核实的真实成果');
+  await expect.poll(()=>server.rows()[0].content.layout?.sections.find(s=>s.kind==='projects')?.entries.length).toBe(2);
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'删除项目成果块 2-2',exact:true}).click();
+  await expect(page.getByLabel('项目成果',{exact:true})).toHaveCount(0);
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'删除项目经历条目 1',exact:true}).click();
+  await expect(page.getByLabel('项目名称',{exact:true})).toHaveValue('新增真实项目');
+  await page.getByRole('button',{name:'自定义模块',exact:true}).click();
+  await page.getByLabel('模块名称',{exact:true}).fill('开源贡献');
+  await page.getByRole('button',{name:'添加模块',exact:true}).click();
+  await page.getByLabel('单位 / 经历名称',{exact:true}).fill('开源组件');
+  await expect.poll(()=>server.rows()[0].content.documentText?.includes('开源贡献')).toBe(true);
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'删除开源贡献模块',exact:true}).click();
+  await expect(tabs.getByRole('button',{name:'开源贡献',exact:true})).toHaveCount(0);
+  await expect.poll(()=>server.rows()[0].content.layout?.sections.some(s=>s.title==='开源贡献')).toBe(false);
+  expect(server.rows().some(row=>row.content.layout?.sections.some(s=>s.title==='开源贡献'))).toBe(true);
 });

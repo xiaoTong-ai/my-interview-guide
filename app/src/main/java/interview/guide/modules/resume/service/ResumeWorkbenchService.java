@@ -2,15 +2,15 @@ package interview.guide.modules.resume.service;
 
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
+import interview.guide.infrastructure.export.OriginalResumeLayoutExporter;
+import interview.guide.infrastructure.file.FileStorageService;
 import interview.guide.modules.resume.listener.ResumeDraftProducer;
 import interview.guide.modules.resume.listener.ResumeRewriteProducer;
-import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
 import interview.guide.modules.resume.model.ResumeContentDTO;
 import interview.guide.modules.resume.model.ResumeDraftRequest;
-import interview.guide.infrastructure.file.FileStorageService;
+import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
 import java.util.List;
 import java.util.Locale;
-import interview.guide.infrastructure.export.ResumeDocumentExportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +22,8 @@ public class ResumeWorkbenchService {
   private final ResumeRewriteProducer rewriteProducer;
   private final ResumeDraftProducer producer;
   private final FileStorageService storage;
-  private final ResumeDocumentExportService exporter;
+  private final OriginalResumeLayoutExporter layoutExporter;
+  private final ResumePdfTextRecovery textRecovery;
 
   public ResumeWorkbenchResponse open(Long id) {
     store.requireOwner(id);
@@ -46,6 +47,9 @@ public class ResumeWorkbenchService {
         baseRevision, ResumeContentDTO.fromOriginal(resume.getResumeText()), "blue", List.of()));
     return store.seedOriginalAnalysis(id, result.revision(), persistence.getLatestAnalysisAsDTO(id).orElse(null));
   }
+  public ResumeWorkbenchResponse save(Long id, ResumeDraftRequest request) {
+    return store.save(id, request);
+  }
   public ResumeWorkbenchResponse rewrite(Long id, int revision, int index) {
     var task = store.prepareRewrite(id, revision, index);
     if (!rewriteProducer.send(task)) {
@@ -68,12 +72,50 @@ public class ResumeWorkbenchService {
   public byte[] exportBytes(Long id, int revision, String format) {
     var snapshot = store.get(id, revision);
     var resume = persistence.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
-    if ("pdf".equals(format) && "blue".equals(snapshot.template())
-        && resume.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".pdf")
-        && resume.getResumeText().equals(snapshot.content().documentText())) {
-      return original(id).bytes();
+    if (resume.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+      if (!"pdf".equals(format)) throw new BusinessException(ErrorCode.BAD_REQUEST,
+          "PDF 原稿导出 Word 无法保证原排版，请导出保留原模板的 PDF");
+      snapshot.content().validateExport();
+      return renderOriginal(id, snapshot.content());
     }
-    return exporter.export(snapshot.content(), snapshot.template(), format);
+    throw new BusinessException(ErrorCode.BAD_REQUEST, "当前原稿格式暂不支持保留模板导出，请使用 PDF 原稿");
+  }
+  public byte[] preview(Long id, ResumeContentDTO content) {
+    return renderOriginal(id, content);
+  }
+
+  private byte[] renderOriginal(Long id, ResumeContentDTO content) {
+    var file = original(id);
+    var resume = persistence.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
+    String source = textRecovery.recover(file.bytes(), file.filename(), resume.getResumeText());
+    String correctedTarget = textRecovery.recover(file.bytes(), file.filename(), content.text());
+    if (source.equals(correctedTarget)) return file.bytes();
+    return layoutExporter.export(file.bytes(), content.layout() == null
+        ? ResumeContentDTO.fromOriginal(correctedTarget) : content);
+  }
+
+  public ResumeWorkbenchResponse repairText(Long id, int baseRevision) {
+    var snapshot = store.get(id, baseRevision);
+    var resume = persistence.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
+    String source = resume.getResumeText();
+    String repaired = textRecovery.recover(original(id).bytes(), resume.getOriginalFilename(), source);
+    if (source.equals(repaired)) throw new BusinessException(ErrorCode.RESUME_PARSE_FAILED,
+        "原文件字体暂未提供可验证的数字映射，请对照原稿校正文字");
+    String current = snapshot.content().text();
+    if (current.equals(source)) current = repaired;
+    else {
+      for (int i = 0; i < source.length(); i++) {
+        if (source.charAt(i) != '\uFFFD' || repaired.charAt(i) == '\uFFFD') continue;
+        int from = Math.max(0, i - 16), to = Math.min(source.length(), i + 17);
+        String before = source.substring(from, to);
+        if (current.indexOf(before) >= 0 && current.indexOf(before) == current.lastIndexOf(before))
+          current = current.replace(before, repaired.substring(from, to));
+      }
+    }
+    var result = store.save(id, new ResumeDraftRequest(baseRevision,
+        ResumeContentDTO.fromOriginal(current), snapshot.template(), snapshot.accepted()));
+    persistence.updateResumeText(id, repaired);
+    return result;
   }
 
   public void analyze(Long id, int revision) {

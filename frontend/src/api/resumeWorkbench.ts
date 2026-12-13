@@ -1,5 +1,5 @@
-import { request } from './request';
-import type { ResumeDraftRequest, ResumeRevision } from '../types/resumeWorkbench';
+import { request, resolveBlobDownload } from './request';
+import type { ResumeDraftRequest, ResumeRevision, ResumeContent } from '../types/resumeWorkbench';
 const path = (id: number) => `/api/resumes/${id}/workbench`;
 // StrictMode 的重复挂载共用同一次旧首版修复请求，避免重复创建版本。
 const originalRequests = new Map<string, Promise<ResumeRevision>>();
@@ -13,6 +13,12 @@ export const resumeWorkbenchApi = {
       { params: { baseRevision } }).finally(() => originalRequests.delete(key));
     originalRequests.set(key, pending);
     return pending;
+  },
+  repairText: (id: number, baseRevision: number) => request.post<ResumeRevision>(`${path(id)}/repair-text`, undefined, { params: { baseRevision } }),
+  preview: async (id: number, content: ResumeContent) => {
+    const response = await request.getInstance().post<Blob>(`${path(id)}/preview`, content,
+      { responseType: 'blob', skipResultTransform: true });
+    return resolveBlobDownload(response.data);
   },
   original: (id: number) => request.download(`${path(id)}/original`),
   rewrite: (id: number, revision: number, suggestionIndex: number) => request.post<ResumeRevision>(`${path(id)}/versions/${revision}/rewrite`, undefined, { params: { suggestionIndex }, timeout: 15000 }),

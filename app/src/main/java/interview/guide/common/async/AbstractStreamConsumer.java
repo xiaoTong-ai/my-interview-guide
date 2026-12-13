@@ -128,7 +128,7 @@ public abstract class AbstractStreamConsumer<T> {
             processBusiness(payload);
             markCompleted(payload);
             ackMessage(messageId);
-            log.info("{} task completed: {}", taskDisplayName(), payloadIdentifier(payload));
+            log.info("{} {}: {}", taskDisplayName(), completionLogLabel(), payloadIdentifier(payload));
         } catch (Exception e) {
             log.error("{} task failed: {}, error={}", taskDisplayName(), payloadIdentifier(payload),
                 ErrorLogSanitizer.summarize(e), ErrorLogSanitizer.forLogging(e));
@@ -171,6 +171,11 @@ public abstract class AbstractStreamConsumer<T> {
 
     protected RedisService redisService() {
         return redisService;
+    }
+
+    /** Some consumers persist a business failure and still ACK a successfully handled message. */
+    protected String completionLogLabel() {
+        return "task completed";
     }
 
     protected abstract String taskDisplayName();
