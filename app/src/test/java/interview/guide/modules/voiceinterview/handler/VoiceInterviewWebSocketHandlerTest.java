@@ -85,6 +85,19 @@ class VoiceInterviewWebSocketHandlerTest {
   private VoiceInterviewWebSocketHandler handler;
 
   @Test
+  @DisplayName("所有岗位的普通语音面试均先自我介绍，旧岗位开场配置不覆盖首题")
+  void everyRoleStartsWithIntroduction() {
+    var properties = new VoiceInterviewProperties();
+    properties.getOpening().setSkillQuestions(Map.of("backend", "解释缓存一致性"));
+    handler = newHandler(properties);
+    for (String skill : List.of("backend", "algorithm", "product-manager")) {
+      var session = VoiceInterviewSessionEntity.builder().skillId(skill).build();
+      String opening = ReflectionTestUtils.invokeMethod(handler, "buildOpeningQuestion", session);
+      assertThat(opening).contains("自我介绍", "项目经历");
+    }
+  }
+
+  @Test
   @DisplayName("普通语音重复问题只重播原题，不调用模型或推进问答")
   void repeatsLegacyQuestionWithoutAdvancing() throws Exception {
     handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());

@@ -1042,58 +1042,8 @@ export default function VoiceInterviewPage() {
                 </motion.div>)}
   </>;
 
-  return (
-    <div className={`pb-10 ${videoMode ? 'video-interview-workspace' : ''}`}>
-      <div className="max-w-7xl mx-auto">
-        <InterviewPageHeader
-          title={videoMode ? '视频模拟面试' : '语音模拟面试'}
-          subtitle="实时语音对话，面试官会根据你的回答持续追问"
-          icon={<Mic className="w-6 h-6 text-white" />}
-        />
-
-        {!videoMode && dynamicControls}
-        {error && (
-          <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4" />
-            <span className="text-sm">{error}</span>
-          </div>
-        )}
-
-        <div className="interview-columns grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div className="xl:col-span-2 space-y-6">
-            <div className="workbench-panel">
-              <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => navigate('/interviews')}
-                    className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center"
-                    title="返回面试记录"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <div>
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{templateName}</h2>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs px-2 py-0.5 bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 rounded-full">
-                        {getPhaseLabel(currentPhase)}
-                      </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {connectionStatus === 'connected'
-                          ? isAsrReady ? '语音识别就绪' : '语音识别准备中'
-                          : connectionStatus === 'connecting' ? '连接中' : '连接断开'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                  <Clock className="w-4 h-4" />
-                  <span className="font-mono text-sm tabular-nums">{formatTime(currentTime)}</span>
-                </div>
-              </div>
-
-              <div className="interview-main flex flex-col items-center justify-center py-6">
-                {videoMode && sessionId ? <VideoInterviewCapture interviewer={avatarPanel} onBeforeDeviceChange={() => { setIsRecording(false); stopPlayback(); }} sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
+  const videoStage = sessionId ? (
+<VideoInterviewCapture interviewer={avatarPanel} onBeforeDeviceChange={() => { setIsRecording(false); stopPlayback(); }} sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
           active={isRecording && canRecord} onStream={setVideoStream} onReady={() => {
             const id = pendingVideoConnect.current;
             if (!id) return;
@@ -1101,7 +1051,9 @@ export default function VoiceInterviewPage() {
               if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
               setVideoReady(true); connectWithHandlers(id); pendingVideoConnect.current = undefined;
             }).catch(err => setError(err instanceof Error ? err.message : '视频面试启动失败'));
-          }} /> : avatarPanel}
+          }} />
+  ) : null;
+  const questionPanel = <>
                 {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
                 {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
                   void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
@@ -1110,6 +1062,7 @@ export default function VoiceInterviewPage() {
                 {!dynamicProgress && connectionStatus === 'connected' && <button disabled={isAiSpeaking || isSubmitting}
                   className="mb-3 rounded-lg border px-3 py-2 text-sm disabled:opacity-50" onClick={() => wsRef.current?.sendControl('repeat_question')}>重复问题</button>}
                 {playbackNotice && <p role="status" className="mb-3 text-sm text-amber-700">{playbackNotice}</p>}
+
 
 
                 <div className="w-full max-w-2xl min-h-[130px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
@@ -1149,9 +1102,9 @@ export default function VoiceInterviewPage() {
                   </AnimatePresence>
                 </div>
                 {videoMode && <div className="video-live-answer" aria-live="polite"><p className="text-xs text-slate-500 mb-2">{isRecording ? '正在识别你的回答' : '当前回答'}</p><p>{userText || '开始回答后，识别文字会显示在这里。'}</p></div>}
-              </div>
-            </div>
 
+  </>;
+  const answerControls = (
             <div className="video-answer-controls bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
               {videoMode && dynamicControls}
               <div className="flex flex-wrap items-center justify-center gap-6">
@@ -1211,6 +1164,131 @@ export default function VoiceInterviewPage() {
                 {footerHint}
               </p>
             </div>
+  );
+
+  return (
+    <div className={`pb-10 ${videoMode ? 'video-interview-workspace' : ''}`}>
+      <div className="max-w-7xl mx-auto">
+        <InterviewPageHeader
+          title={videoMode ? '视频模拟面试' : '语音模拟面试'}
+          subtitle="实时语音对话，面试官会根据你的回答持续追问"
+          icon={<Mic className="w-6 h-6 text-white" />}
+        />
+
+        {!videoMode && dynamicControls}
+        {error && (
+          <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            <span className="text-sm">{error}</span>
+          </div>
+        )}
+
+        {videoMode ? (
+        <div className="video-room">
+          <div className="video-room-stage">{sessionId && videoStage}</div>
+          <aside className="video-room-side">
+            <div className="video-room-tabs" role="group" aria-label="面试内容">
+              <button aria-pressed={!transcriptOpen} onClick={() => setTranscriptOpen(false)}>当前问题</button>
+              <button aria-pressed={transcriptOpen} onClick={() => setTranscriptOpen(true)}>对话记录</button>
+            </div>
+            <div className="video-room-question" hidden={transcriptOpen}>
+              <p className="text-xs text-primary-600 mb-3">{dynamicProgress ? `第 ${dynamicProgress.mainNumber} / ${dynamicProgress.mainTotal} 题` : '当前问题'}</p>
+              {questionPanel}
+            </div>
+            <div className="video-room-record" hidden={!transcriptOpen}>
+              <RealtimeSubtitle messages={messages} userText={userText} aiText={aiText} isAiSpeaking={isAiSpeaking} />
+            </div>
+          </aside>
+          <div className="video-room-controls">{answerControls}</div>
+        </div>
+        ) : (
+        <div className="interview-columns grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div className="xl:col-span-2 space-y-6">
+            <div className="workbench-panel">
+              <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => navigate('/interviews')}
+                    className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center"
+                    title="返回面试记录"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{templateName}</h2>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs px-2 py-0.5 bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 rounded-full">
+                        {getPhaseLabel(currentPhase)}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {connectionStatus === 'connected'
+                          ? isAsrReady ? '语音识别就绪' : '语音识别准备中'
+                          : connectionStatus === 'connecting' ? '连接中' : '连接断开'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                  <Clock className="w-4 h-4" />
+                  <span className="font-mono text-sm tabular-nums">{formatTime(currentTime)}</span>
+                </div>
+              </div>
+
+              <div className="interview-main flex flex-col items-center justify-center py-6">
+                {avatarPanel}
+                {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
+                {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
+                  void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
+                    .catch(() => setError('声音启用失败，请检查浏览器设置，可继续查看文字'));
+                }}>启用声音</button>}
+                {!dynamicProgress && connectionStatus === 'connected' && <button disabled={isAiSpeaking || isSubmitting}
+                  className="mb-3 rounded-lg border px-3 py-2 text-sm disabled:opacity-50" onClick={() => wsRef.current?.sendControl('repeat_question')}>重复问题</button>}
+                {playbackNotice && <p role="status" className="mb-3 text-sm text-amber-700">{playbackNotice}</p>}
+
+
+                <div className="w-full max-w-2xl min-h-[130px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
+                  <AnimatePresence mode="wait">
+                    {isAiSpeaking || aiText || videoMode && currentVideoQuestion ? (
+                      <motion.p
+                        data-testid="voice-current-ai-text"
+                        key="ai-active"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="text-lg md:text-xl font-medium text-slate-800 dark:text-slate-100 leading-relaxed"
+                      >
+                        {videoMode ? currentVideoQuestion || aiText || '正在准备问题…' : aiText || '思考中...'}
+                      </motion.p>
+                    ) : userText ? (
+                      <motion.p
+                        data-testid="voice-current-user-text"
+                        key="user-active"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="text-lg md:text-xl font-medium text-primary-600 dark:text-primary-300 italic leading-relaxed"
+                      >
+                        {userText}
+                      </motion.p>
+                    ) : (
+                      <motion.p
+                        key="idle"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="text-slate-500 dark:text-slate-400"
+                      >
+                        {recorderHint}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+                {videoMode && <div className="video-live-answer" aria-live="polite"><p className="text-xs text-slate-500 mb-2">{isRecording ? '正在识别你的回答' : '当前回答'}</p><p>{userText || '开始回答后，识别文字会显示在这里。'}</p></div>}
+              </div>
+            </div>
+
+            {answerControls}
+
           </div>
 
           {videoMode && <button className="video-transcript-toggle" aria-expanded={transcriptOpen} onClick={() => setTranscriptOpen(value => !value)}>{transcriptOpen ? '收起对话记录' : '展开对话记录'}</button>}
@@ -1223,6 +1301,7 @@ export default function VoiceInterviewPage() {
             />
           </div>
         </div>
+        )}
       </div>
 
       {aiAudio && (

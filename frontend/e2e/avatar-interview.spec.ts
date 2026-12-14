@@ -168,7 +168,7 @@ test('语音入口独立选择形象和音色，并提交到会话配置', async
   const result = await setup(page); await page.goto('/interview-hub');
   await page.getByRole('button', { name: '语音面试', exact: false }).click();
   await page.getByLabel('启用数字人面试官').check();
-  await page.getByLabel('数字人形象').selectOption('atlas'); await page.getByLabel('播报音色').selectOption('Cherry');
+  await page.getByRole('button', { name: /选择远山/ }).click(); await page.getByLabel('播报音色').selectOption('Cherry');
   await page.getByRole('button', { name: '开始语音面试' }).click();
   await expect(page.getByRole('img', { name: '远山数字人' })).toBeVisible();
   expect(result.creations[0].avatar).toEqual({ enabled: true, character: 'atlas', voice: 'Cherry' });

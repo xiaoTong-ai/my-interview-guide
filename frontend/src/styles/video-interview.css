@@ -47,3 +47,52 @@
 .video-interview-workspace .video-answer-controls { box-shadow: none; }
 .video-interview-workspace [aria-label="动态面试控制"] { border: 0; padding: 0 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--app-border); border-radius: 0; }
 .video-interview-workspace .interview-main > div:has([data-testid="voice-current-ai-text"]) { max-width: none; text-align: left; justify-content: flex-start; min-height: 90px; padding: 18px; }
+
+/* A：人物主画面、本人小窗、问题侧栏与固定操作区。 */
+.video-room { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: minmax(360px, 1fr) auto; gap: 16px; height: calc(100dvh - 235px); min-height: 530px; }
+.video-room-stage { min-height: 0; min-width: 0; }
+.video-room-stage .video-stage { height: 100%; display: flex; flex-direction: column; }
+.video-room-stage .video-stage-screens { flex: 1; min-height: 0; padding: 0; }
+.video-room-stage .video-interviewer-screen { border-radius: 0; }
+.video-room-stage .video-interviewer-screen > section { height: 100%; display: flex; flex-direction: column; }
+.video-room-stage .video-interviewer-screen > section > div:nth-child(2) { flex: 1; height: auto; min-height: 200px; }
+.video-room-stage .video-interviewer-screen > section > div:first-child { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 25; background: transparent; color: white; border: 0; }
+.video-room-stage .video-interviewer-screen > section > div:first-child p { color: #fff; }
+.video-room-stage .video-interviewer-screen > section > div:first-child p:last-child { display: none; }
+.video-room-stage .video-interviewer-screen > section > div:last-child { position: absolute; bottom: 12px; left: 12px; z-index: 25; background: #0f172ac9; border-radius: 30px; }
+.video-room-stage .video-interviewer-screen > section > div:last-child span { color: white; }
+.video-room-stage .video-stage-details { font-size: 11px; }
+.video-room-stage .video-stage-details > p { display: none; }
+.video-room-stage .is-pip .video-self-screen { right: 16px; bottom: 65px; width: 160px; height: 110px; }
+.video-room-side { background: var(--app-canvas); border: 1px solid var(--app-border); border-radius: 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.video-room-tabs { display: flex; padding: 0 20px; gap: 24px; border-bottom: 1px solid var(--app-border); }
+.video-room-tabs button { font-size: 13px; padding: 14px 0; }
+.video-room-tabs button[aria-pressed="true"] { color: var(--app-blue); box-shadow: inset 0 -2px var(--app-blue); }
+.video-room-question { padding: 22px; overflow: auto; flex: 1; }
+.video-room-question > div { width: 100%; max-width: none; min-height: 0; text-align: left; padding: 0; border: 0; background: transparent; }
+.video-room-question [data-testid="voice-current-ai-text"] { font-size: 21px; line-height: 1.7; }
+.video-room-question .video-live-answer { margin-top: 24px; padding: 14px; background: var(--app-surface); border-radius: 8px; }
+.video-room-record { flex: 1; min-height: 0; }
+.video-room-controls { grid-column: 1 / -1; min-width: 0; }
+.video-room-controls .video-answer-controls { margin: 0; padding: 12px 16px; }
+.video-room-controls .video-answer-controls > p { display: none; }
+.video-room-controls [aria-label="动态面试控制"] { margin: 0 0 8px; padding: 0 0 8px; }
+.video-room-controls [aria-label="动态面试控制"] > div:nth-child(2) { margin-top: 6px; }
+.video-room-controls .video-answer-controls > div { gap: 12px; }
+.video-device-overlay { position: fixed; inset: 0; z-index: 80; background: #0f172a80; backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.video-device-dialog { width: 600px; max-width: 100%; max-height: 85dvh; overflow: auto; background: var(--app-canvas); color: var(--app-text); border: 1px solid var(--app-border); border-radius: 16px; padding: 24px; box-shadow: 0 20px 80px #0002; }
+.video-room-question[hidden], .video-room-record[hidden] { display: none; }
+@media (max-width: 1023px) {
+ .video-room { grid-template-columns: minmax(0, 1fr) 310px; height: auto; min-height: 0; grid-template-rows: 430px auto; }
+}
+@media (max-width: 760px) {
+ .video-room { grid-template-columns: minmax(0, 1fr); grid-template-rows: 350px auto auto; }
+ .video-room-side { min-height: 280px; max-height: 450px; }
+ .video-room-controls { position: sticky; bottom: 0; z-index: 40; }
+ .video-room-question { padding: 18px; }
+ .video-room-question [data-testid="voice-current-ai-text"] { font-size: 18px; }
+ .video-room-stage .is-pip .video-self-screen { width: 110px; height: 85px; bottom: 80px; }
+}
+
+.video-device-dialog::backdrop { background: #0f172a80; backdrop-filter: blur(3px); }
+.video-room-question > div:first-of-type { justify-content: flex-start; }

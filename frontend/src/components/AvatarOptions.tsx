@@ -24,6 +24,14 @@ export default function AvatarOptions({ value, onChange }: { value: AvatarSettin
     </label>
     {error && <p role="status" className="mt-2 text-sm text-amber-700">{error} <button onClick={() => setAttempt(n => n + 1)}>重试</button></p>}
     {catalog && !catalog.enabled && <p className="mt-2 text-sm text-slate-500">平台暂未开放数字人</p>}
+    {value.enabled && catalog && <div className="mt-4 grid grid-cols-2 gap-3" aria-label="选择面试官形象">
+      {catalog.characters.map(option => <button key={option.id} type="button" aria-label={`选择${option.label}`} aria-pressed={value.character === option.id}
+        onClick={() => onChange({ ...value, character: option.id })}
+        className={`overflow-hidden rounded-xl border text-left ${value.character === option.id ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-slate-200 dark:border-slate-700'}`}>
+        {['nova', 'atlas'].includes(option.id) && <img src={`/avatars/${option.id}.png`} alt={option.label} className="h-36 w-full object-contain bg-slate-200" />}
+        <span className="block px-3 py-2 text-sm">{option.label}{value.character === option.id ? ' · 已选' : ''}</span>
+      </button>)}
+    </div>}
     {value.enabled && catalog && <div className="mt-3 flex flex-wrap gap-4 text-sm">
       <label>数字人形象 <select aria-label="数字人形象" value={value.character} onChange={e => onChange({ ...value, character: e.target.value })}
         className="rounded-lg border p-2 dark:bg-slate-800">{catalog.characters.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>

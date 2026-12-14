@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.handler;
 
+import interview.guide.modules.voiceinterview.service.InterviewOpening;
 import interview.guide.common.ai.SpeechCapacityLimiter;
 import interview.guide.common.security.VoiceAuthenticationInterceptor;
 import interview.guide.common.security.AuthenticationRevoked;
@@ -434,29 +435,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     private String buildOpeningQuestion(VoiceInterviewSessionEntity sessionEntity) {
-        String skillId = sessionEntity.getSkillId() != null ? sessionEntity.getSkillId() : "";
-        VoiceInterviewProperties.OpeningConfig opening = voiceInterviewProperties.getOpening();
-        Map<String, String> skillQuestions = opening != null ? opening.getSkillQuestions() : null;
-        if (skillQuestions != null) {
-            String bySkill = skillQuestions.get(skillId);
-            if (bySkill != null && !bySkill.isBlank()) {
-                return bySkill;
-            }
-        }
-        List<String> algorithmSkills = opening != null && opening.getAlgorithmSkills() != null
-            ? opening.getAlgorithmSkills()
-            : List.of();
-
-        if (algorithmSkills.contains(skillId)) {
-            String configured = opening != null ? opening.getAlgorithmQuestion() : null;
-            return configured != null && !configured.isBlank()
-                ? configured
-                : DEFAULT_OPENING_QUESTION_ALGORITHM;
-        }
-        String configured = opening != null ? opening.getBackendQuestion() : null;
-        return configured != null && !configured.isBlank()
-            ? configured
-            : DEFAULT_OPENING_QUESTION_BACKEND;
+        return InterviewOpening.QUESTION;
     }
 
     @Override

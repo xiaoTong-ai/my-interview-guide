@@ -20,7 +20,7 @@ public class AvatarCatalog {
   public Catalog read() {
     var characters = properties.getCharacters().stream()
         .filter(id -> List.of("nova", "atlas").contains(id)).distinct()
-        .map(id -> new Option(id, "nova".equals(id) ? "星澜 · 紫色" : "远山 · 青色")).toList();
+        .map(id -> new Option(id, "nova".equals(id) ? "星澜 · 专业亲和" : "远山 · 沉稳严谨")).toList();
     var voices = new ArrayList<Option>();
     voices.add(new Option("default", "平台默认音色"));
     var allowed = voiceProperties.getTtsProvider() == VoiceInterviewProperties.TtsProvider.DEEPSEEK

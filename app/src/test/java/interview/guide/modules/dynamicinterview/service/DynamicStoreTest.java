@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import interview.guide.common.exception.BusinessException;
+import interview.guide.modules.voiceinterview.service.InterviewOpening;
 import interview.guide.common.security.CurrentUser;
 import interview.guide.modules.dynamicinterview.dto.DynamicRequests.Action;
 import interview.guide.modules.dynamicinterview.dto.DynamicRequests.AnswerRequest;
@@ -89,6 +90,20 @@ class DynamicStoreTest {
         InterviewQuestionDTO.create(1, "解释事务隔离", "MYSQL", "数据库"),
         InterviewQuestionDTO.create(2, "解释缓存设计", "REDIS", "缓存")), null);
   }
+  @Test @DisplayName("语音视频首题为自我介绍且恢复读取不会重复插入")
+  void introductionIsPersistedAsFirstQuestion() {
+    String voicePlanId = "dyn-" + UUID.randomUUID().toString().substring(0, 28);
+    var plan = InterviewOpening.prepend(List.of(
+        InterviewQuestionDTO.create(0, "解释事务隔离", "MYSQL", "数据库"),
+        InterviewQuestionDTO.create(1, "解释缓存设计", "REDIS", "缓存")), 3);
+    store.create(voicePlanId, new CreateRequest(voicePlanId, Kind.VOICE, "backend", "mid", "test", null,
+        3, 1, 2, Style.STANDARD, null, null), plan, null);
+    var first = store.read(voicePlanId, "alice");
+    assertThat(first.questions()).hasSize(1);
+    assertThat(first.questions().getFirst().question()).contains("自我介绍");
+    assertThat(store.read(voicePlanId, "alice").currentQuestionId()).isEqualTo(first.currentQuestionId());
+  }
+
   @AfterEach void cleanup() { RequestContextHolder.resetRequestAttributes(); }
   private void asUser(String owner) {
     var request = new MockHttpServletRequest();

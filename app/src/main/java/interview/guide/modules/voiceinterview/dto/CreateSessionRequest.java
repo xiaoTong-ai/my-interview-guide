@@ -20,7 +20,7 @@ public class CreateSessionRequest {
     private Long resumeId;
 
     @Builder.Default
-    private Boolean introEnabled = false;
+    private Boolean introEnabled = true;
     @Builder.Default
     private Boolean techEnabled = true;
     @Builder.Default

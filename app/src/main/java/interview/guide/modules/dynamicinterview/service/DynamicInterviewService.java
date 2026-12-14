@@ -16,6 +16,7 @@ import interview.guide.modules.interview.service.InterviewQuestionService;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import interview.guide.modules.voiceinterview.service.InterviewOpening;
 import java.util.Set;
 import java.util.UUID;
 import java.util.List;
@@ -62,9 +63,10 @@ public class DynamicInterviewService implements DisposableBean {
         resume = resumes.findById(request.resumeId()).orElseThrow().getResumeText();
       }
       var plan = seeder.generateQuestionsBySkill(request.provider(), request.skillId(),
-          request.difficulty(), resume, request.mainQuestions(), List.of(),
+          request.difficulty(), resume, request.kind() == Kind.TEXT ? request.mainQuestions() : request.mainQuestions() - 1, List.of(),
           request.customCategories(), request.jdText()).stream()
           .filter(question -> !question.isFollowUp()).limit(request.mainQuestions()).toList();
+      if (request.kind() != Kind.TEXT) plan = InterviewOpening.prepend(plan, request.mainQuestions());
       Long voiceId = null;
       if (request.kind() != Kind.TEXT) {
         var voice = voices.createSession(CreateSessionRequest.builder().skillId(request.skillId())

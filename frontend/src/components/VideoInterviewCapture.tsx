@@ -10,6 +10,17 @@ import { ROUTES } from '../constants/routes';
 const mime = () => ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
   .find(value => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(value));
 
+function DeviceDialog({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  return <dialog ref={dialog} className="video-device-dialog" aria-label="视频设备检测"
+    onCancel={event => { event.preventDefault(); onClose?.(); }}>{children}</dialog>;
+}
+
 export default function VideoInterviewCapture({ sessionId, questionId, active, onReady, onStream, interviewer, onBeforeDeviceChange }: {
   interviewer?: ReactNode; onBeforeDeviceChange?: () => void;
   sessionId: number; questionId?: string; active: boolean;
@@ -18,7 +29,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
   const [stream, setStream] = useState<MediaStream>();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [camera, setCamera] = useState(''), [microphone, setMicrophone] = useState('');
-  const [ready, setReady] = useState(false), [cameraOn, setCameraOn] = useState(true), [large, setLarge] = useState(true);
+  const [ready, setReady] = useState(false), [cameraOn, setCameraOn] = useState(true), [large, setLarge] = useState(false);
   const [error, setError] = useState(''), [pending, setPending] = useState(0), [uploading, setUploading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [checking, setChecking] = useState(false), [soundChecked, setSoundChecked] = useState(false);
@@ -134,7 +145,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
     stream?.getVideoTracks().forEach(track => { track.enabled = !cameraOn; }); setCameraOn(value => !value);
   };
   return <section aria-label="视频设备与录制" className="video-stage w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
-    <div className="video-stage-heading"><h2 className="flex items-center gap-2 text-sm font-medium"><Video className="h-4 w-4" />{ready ? '面试现场' : '开始前，确认一下设备'}</h2>
+    <div className="video-stage-heading"><h2 className="flex items-center gap-2 text-sm font-medium"><Video className="h-4 w-4" />{ready ? '面试现场' : '准备面试'}</h2>
       <button className="flex items-center gap-2 text-xs text-primary-600" onClick={() => setLarge(value => !value)} aria-pressed={!large}><PanelsTopLeft className="h-4 w-4" />{large ? '切换画中画' : '切换并排视图'}</button></div>
     <div className={`video-stage-screens ${large ? '' : 'is-pip'}`}>
       <div className="video-interviewer-screen">{interviewer}</div>
@@ -145,20 +156,26 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
       </div>
     </div>
     <div className="video-stage-details">
-    {(!ready || settingsOpen) && <><p className="mt-3 text-sm text-slate-500">检测会开启本地摄像头和麦克风预览；确认开始后才按回答录制、上传。请检查画面、光线和声音。</p>
+    {(!ready || settingsOpen) && <DeviceDialog onClose={ready ? () => setSettingsOpen(false) : undefined}>
+      <h2 className="text-lg font-semibold mb-3">开始前，确认一下设备</h2>
+      <video autoPlay muted playsInline aria-label="设备检测预览" ref={node => { if (node) node.srcObject = stream ?? null; }} className="h-40 w-full rounded-lg bg-slate-900 object-contain" /><p className="mt-3 text-sm text-slate-500">检测会开启本地摄像头和麦克风预览；确认开始后才按回答录制、上传。请检查画面、光线和声音。</p>
       <div className="mt-3 flex flex-wrap gap-3"><label>摄像头 <select aria-label="摄像头设备" value={camera} onChange={e => setCamera(e.target.value)}><option value="">默认摄像头</option>{devices.filter(d => d.kind === 'videoinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label>
         <label>麦克风 <select aria-label="麦克风设备" value={microphone} onChange={e => setMicrophone(e.target.value)}><option value="">默认麦克风</option>{devices.filter(d => d.kind === 'audioinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label></div>
       <div className="mt-4 flex flex-wrap gap-3"><button disabled={checking} onClick={() => void inspect()} className="rounded-lg border px-4 py-2 disabled:opacity-50">{checking ? '检测中…' : '检测 / 应用设备'}</button><button onClick={() => void sound()} className="rounded-lg border px-4 py-2">播放测试音</button>
         <button disabled={!stream || !soundChecked || checking} onClick={() => { stopped.current = false; setReady(true); setSettingsOpen(false); onReady(); }} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">已检查设备，确认开始</button></div>
-      <Link to={ROUTES.interviewHub} className="mt-3 inline-block text-sm text-primary-600">返回配置，切换语音或文字</Link></>}
+      {error && <p role="alert" className="mt-3 text-sm text-amber-700">{error}</p>}
+      {!started.current && pending > 0 && <button disabled={uploading} onClick={() => void uploadPending()} className="mt-3 text-sm text-primary-600">补传上次保留的 {pending} 个片段</button>}
+      <Link to={ROUTES.interviewHub} className="mt-3 inline-block text-sm text-primary-600">返回配置，切换语音或文字</Link>
+      {ready && <button className="ml-4 text-sm" onClick={() => setSettingsOpen(false)}>关闭设置</button>}
+    </DeviceDialog>}
     {ready && <div className="mt-3 flex flex-wrap items-center gap-4 text-sm"><span role="status">{active && !stopped.current ? '正在录制回答' : '未录制'} · {uploading ? '正在上传' : `待补传 ${pending} 段`}</span>
       <button aria-expanded={settingsOpen} onClick={() => { onBeforeDeviceChange?.(); setSettingsOpen(value => !value); }} className="flex items-center gap-1"><Settings className="h-4 w-4" />设备设置</button>
       <button onClick={toggleCamera} className="flex items-center gap-1">{cameraOn ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}{cameraOn ? '关闭摄像头' : '开启摄像头'}</button>
       <button disabled={uploading} onClick={() => { stopped.current = false; void uploadPending(); }} className="flex items-center gap-1"><RefreshCw className="h-4 w-4" />补传已保存片段</button>
       <Link to={ROUTES.voiceRecordings(sessionId)} className="text-primary-600">查看已确认视频</Link></div>}
     <p className="mt-3 text-xs text-slate-500">刷新后仅恢复已保存片段；突然关闭页面可能丢失正在录制的最多10秒。关闭摄像头会保存黑屏与音轨，不影响内容评分。</p>
-    {error && <p role="alert" className="mt-3 text-sm text-amber-700">{error}</p>}
-    {!started.current && pending > 0 && <button disabled={uploading} onClick={() => void uploadPending()} className="mt-3 text-sm text-primary-600">补传上次保留的 {pending} 个片段</button>}
+    {ready && !settingsOpen && error && <p role="alert" className="mt-3 text-sm text-amber-700">{error}</p>}
+    {ready && !settingsOpen && !started.current && pending > 0 && <button disabled={uploading} onClick={() => void uploadPending()} className="mt-3 text-sm text-primary-600">补传上次保留的 {pending} 个片段</button>}
     </div>
   </section>;
 }

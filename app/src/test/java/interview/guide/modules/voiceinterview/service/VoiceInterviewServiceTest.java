@@ -139,7 +139,7 @@ class VoiceInterviewServiceTest {
         }
 
         @Test
-        @DisplayName("创建会话 - 仅启用技术阶段")
+        @DisplayName("创建会话 - 即使请求关闭介绍也必须先自我介绍")
         void testCreateSession_TechOnly() {
             // Given
             CreateSessionRequest request = CreateSessionRequest.builder()
@@ -154,7 +154,7 @@ class VoiceInterviewServiceTest {
             VoiceInterviewSessionEntity savedSession = VoiceInterviewSessionEntity.builder()
                     .id(2L)
                     .roleType("byteance-algo")
-                    .currentPhase(VoiceInterviewSessionEntity.InterviewPhase.TECH)
+                    .currentPhase(VoiceInterviewSessionEntity.InterviewPhase.INTRO)
                     .status(VoiceInterviewSessionStatus.IN_PROGRESS)
                     .build();
 
@@ -164,7 +164,9 @@ class VoiceInterviewServiceTest {
             SessionResponseDTO response = voiceInterviewService.createSession(request);
 
             // Then
-            assertEquals("TECH", response.getCurrentPhase());
+            assertEquals("INTRO", response.getCurrentPhase());
+            verify(sessionRepository).save(argThat(entity ->
+                entity.getIntroEnabled() && entity.getCurrentPhase() == VoiceInterviewSessionEntity.InterviewPhase.INTRO));
         }
 
         @Test
