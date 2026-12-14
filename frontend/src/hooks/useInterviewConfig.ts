@@ -65,6 +65,10 @@ export function useInterviewConfig(options?: {
   const [customCategories, setCustomCategories] = useState<CategoryDTO[]>([]);
   const [parsingJd, setParsingJd] = useState(false);
 
+  useEffect(() => {
+    if (mode === 'video') setAvatar(value => ({ ...value, enabled: true }));
+  }, [mode]);
+
   const isCustomSkill = skillId === CUSTOM_SKILL_ID;
   const jdNeedsReparse = parsedCustomJdText.length > 0 && customJdText !== parsedCustomJdText;
   const isCustomStartDisabled = isCustomSkill

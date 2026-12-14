@@ -71,6 +71,7 @@ async function setup(page: Page, video = false, renderer = false, failRenderer =
     mainNumber: 1, mainTotal: 3, maxFollowUps: 2, remainingSeconds: 900, currentQuestionId: questionId, questions: [question(questionId)], events: [] });
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname, method = route.request().method();
+    if (!path.startsWith('/api/')) return route.fallback();
     const ok = (data: unknown) => route.fulfill({ json: { code: 200, message: 'success', data } });
     if (path.includes('/avatar/renderer')) {
       mediaCalls.push({ path, body: route.request().postDataBuffer() });
@@ -85,7 +86,7 @@ async function setup(page: Page, video = false, renderer = false, failRenderer =
       return ok(null);
     }
     if (path === '/api/avatars') return ok({ enabled: true, characters: [{ id: 'nova', label: '星澜' }, { id: 'atlas', label: '远山' }], voices: [{ id: 'default', label: '平台默认音色' }, { id: 'Cherry', label: 'Cherry' }] });
-    if (path === '/api/interview/skills') return ok([{ id: 'java-backend', name: 'Java 后端', categories: [] }]);
+    if (path === '/api/interview/skills') return ok([{ id: 'backend', name: '后端开发', categories: [] }, { id: 'java-backend', name: 'Java 后端', categories: [] }]);
     if (path === '/api/voice-interview/sessions' && method === 'POST') { const body = route.request().postDataJSON(); creations.push(body); avatar = body.avatar; }
     if (path === '/api/voice-interview/sessions/42' || path === '/api/voice-interview/sessions' && method === 'POST') return ok({ sessionId: 42, avatar, mediaMode: video ? 'VIDEO' : 'VOICE', skillId: 'java-backend', roleType: 'java-backend', currentPhase: 'TECH', status: 'IN_PROGRESS' });
     if (path.endsWith('/avatar/events')) {
@@ -214,6 +215,7 @@ test('暂停和换题停止播放，旧题迟到内容不续播', async ({ page 
 });
 test('形象资源加载失败自动降级且仍能作答保存', async ({ page }) => {
   await setup(page); await page.route('**/assets/AvatarFigure-*.js', route => route.abort());
+  await page.route('**/src/components/AvatarFigure.tsx', route => route.abort());
   await enter(page); await expect(page.getByText('数字人暂不可用，已切换头像，可继续面试')).toBeVisible();
   await receive(page, { type: 'subtitle', text: '先更新数据库再删除缓存', isFinal: false });
   await expect(page.getByTestId('voice-submit-answer')).toBeEnabled(); await page.getByTestId('voice-submit-answer').click();
@@ -268,6 +270,9 @@ test('音频解码失败显示文字并记录失败，不伪造播放开始或�
 test('形象资源超过五秒未加载时降级，不阻断面试连接', async ({ page }) => {
   await setup(page);
   await page.route('**/assets/AvatarFigure-*.js', async route => {
+    await new Promise(resolve => setTimeout(resolve, 5500)); await route.abort().catch(() => {});
+  });
+  await page.route('**/src/components/AvatarFigure.tsx', async route => {
     await new Promise(resolve => setTimeout(resolve, 5500)); await route.abort().catch(() => {});
   });
   await enter(page);

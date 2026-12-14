@@ -1,3 +1,4 @@
+import '../styles/video-interview.css';
 import PauseInterviewDialog from '../components/PauseInterviewDialog';
 import type { AvatarRendererHandle, RemotePlayback } from '../types/avatarRenderer';
 import { mergeAvatarAudio } from '../utils/avatarAudio';
@@ -50,6 +51,7 @@ export default function VoiceInterviewPage() {
   const remoteChunkTurn = useRef<number>();
   const remoteChunks = useRef<{ turnId: number; chunks: string[]; bytes: number }>();
   const [avatar, setAvatar] = useState<AvatarSettings>(DEFAULT_AVATAR);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
   const [playbackActive, setPlaybackActive] = useState(false);
@@ -1007,8 +1009,41 @@ export default function VoiceInterviewPage() {
     );
   }
 
+  const dynamicControls = sessionId && (!videoMode || videoReady) && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
+          onBeforeControl={action => { if (['SKIP', 'END'].includes(action) && dynamicRef.current?.currentQuestionId) blockedQuestions.current.add(dynamicRef.current.currentQuestionId); if (['PAUSE', 'SKIP', 'END'].includes(action)) { setIsRecording(false); stopPlayback(); } }}
+          onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) { blockedQuestions.current.delete(data.currentQuestionId); wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); } }} />;
+
+  const currentVideoQuestion = dynamicProgress?.questions.find(question => question.id === dynamicProgress.currentQuestionId)?.question;
+  const avatarPanel = <>
+    {avatar.enabled ? <AvatarInterviewer character={avatar.character} analyser={analyserRef}
+                  sessionId={sessionId || undefined} rendererRef={rendererRef} onRemoteReady={value => { remoteReadyRef.current = value; }}
+                  onRemotePlayback={remotePlayback} onRemoteFallback={fallbackRemoteAudio} onRemoteCancel={stopPlayback}
+                  state={dynamicProgress?.state === 'COMPLETED' ? 'ENDED' : dynamicProgress?.state === 'PAUSED' ? 'PAUSED'
+                    : playbackActive ? 'ASKING' : isSubmitting || isAiSpeaking ? 'THINKING' : isRecording ? 'LISTENING' : 'IDLE'}
+                  busy={avatarBusy} onDisable={() => {
+                    const next = { ...avatar, enabled: false };
+                    if (remoteReadyRef.current) stopPlayback();
+                    setAvatar(next); // local switch is always immediate
+                    if (!sessionId) return;
+                    setAvatarBusy(true);
+                    void avatarApi.update(sessionId, next).then(() => { avatarRef.current = next; })
+                      .catch(() => setPlaybackNotice('本页已关闭数字人，配置保存失败，刷新后可能恢复'))
+                      .finally(() => setAvatarBusy(false));
+                  }} /> : (<motion.div
+                  animate={isAiSpeaking ? { scale: [1, 1.05, 1] } : {}}
+                  transition={{ repeat: Infinity, duration: 2 }}
+                  className={`w-32 h-32 rounded-full border-4 flex items-center justify-center mb-6 transition-colors
+                    ${isAiSpeaking
+                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60'
+                    }`}
+                >
+                  <Bot className={`w-14 h-14 ${isAiSpeaking ? 'text-primary-500' : 'text-slate-400 dark:text-slate-500'}`} />
+                </motion.div>)}
+  </>;
+
   return (
-    <div className="pb-10">
+    <div className={`pb-10 ${videoMode ? 'video-interview-workspace' : ''}`}>
       <div className="max-w-7xl mx-auto">
         <InterviewPageHeader
           title={videoMode ? '视频模拟面试' : '语音模拟面试'}
@@ -1016,18 +1051,7 @@ export default function VoiceInterviewPage() {
           icon={<Mic className="w-6 h-6 text-white" />}
         />
 
-        {sessionId && videoMode && <VideoInterviewCapture sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
-          active={isRecording && canRecord} onStream={setVideoStream} onReady={() => {
-            const id = pendingVideoConnect.current;
-            if (!id) return;
-            void dynamicInterviewApi.voice(id).then(async state => {
-              if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
-              setVideoReady(true); connectWithHandlers(id); pendingVideoConnect.current = undefined;
-            }).catch(err => setError(err instanceof Error ? err.message : '视频面试启动失败'));
-          }} />}
-        {sessionId && (!videoMode || videoReady) && <DynamicVoiceControls sessionId={sessionId} connected={connectionStatus === 'connected'} onProgress={onDynamicProgress}
-          onBeforeControl={action => { if (['SKIP', 'END'].includes(action) && dynamicRef.current?.currentQuestionId) blockedQuestions.current.add(dynamicRef.current.currentQuestionId); if (['PAUSE', 'SKIP', 'END'].includes(action)) { setIsRecording(false); stopPlayback(); } }}
-          onRepeat={() => { const data = dynamicRef.current; if (data && !isAiSpeakingRef.current) { blockedQuestions.current.delete(data.currentQuestionId); wsRef.current?.sendControl('dynamic_repeat', { revision: data.revision, commandId: createUuid() }); } }} />}
+        {!videoMode && dynamicControls}
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-4 py-3 rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4" />
@@ -1035,7 +1059,7 @@ export default function VoiceInterviewPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="interview-columns grid grid-cols-1 xl:grid-cols-3 gap-6">
           <div className="xl:col-span-2 space-y-6">
             <div className="workbench-panel">
               <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
@@ -1068,32 +1092,16 @@ export default function VoiceInterviewPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col items-center justify-center py-6">
-                {avatar.enabled ? <AvatarInterviewer character={avatar.character} analyser={analyserRef}
-                  sessionId={sessionId || undefined} rendererRef={rendererRef} onRemoteReady={value => { remoteReadyRef.current = value; }}
-                  onRemotePlayback={remotePlayback} onRemoteFallback={fallbackRemoteAudio} onRemoteCancel={stopPlayback}
-                  state={dynamicProgress?.state === 'COMPLETED' ? 'ENDED' : dynamicProgress?.state === 'PAUSED' ? 'PAUSED'
-                    : playbackActive ? 'ASKING' : isSubmitting || isAiSpeaking ? 'THINKING' : isRecording ? 'LISTENING' : 'IDLE'}
-                  busy={avatarBusy} onDisable={() => {
-                    const next = { ...avatar, enabled: false };
-                    if (remoteReadyRef.current) stopPlayback();
-                    setAvatar(next); // local switch is always immediate
-                    if (!sessionId) return;
-                    setAvatarBusy(true);
-                    void avatarApi.update(sessionId, next).then(() => { avatarRef.current = next; })
-                      .catch(() => setPlaybackNotice('本页已关闭数字人，配置保存失败，刷新后可能恢复'))
-                      .finally(() => setAvatarBusy(false));
-                  }} /> : (<motion.div
-                  animate={isAiSpeaking ? { scale: [1, 1.05, 1] } : {}}
-                  transition={{ repeat: Infinity, duration: 2 }}
-                  className={`w-32 h-32 rounded-full border-4 flex items-center justify-center mb-6 transition-colors
-                    ${isAiSpeaking
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60'
-                    }`}
-                >
-                  <Bot className={`w-14 h-14 ${isAiSpeaking ? 'text-primary-500' : 'text-slate-400 dark:text-slate-500'}`} />
-                </motion.div>)}
+              <div className="interview-main flex flex-col items-center justify-center py-6">
+                {videoMode && sessionId ? <VideoInterviewCapture interviewer={avatarPanel} onBeforeDeviceChange={() => { setIsRecording(false); stopPlayback(); }} sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
+          active={isRecording && canRecord} onStream={setVideoStream} onReady={() => {
+            const id = pendingVideoConnect.current;
+            if (!id) return;
+            void dynamicInterviewApi.voice(id).then(async state => {
+              if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
+              setVideoReady(true); connectWithHandlers(id); pendingVideoConnect.current = undefined;
+            }).catch(err => setError(err instanceof Error ? err.message : '视频面试启动失败'));
+          }} /> : avatarPanel}
                 {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
                 {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
                   void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
@@ -1106,7 +1114,7 @@ export default function VoiceInterviewPage() {
 
                 <div className="w-full max-w-2xl min-h-[130px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 px-6 py-5 text-center flex items-center justify-center">
                   <AnimatePresence mode="wait">
-                    {isAiSpeaking || aiText ? (
+                    {isAiSpeaking || aiText || videoMode && currentVideoQuestion ? (
                       <motion.p
                         data-testid="voice-current-ai-text"
                         key="ai-active"
@@ -1115,7 +1123,7 @@ export default function VoiceInterviewPage() {
                         exit={{ opacity: 0 }}
                         className="text-lg md:text-xl font-medium text-slate-800 dark:text-slate-100 leading-relaxed"
                       >
-                        {aiText || '思考中...'}
+                        {videoMode ? currentVideoQuestion || aiText || '正在准备问题…' : aiText || '思考中...'}
                       </motion.p>
                     ) : userText ? (
                       <motion.p
@@ -1140,10 +1148,12 @@ export default function VoiceInterviewPage() {
                     )}
                   </AnimatePresence>
                 </div>
+                {videoMode && <div className="video-live-answer" aria-live="polite"><p className="text-xs text-slate-500 mb-2">{isRecording ? '正在识别你的回答' : '当前回答'}</p><p>{userText || '开始回答后，识别文字会显示在这里。'}</p></div>}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
+            <div className="video-answer-controls bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm p-5">
+              {videoMode && dynamicControls}
               <div className="flex flex-wrap items-center justify-center gap-6">
                 {shortPaused && <div role="status" className="text-sm text-slate-600 dark:text-slate-300">已短暂停，5 分钟后保存并离开。<button type="button" className="ml-2 text-primary-600 underline" onClick={() => { if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current); pauseTimeoutRef.current = null; setShortPaused(false); }}>恢复面试</button></div>}
                 <PauseInterviewDialog open={pauseDialogOpen} onClose={() => setPauseDialogOpen(false)} onPause={mode => void handlePause(mode)} />
@@ -1203,7 +1213,8 @@ export default function VoiceInterviewPage() {
             </div>
           </div>
 
-          <div className="h-[520px] md:h-[560px] xl:h-[calc(100vh-240px)] xl:max-h-[760px] bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
+          {videoMode && <button className="video-transcript-toggle" aria-expanded={transcriptOpen} onClick={() => setTranscriptOpen(value => !value)}>{transcriptOpen ? '收起对话记录' : '展开对话记录'}</button>}
+          <div data-open={transcriptOpen} className="video-transcript h-[520px] md:h-[560px] xl:h-[calc(100vh-240px)] xl:max-h-[760px] bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
             <RealtimeSubtitle
               messages={messages}
               userText={userText}

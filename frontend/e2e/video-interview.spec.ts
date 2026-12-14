@@ -36,9 +36,10 @@ async function setup(page: Page, options: { denyDevices?: boolean; failUpload?: 
     mainNumber: 1, mainTotal: 3, maxFollowUps: 2, remainingSeconds: 900, graceSeconds: 0, error: null, currentQuestionId: 'q1', questions: [question], events: [] });
   await page.route('**/api/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
+    if (!path.startsWith('/api/')) return route.fallback();
     const ok = (data: unknown) => route.fulfill({ json: { code: 200, message: 'success', data } });
     if (path === '/api/voice-interview/sessions/42') return ok({ sessionId: 42, mediaMode: 'VIDEO', roleType: 'java-backend', skillId: 'java-backend', currentPhase: 'TECH', status: state === 'COMPLETED' ? 'COMPLETED' : 'PAUSED', plannedDuration: 15 });
-    if (path === '/api/interview/skills') return ok([{ id: 'java-backend', name: 'Java 后端', categories: [] }]);
+    if (path === '/api/interview/skills') return ok([{ id: 'backend', name: '后端开发', categories: [] }, { id: 'java-backend', name: 'Java 后端', categories: [] }]);
     if (path.endsWith('/recordings')) return ok({ legacy: false, turns: [] });
     if (path.startsWith('/api/dynamic-interviews')) {
       if (path === '/api/dynamic-interviews' && req.method() === 'POST') creations.push(req.postDataJSON());
@@ -151,4 +152,28 @@ test('断网停止录制，删除视频需要确认且保留题目文字', async
   await page.getByRole('button', { name: '确定删除', exact: true }).click();
   await expect(page.getByText('视频访问已撤销，后台清理中；问答文字与复盘仍保留。')).toBeVisible();
   await expect(page.getByRole('button', { name: '播放本题视频片段' })).toHaveCount(0);
+});
+
+
+test('同屏布局切换保留采集流，设备确认后收起检测，手机记录可展开', async ({ page }, info) => {
+  await setup(page);
+  await enter(page);
+  const preview = page.getByLabel('摄像头预览', { exact: true });
+  const streamId = await preview.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).id);
+  await expect(page.getByRole('button', { name: '检测 / 应用设备', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '切换画中画', exact: true }).click();
+  await expect(page.locator('.video-stage-screens')).toHaveClass(/is-pip/);
+  expect(await preview.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).id)).toBe(streamId);
+  await page.getByRole('button', { name: '切换并排视图', exact: true }).click();
+  await expect(page.locator('.video-stage-screens')).not.toHaveClass(/is-pip/);
+  await page.getByRole('button', { name: '设备设置', exact: true }).click();
+  await expect(page.getByRole('button', { name: '检测 / 应用设备', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '已检查设备，确认开始', exact: true }).click();
+  await page.screenshot({ path: info.outputPath('video-workspace-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.video-transcript')).toBeHidden();
+  await page.getByRole('button', { name: '展开对话记录', exact: true }).click();
+  await expect(page.locator('.video-transcript')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('video-workspace-mobile.png'), fullPage: true });
 });

@@ -1,0 +1,49 @@
+/* 视频面试：同屏画面、设备检测及对话记录。 */
+.video-interview-workspace .interview-columns { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+.video-interview-workspace .interview-columns > :first-child { grid-column: auto; min-width: 0; }
+.video-interview-workspace .interview-main { padding: 0; gap: 16px; align-items: stretch; }
+.video-interview-workspace .interview-main > div:last-child { max-width: none; }
+.video-stage { overflow: hidden; }
+.video-stage-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--app-border, #e6e8ee); }
+.video-stage-screens { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 12px; position: relative; background: var(--app-surface, #f7f8fa); }
+.video-interviewer-screen, .video-self-screen { position: relative; min-width: 0; overflow: hidden; border-radius: 9px; background: #172237; }
+.video-interviewer-screen { display: flex; align-items: center; justify-content: center; }
+.video-interviewer-screen > section { margin: 0; border: 0; border-radius: 0; }
+.video-interviewer-screen > section > div:first-child { padding: 8px 12px; }
+.video-interviewer-screen > section > div:first-child p:last-child { font-size: 10px; }
+.video-interviewer-screen > section > div:nth-child(2) { height: 250px; }
+.video-interviewer-screen > section > div:last-child { padding: 8px 12px; }
+.video-interviewer-screen > section > div:last-child span { font-size: 12px; }
+.video-self-screen { min-height: 330px; }
+.video-self-screen video { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: contain; }
+.video-preview-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; background: #172237; color: #d5dfed; text-align: center; font-size: 12px; }
+.video-self-label { position: absolute; bottom: 12px; left: 12px; border-radius: 30px; background: #0f172ac9; color: #fff; padding: 4px 10px; font-size: 11px; }
+.video-stage-details { padding: 0 16px 14px; }
+.video-stage-details select { max-width: 100%; padding: 6px; border: 1px solid #cbd0da; border-radius: 6px; background: transparent; }
+.video-stage-details label { min-width: 0; font-size: 12px; }
+.video-stage-details > p { font-size: 11px; }
+.video-stage-screens.is-pip { grid-template-columns: 1fr; }
+.is-pip .video-self-screen { position: absolute; bottom: 25px; right: 25px; width: 180px; height: 120px; min-height: 0; border: 2px solid #ffffffaa; z-index: 25; }
+.video-live-answer { width: 100%; padding: 14px 16px; border-radius: 8px; background: var(--app-surface, #f7f8fa); font-size: 14px; line-height: 1.7; }
+.video-transcript-toggle { display: none; }
+.video-interview-workspace .video-transcript { height: 700px; max-height: 80vh; border-color: var(--app-border, #e6e8ee); box-shadow: none; }
+@media (max-width: 1023px) {
+  .video-interview-workspace .interview-columns { grid-template-columns: minmax(0, 1fr); }
+  .video-transcript-toggle { display: block; text-align: left; padding: 12px 16px; border: 1px solid var(--app-border, #e6e8ee); border-radius: 12px; font-size: 13px; color: var(--app-blue, #285de5); }
+  .video-interview-workspace .video-transcript[data-open="false"] { display: none; }
+  .video-interview-workspace .video-transcript { max-height: 480px; }
+}
+@media (max-width: 600px) {
+  .video-stage-screens { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+  .video-self-screen, .is-pip .video-self-screen { position: absolute; right: 18px; bottom: 60px; width: 110px; height: 90px; min-height: 0; border: 2px solid #ffffffaa; z-index: 25; }
+  .video-self-label { font-size: 9px; left: 5px; bottom: 5px; padding: 1px 5px; }
+  .video-preview-placeholder { font-size: 10px; padding: 4px; }
+  .video-stage-heading { padding: 10px 12px; }
+  .video-stage-details { padding: 0 12px 12px; }
+  .video-stage-details label { display: flex; flex-direction: column; width: 100%; }
+  .video-interview-workspace .workbench-panel { padding: 16px; }
+}
+
+.video-interview-workspace .video-answer-controls { box-shadow: none; }
+.video-interview-workspace [aria-label="动态面试控制"] { border: 0; padding: 0 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--app-border); border-radius: 0; }
+.video-interview-workspace .interview-main > div:has([data-testid="voice-current-ai-text"]) { max-width: none; text-align: left; justify-content: flex-start; min-height: 90px; padding: 18px; }
