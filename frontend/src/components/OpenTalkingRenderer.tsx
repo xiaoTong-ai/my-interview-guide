@@ -7,6 +7,8 @@ import type { AvatarRendererHandle, AvatarRendererInfo, RemotePlayback } from '.
 
 interface Props {
   sessionId: number;
+  autoConnect?: boolean;
+  onConnectionError?: (message: string) => void;
   onReady: (ready: boolean) => void;
   onPlayback: (status: RemotePlayback, turnId: number) => void;
   onFallback: (wav: string, turnId: number) => void;
@@ -16,6 +18,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
   const [info, setInfo] = useState<AvatarRendererInfo>();
   const [status, setStatus] = useState<'local' | 'connecting' | 'ready'>('local');
   const [message, setMessage] = useState('');
+  const autoAttempt = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const latest = useRef(props); latest.current = props;
   const alive = useRef(true), generation = useRef(0), ready = useRef(false);
@@ -30,7 +33,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
     generation.current++; controller.current?.abort(); controller.current = undefined;
     pending.current = undefined;
     if (watchdog.current) clearTimeout(watchdog.current);
-    if (video.current) { video.current.muted = true; video.current.pause(); }
+    if (video.current) { video.current.muted = true; if (!latest.current.autoConnect) video.current.pause(); }
   }, []);
   const dispose = useCallback(() => {
     connectionGeneration.current++;
@@ -48,22 +51,25 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
     const backup = pending.current;
     dispose();
     if (!alive.current) return;
-    setStatus('local'); setMessage(`${reason}，已回到本地形象与原语音`);
+    setStatus('local'); setMessage(latest.current.autoConnect ? `${reason}，请重试或切换语音面试` : `${reason}，已回到本地形象与原语音`);
+    latest.current.onConnectionError?.(reason);
     // A partially played turn must never restart automatically from the beginning.
-    if (backup && !backup.started) latest.current.onFallback(backup.wav, backup.turnId);
+    if (backup && latest.current.autoConnect) latest.current.onPlayback('FAILED', backup.turnId);
+    else if (backup && !backup.started) latest.current.onFallback(backup.wav, backup.turnId);
     else if (backup) latest.current.onPlayback('FAILED', backup.turnId);
   }, [dispose]);
   useEffect(() => {
     alive.current = true;
     avatarRendererApi.info(props.sessionId).then(value => { if (alive.current && typeof value.enabled === 'boolean') setInfo(value); })
-      .catch(() => { if (alive.current) setMessage('真人视频配置读取失败，可继续本地面试'); });
-    return () => { alive.current = false; dispose(); };
+      .catch(() => { if (alive.current) { setMessage('真人视频配置读取失败，请重试'); latest.current.onConnectionError?.('真人视频配置读取失败'); } });
+    return () => { alive.current = false; autoAttempt.current = false; dispose(); };
   }, [props.sessionId, dispose]);
   useImperativeHandle(ref, () => ({
+    async unlock() { if (video.current) { video.current.muted = false; await video.current.play(); } await audioContext.current?.resume(); },
     stop() {
       cancelPending();
       const id = runtime.current;
-      if (id) queue.current = queue.current.catch(() => {}).then(() => {
+      if (id && ready.current) queue.current = queue.current.catch(() => {}).then(() => {
         if (runtime.current === id) return avatarRendererApi.interrupt(latest.current.sessionId, id);
       }).catch(() => { if (runtime.current === id) fail('真人数字人打断失败'); });
     },
@@ -88,9 +94,9 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
     },
   }), [cancelPending, fail]);
 
-  const connect = async () => {
+  const connect = useCallback(async () => {
     if (status === 'connecting') return;
-    dispose(); setStatus('connecting'); setMessage('正在建立人物视频连接…');
+    dispose(); latest.current.onConnectionError?.(''); setStatus('connecting'); setMessage('正在建立人物视频连接…');
     const token = ++connectionGeneration.current;
     const current = () => alive.current && connectionGeneration.current === token;
     let created: string | undefined;
@@ -153,6 +159,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
         if (source !== events.current || !item || !item.accepted || !item.started) return;
         if (watchdog.current) clearTimeout(watchdog.current);
         pending.current = undefined;
+        if (video.current && latest.current.autoConnect) video.current.muted = true;
         latest.current.onPlayback(item.started ? 'COMPLETED' : 'FAILED', item.turnId);
       });
       source.addEventListener('pipeline.error', () => { if (source === events.current) fail('人物渲染异常'); });
@@ -164,24 +171,39 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
         pc.addEventListener('connectionstatechange', changed); changed();
       });
       if (!current()) return;
-      ready.current = true; latest.current.onReady(true); setStatus('ready'); setMessage('真人视频已连接，下一次提问将使用人物播报');
+      // Connection establishment alone does not guarantee a decoded video frame.
+      await new Promise<void>((resolve, reject) => {
+        const node = video.current!;
+        const deadline = setTimeout(() => { cleanup(); reject(new Error('人物首帧加载超时')); }, 15000);
+        const check = () => { if (node.readyState >= 2 && node.videoWidth > 0) { cleanup(); resolve(); } };
+        function cleanup() { clearTimeout(deadline); node.removeEventListener('loadeddata', check); node.removeEventListener('resize', check); }
+        node.addEventListener('loadeddata', check); node.addEventListener('resize', check); check();
+      });
+      if (!current()) return;
+      ready.current = true; latest.current.onReady(true); setStatus('ready'); setMessage('真人面试官已就绪');
       heartbeat.current = setInterval(() => {
         if (current() && runtime.current === created) void avatarRendererApi.heartbeat(props.sessionId, created!)
           .catch(() => { if (current() && runtime.current === created) fail('人物连接已过期'); });
       }, 30000);
     } catch (error) { if (current()) fail(error instanceof Error ? error.message : '真人数字人连接失败'); }
-  };
+  }, [dispose, fail, props.sessionId, status]);
+  useEffect(() => {
+    if (!props.autoConnect || !info || autoAttempt.current) return;
+    autoAttempt.current = true;
+    if (info.enabled) void connect();
+    else { setMessage(info.message || '真人服务未启用'); latest.current.onConnectionError?.(info.message || '真人服务未启用'); }
+  }, [props.autoConnect, info, connect]);
   return <div className="contents">
-    <video ref={video} aria-label="OpenTalking 真人数字人" playsInline autoPlay muted controls={status === 'ready'}
-      className={status === 'ready' ? 'absolute inset-0 h-full w-full rounded-2xl object-contain bg-slate-950' : 'hidden'} />
-    <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-wrap items-center justify-center gap-2 text-xs">
-      {status === 'ready' ? <button onClick={() => { latest.current.onCancel(); dispose(); setStatus('local'); setMessage('已切换本地形象'); }} className="rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white">切换本地形象</button>
-        : <button disabled={!info?.enabled || status === 'connecting'} onClick={() => void connect()}
+    <video ref={video} aria-label="OpenTalking 真人数字人" playsInline autoPlay muted controls={status === 'ready' && !props.autoConnect}
+      className="avatar-remote-video absolute inset-0 h-full w-full object-contain bg-slate-950" style={{ opacity: status === 'ready' ? 1 : 0 }} />
+    <div className="avatar-connection-panel absolute bottom-4 left-4 right-4 z-20 flex flex-wrap items-center justify-center gap-2 text-xs">
+      {status === 'ready' ? !props.autoConnect && <button onClick={() => { latest.current.onCancel(); dispose(); setStatus('local'); setMessage('已切换本地形象'); }} className="rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white">切换本地形象</button>
+        : !props.autoConnect && <button disabled={status === 'connecting'} onClick={() => { if (info?.enabled) void connect(); else { autoAttempt.current = false; void avatarRendererApi.info(props.sessionId).then(setInfo).catch(() => setMessage('配置读取失败，请重试')); } }}
           className="flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white disabled:opacity-50">
-          {status === 'connecting' ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Video className="h-3 w-3" />}连接真人数字人</button>}
-      {status === 'connecting' && <button onClick={() => { dispose(); setStatus('local'); setMessage('已取消人物连接，可继续本地面试'); }}
+          {status === 'connecting' ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Video className="h-3 w-3" />}{props.autoConnect ? status === 'connecting' ? '正在准备真人面试官' : '重试连接' : '连接真人数字人'}</button>}
+      {status === 'connecting' && !props.autoConnect && <button onClick={() => { dispose(); setStatus('local'); setMessage('已取消人物连接，可继续本地面试'); }}
         className="rounded-full border border-white/20 bg-slate-900/80 px-3 py-2 text-white">取消连接</button>}
-      <span role="status" className="max-w-sm text-center text-slate-300">{message || info?.message || '当前使用本地形象'}</span>
+      <span hidden={props.autoConnect && status === 'ready'} role="status" className="max-w-sm text-center text-slate-300">{message || info?.message || '当前使用本地形象'}</span>
     </div>
   </div>;
 });

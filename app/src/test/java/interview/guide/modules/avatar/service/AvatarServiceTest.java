@@ -88,11 +88,20 @@ class AvatarServiceTest {
     voiceProperties.setTtsProvider(VoiceInterviewProperties.TtsProvider.DEEPSEEK);
     assertThat(catalog.read().voices()).extracting(o -> o.id()).contains("stella").doesNotContain("Cherry");
   }
-  @Test @DisplayName("配置持久化且更换形象不修改本场音色")
+  @Test @DisplayName("形象强制匹配供应商音色，默认音色与客户端旧值不能覆盖绑定")
+  void characterVoiceBinding() {
+    assertThat(catalog.validate(new Settings(true, "nova", "default")).voice()).isEqualTo("Cherry");
+    assertThat(catalog.validate(new Settings(true, "atlas", "Cherry")).voice()).isEqualTo("Ethan");
+    assertThat(catalog.read().characters()).extracting(o -> o.voice()).containsExactly("Cherry", "Ethan");
+    voiceProperties.setTtsProvider(VoiceInterviewProperties.TtsProvider.DEEPSEEK);
+    assertThat(catalog.validate(new Settings(true, "atlas", "default")).voice()).isEqualTo("tide");
+    assertThat(catalog.validate(new Settings(true, "nova", "default")).voice()).isEqualTo("stella");
+  }
+  @Test @DisplayName("开场后不能切换到另一形象的配套音色")
   void settingsPersist() {
-    service.update(session, new Settings(true, "atlas", "Cherry"));
-    assertThat(service.read(session)).isEqualTo(new Settings(true, "atlas", "Cherry"));
-    assertThatThrownBy(() -> service.update(session, new Settings(true, "nova", "default"))).isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> service.update(session, new Settings(true, "atlas", "Cherry"))).isInstanceOf(BusinessException.class);
+    assertThat(service.read(session).voice()).isEqualTo("Cherry");
+    assertThat(service.update(session, new Settings(true, "nova", "default")).voice()).isEqualTo("Cherry");
   }
   @Test @DisplayName("管理员关闭功能或撤下形象后用户仍能关闭数字人")
   void disablingAlwaysWorks() {

@@ -21,7 +21,8 @@ function DeviceDialog({ children, onClose }: { children: ReactNode; onClose?: ()
     onCancel={event => { event.preventDefault(); onClose?.(); }}>{children}</dialog>;
 }
 
-export default function VideoInterviewCapture({ sessionId, questionId, active, onReady, onStream, interviewer, onBeforeDeviceChange }: {
+export default function VideoInterviewCapture({ sessionId, questionId, active, onReady, onStream, interviewer, onBeforeDeviceChange, interviewerReady = true, connectionError, onRetryInterviewer, onUseVoice }: {
+  interviewerReady?: boolean; connectionError?: string; onRetryInterviewer?: () => void; onUseVoice?: () => void;
   interviewer?: ReactNode; onBeforeDeviceChange?: () => void;
   sessionId: number; questionId?: string; active: boolean;
   onReady: () => void; onStream: (stream: MediaStream | undefined) => void;
@@ -141,6 +142,8 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
     return () => { cancelled = true; clearTimeout(timer); if (recorder.current?.state === 'recording') recorder.current.stop(); };
   }, [ready, stream, active, questionId, cameraOn, sessionId, uploadPending]);
 
+  useEffect(() => { if (ready && !interviewerReady) setSettingsOpen(true); }, [ready, interviewerReady]);
+
   const toggleCamera = () => {
     stream?.getVideoTracks().forEach(track => { track.enabled = !cameraOn; }); setCameraOn(value => !value);
   };
@@ -161,8 +164,12 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
       <video autoPlay muted playsInline aria-label="设备检测预览" ref={node => { if (node) node.srcObject = stream ?? null; }} className="h-40 w-full rounded-lg bg-slate-900 object-contain" /><p className="mt-3 text-sm text-slate-500">检测会开启本地摄像头和麦克风预览；确认开始后才按回答录制、上传。请检查画面、光线和声音。</p>
       <div className="mt-3 flex flex-wrap gap-3"><label>摄像头 <select aria-label="摄像头设备" value={camera} onChange={e => setCamera(e.target.value)}><option value="">默认摄像头</option>{devices.filter(d => d.kind === 'videoinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label>
         <label>麦克风 <select aria-label="麦克风设备" value={microphone} onChange={e => setMicrophone(e.target.value)}><option value="">默认麦克风</option>{devices.filter(d => d.kind === 'audioinput').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label></div>
+      <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-900" role="status">
+        {interviewerReady ? '面试官已就绪，可以开始' : connectionError ? `真人面试官连接失败：${connectionError}` : '正在准备真人面试官，请稍候…'}
+        {connectionError && !interviewerReady && <div className="mt-2 flex gap-4"><button onClick={onRetryInterviewer} className="text-primary-600">重试连接</button><button onClick={onUseVoice} className="text-primary-600">切换语音面试</button></div>}
+      </div>
       <div className="mt-4 flex flex-wrap gap-3"><button disabled={checking} onClick={() => void inspect()} className="rounded-lg border px-4 py-2 disabled:opacity-50">{checking ? '检测中…' : '检测 / 应用设备'}</button><button onClick={() => void sound()} className="rounded-lg border px-4 py-2">播放测试音</button>
-        <button disabled={!stream || !soundChecked || checking} onClick={() => { stopped.current = false; setReady(true); setSettingsOpen(false); onReady(); }} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">已检查设备，确认开始</button></div>
+        <button disabled={!stream || !soundChecked || checking || !interviewerReady} onClick={() => { stopped.current = false; setReady(true); setSettingsOpen(false); onReady(); }} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">已检查设备，确认开始</button></div>
       {error && <p role="alert" className="mt-3 text-sm text-amber-700">{error}</p>}
       {!started.current && pending > 0 && <button disabled={uploading} onClick={() => void uploadPending()} className="mt-3 text-sm text-primary-600">补传上次保留的 {pending} 个片段</button>}
       <Link to={ROUTES.interviewHub} className="mt-3 inline-block text-sm text-primary-600">返回配置，切换语音或文字</Link>

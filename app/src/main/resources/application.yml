@@ -116,6 +116,12 @@ app:
     # Publish only voices available under the active provider/account and permitted for use.
     dashscope-voices: ${AVATAR_DASHSCOPE_VOICES:}
     deepseek-voices: ${AVATAR_DEEPSEEK_VOICES:}
+    dashscope-character-voices:
+      nova: ${AVATAR_NOVA_DASHSCOPE_VOICE:Cherry}
+      atlas: ${AVATAR_ATLAS_DASHSCOPE_VOICE:Ethan}
+    deepseek-character-voices:
+      nova: ${AVATAR_NOVA_DEEPSEEK_VOICE:stella}
+      atlas: ${AVATAR_ATLAS_DEEPSEEK_VOICE:tide}
     max-events-per-session: ${AVATAR_MAX_EVENTS_PER_SESSION:4000}
   video:
     staging-directory: ${VIDEO_STAGING_DIRECTORY:./data/video-staging}

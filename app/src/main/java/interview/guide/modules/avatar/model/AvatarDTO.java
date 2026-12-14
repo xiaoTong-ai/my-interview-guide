@@ -16,7 +16,8 @@ public final class AvatarDTO {
     public static Settings defaults() { return new Settings(false, "nova", "default"); }
   }
   public record Option(String id, String label) {}
-  public record Catalog(boolean enabled, List<Option> characters, List<Option> voices) {}
+  public record CharacterOption(String id, String label, String voice, String voiceLabel) {}
+  public record Catalog(boolean enabled, List<CharacterOption> characters, List<Option> voices) {}
   public enum PlaybackStatus { STARTED, COMPLETED, INTERRUPTED, FAILED }
   public record PlaybackRequest(
       @NotBlank @Pattern(regexp = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}") String id,

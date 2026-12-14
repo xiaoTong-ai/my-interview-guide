@@ -65,18 +65,13 @@ PY
     export OPENTALKING_QUICKTALK_BACKEND=local OPENTALKING_DEFAULT_MODEL=quicktalk
     export OPENTALKING_QUICKTALK_ASSET_ROOT="$(dirname "$model_dir")"
     mkdir -p "$runtime_root/avatars"
-    cp -R "$script_dir/avatars/." "$runtime_root/avatars/"
-    for avatar in interview-nova interview-atlas; do
-      bundle="$runtime_root/avatars/$avatar"
-      if [ ! -f "$bundle/template.mp4" ] || [ "$bundle/reference.png" -nt "$bundle/template.mp4" ]; then
-        ffmpeg -nostdin -hide_banner -loglevel error -y -loop 1 -i "$bundle/reference.png" \
-          -t 2 -r 15 -vf scale=512:512 -c:v libx264 -pix_fmt yuv420p "$bundle/template.mp4"
-      fi
-    done
+    export OPENTALKING_QUICKTALK_RESOLUTION="${OPENTALKING_QUICKTALK_RESOLUTION:-256}"
+    export OPENTALKING_QUICKTALK_MAX_LONG_EDGE="${OPENTALKING_QUICKTALK_MAX_LONG_EDGE:-512}"
+    export OPENTALKING_QUICKTALK_FPS="${OPENTALKING_QUICKTALK_FPS:-15}"
+    "$source_dir/.venv/bin/python" "$script_dir/prepare_avatars.py" "$script_dir/avatars" "$runtime_root/avatars"
     export OPENTALKING_AVATARS_DIR="$runtime_root/avatars"
     export OPENTALKING_TORCH_DEVICE=cuda:0 OPENTALKING_QUICKTALK_DEVICE=cuda:0
-    export OPENTALKING_QUICKTALK_HUBERT_DEVICE=cpu OPENTALKING_QUICKTALK_RESOLUTION=256
-    export OPENTALKING_QUICKTALK_MAX_LONG_EDGE=512 OPENTALKING_QUICKTALK_FPS=15
+    export OPENTALKING_QUICKTALK_HUBERT_DEVICE=cpu
     export OPENTALKING_QUICKTALK_WORKER_CACHE=1 OPENTALKING_QUICKTALK_WORKER_CACHE_MAX=1
     export OPENTALKING_STT_PREWARM_ON_STARTUP=0 OPENTALKING_UNIFIED_UVICORN_WORKERS=1
     export OPENTALKING_INFERENCE_MOCK=0

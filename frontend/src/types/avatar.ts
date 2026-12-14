@@ -1,6 +1,6 @@
 export interface AvatarSettings { enabled: boolean; character: string; voice: string }
 export interface AvatarOption { id: string; label: string }
-export interface AvatarCatalog { enabled: boolean; characters: AvatarOption[]; voices: AvatarOption[] }
+export interface AvatarCatalog { enabled: boolean; characters: (AvatarOption & { voice?: string; voiceLabel?: string })[]; voices: AvatarOption[] }
 export type AvatarState = 'IDLE' | 'ASKING' | 'LISTENING' | 'THINKING' | 'PAUSED' | 'ENDED';
 export type PlaybackStatus = 'STARTED' | 'COMPLETED' | 'INTERRUPTED' | 'FAILED';
 export interface AvatarPlaybackRequest {

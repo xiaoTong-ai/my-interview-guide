@@ -115,7 +115,7 @@ export default function InterviewHubPage() {
 
     if (config.dynamicEnabled || config.mode === 'video' || config.mode === 'voice' && config.avatar.enabled) {
       navigate(ROUTES.dynamicCreate(createUuid()), { state: { dynamicConfig: dynamicConfig({
-        ...config, skillName, techEnabled: true, projectEnabled: true, hrEnabled: true,
+        ...config, avatar: config.mode === 'video' ? { ...config.avatar, enabled: true } : config.avatar, skillName, techEnabled: true, projectEnabled: true, hrEnabled: true,
         customJdText: config.isCustomSkill ? config.parsedCustomJdText : undefined,
         customCategories: config.isCustomSkill ? config.customCategories : undefined,
       }) } });
@@ -399,7 +399,7 @@ export default function InterviewHubPage() {
             </div>
           </div>
 
-          {config.mode !== 'text' && <AvatarOptions value={config.avatar} onChange={config.setAvatar} />}
+          {config.mode !== 'text' && <AvatarOptions required={config.mode === 'video'} value={config.mode === 'video' ? { ...config.avatar, enabled: true } : config.avatar} onChange={config.setAvatar} />}
           <DynamicInterviewOptions config={config} />
           {/* 更多选项 */}
           <button

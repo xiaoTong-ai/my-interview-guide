@@ -13,9 +13,9 @@ function wav(seconds = 3) {
 async function receive(page: Page, message: unknown) {
   await page.evaluate(value => (window as unknown as { __avatarReceive: (value: unknown) => void }).__avatarReceive(value), message);
 }
-async function setup(page: Page, video = false, renderer = false, failRenderer = false, failAudio = false) {
-  if (renderer) await page.addInitScript(() => {
-    const target = window as unknown as { __rendererEvents: EventTarget; __rendererContext: AudioContext };
+async function setup(page: Page, video = false, renderer = false, failRenderer = false, failAudio = false, holdFrame = false) {
+  if (renderer) await page.addInitScript(hold => {
+    const target = window as unknown as { __rendererEvents: EventTarget; __rendererContext: AudioContext; __releaseRendererFrame?: () => void };
     class Events extends EventTarget {
       static CLOSED = 2; readyState = 1; onerror: (() => void) | null = null;
       constructor() { super(); target.__rendererEvents = this; }
@@ -40,22 +40,23 @@ async function setup(page: Page, video = false, renderer = false, failRenderer =
         const oscillator = audio.createOscillator(); oscillator.frequency.value = 220;
         const gain = audio.createGain(); gain.gain.value = .1; oscillator.connect(gain); gain.connect(destination); oscillator.start(); void audio.resume();
         this.tracks = [video, destination.stream.getAudioTracks()[0]];
-        this.tracks.forEach(track => this.ontrack?.({ track }));
+        const deliver = () => this.tracks.forEach(track => this.ontrack?.({ track }));
+        if (hold) target.__releaseRendererFrame = deliver; else deliver();
         this.connectionState = 'connected'; this.onconnectionstatechange?.(); this.dispatchEvent(new Event('connectionstatechange'));
       }
       getReceivers() { return this.tracks.map(track => ({ track })); }
       close() { this.connectionState = 'closed'; this.tracks.forEach(track => track.stop()); queueMicrotask(() => this.onconnectionstatechange?.()); }
     }
     window.RTCPeerConnection = Peer as unknown as typeof RTCPeerConnection;
-  });
+  }, holdFrame);
   await page.addInitScript(() => {
-    const target = window as unknown as { __avatarReceive: (value: unknown) => void; __avatarSent: unknown[] };
+    const target = window as unknown as { __avatarReceive: (value: unknown) => void; __avatarSent: unknown[]; __avatarConnections?: string[] };
     sessionStorage.setItem('avatar-test-start', 'true');
     if (location.pathname === '/voice-interview') history.replaceState({ usr: { voiceSessionId: 42 } }, '', location.href);
     class Socket {
       static OPEN = 1; static CLOSED = 3;
       readyState = 1; onopen?: () => void; onmessage?: (value: MessageEvent) => void; onclose?: (value: unknown) => void;
-      constructor() { target.__avatarReceive = value => this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(value) })); setTimeout(() => { this.onopen?.(); target.__avatarReceive({ type: 'control', action: 'asr_ready' }); }, 20); }
+      constructor(url: string) { (target.__avatarConnections ??= []).push(url); target.__avatarReceive = value => this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(value) })); setTimeout(() => { this.onopen?.(); target.__avatarReceive({ type: 'control', action: 'asr_ready' }); }, 20); }
       send(data: string) { (target.__avatarSent ??= []).push(JSON.parse(data)); }
       close() { this.readyState = 3; this.onclose?.({ code: 1000, wasClean: true }); }
     }
@@ -85,7 +86,7 @@ async function setup(page: Page, video = false, renderer = false, failRenderer =
       if (path.endsWith('/offer')) return ok({ type: 'answer', sdp: 'v=0' });
       return ok(null);
     }
-    if (path === '/api/avatars') return ok({ enabled: true, characters: [{ id: 'nova', label: '星澜' }, { id: 'atlas', label: '远山' }], voices: [{ id: 'default', label: '平台默认音色' }, { id: 'Cherry', label: 'Cherry' }] });
+    if (path === '/api/avatars') return ok({ enabled: true, characters: [{ id: 'nova', label: '星澜', voice: 'Cherry', voiceLabel: '自然亲和女声' }, { id: 'atlas', label: '远山', voice: 'Ethan', voiceLabel: '清晰自然男声' }], voices: [{ id: 'default', label: '平台默认音色' }, { id: 'Cherry', label: 'Cherry' }] });
     if (path === '/api/interview/skills') return ok([{ id: 'backend', name: '后端开发', categories: [] }, { id: 'java-backend', name: 'Java 后端', categories: [] }]);
     if (path === '/api/voice-interview/sessions' && method === 'POST') { const body = route.request().postDataJSON(); creations.push(body); avatar = body.avatar; }
     if (path === '/api/voice-interview/sessions/42' || path === '/api/voice-interview/sessions' && method === 'POST') return ok({ sessionId: 42, avatar, mediaMode: video ? 'VIDEO' : 'VOICE', skillId: 'java-backend', roleType: 'java-backend', currentPhase: 'TECH', status: 'IN_PROGRESS' });
@@ -164,14 +165,14 @@ for (const phase of ['create', 'initialize']) {
   });
 }
 
-test('语音入口独立选择形象和音色，并提交到会话配置', async ({ page }) => {
+test('选择形象自动匹配音色，并提交到会话配置', async ({ page }) => {
   const result = await setup(page); await page.goto('/interview-hub');
   await page.getByRole('button', { name: '语音面试', exact: false }).click();
   await page.getByLabel('启用数字人面试官').check();
-  await page.getByRole('button', { name: /选择远山/ }).click(); await page.getByLabel('播报音色').selectOption('Cherry');
+  await page.getByRole('button', { name: /选择远山/ }).click(); await expect(page.getByText('配套音色：清晰自然男声')).toBeVisible();
   await page.getByRole('button', { name: '开始语音面试' }).click();
   await expect(page.getByRole('img', { name: '远山数字人' })).toBeVisible();
-  expect(result.creations[0].avatar).toEqual({ enabled: true, character: 'atlas', voice: 'Cherry' });
+  expect(result.creations[0].avatar).toEqual({ enabled: true, character: 'atlas', voice: 'Ethan' });
 });
 test('等待 TTS 时不动嘴，真实音频播放驱动口型，打断后拒绝迟到音频', async ({ page }, info) => {
   const result = await setup(page); await enter(page);
@@ -235,14 +236,30 @@ test('实际播放完成才记录完成，历史页展示文本和片段状态',
   await expect(page.getByText('播放结束', { exact: true })).toBeVisible();
   await expect(page.locator('details[open]').getByText('解释缓存一致性', { exact: true }).first()).toBeVisible();
 });
-test('视频设备确认后数字人与原视频流程同时可用', async ({ page }) => {
+test('视频自动连接真人，首帧就绪后确认设备才启动问答', async ({ page }, info) => {
   await page.context().grantPermissions(['camera', 'microphone']);
-  await setup(page, true); await page.goto('/voice-interview');
+  await setup(page, true, true); await page.goto('/voice-interview');
   await page.getByRole('button', { name: '检测 / 应用设备' }).click();
   await page.getByRole('button', { name: '播放测试音' }).click();
   await page.getByRole('button', { name: '已检查设备，确认开始' }).click();
   await expect(page.getByTestId('voice-recorder-toggle')).toBeEnabled();
   await expect(page.getByRole('region', { name: '数字人面试官' })).toBeVisible();
+  await expect(page.getByText('OpenTalking · 人物视频')).toBeHidden();
+  await expect(page.getByLabel('OpenTalking 真人数字人')).toBeVisible();
+  await expect(page.getByTestId('avatar-figure')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('automatic-avatar-desktop.png'), fullPage: true });
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: /切换画中画|切换并排视图/ }).click();
+    const screen = await page.locator('.video-stage-screens').boundingBox();
+    const toolbar = await page.locator('.video-stage-details').boundingBox();
+    const dock = await page.locator('.video-room-controls').boundingBox();
+    expect(screen!.y + screen!.height).toBeLessThanOrEqual(toolbar!.y + 1);
+    expect(toolbar!.y + toolbar!.height).toBeLessThanOrEqual(dock!.y + 1);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: '切换并排视图' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('automatic-avatar-mobile.png'), fullPage: true });
   await play(page, 1, 0.5);
   await expect(page.getByRole('status').filter({ hasText: '未录制' })).toBeVisible();
 });
@@ -385,3 +402,77 @@ for (const buffering of [false, true]) {
     await expect.poll(() => result.events.some(event => event.status === 'INTERRUPTED') || buffering).toBeTruthy();
   });
 }
+
+
+test('人物初始化未完成不能开始问答，连接失败可重试或切换语音', async ({ page }) => {
+  await page.context().grantPermissions(['camera', 'microphone']);
+  const result = await setup(page, true, true, true);
+  await page.goto('/voice-interview');
+  await page.getByRole('button', { name: '检测 / 应用设备' }).click();
+  await page.getByRole('button', { name: '播放测试音' }).click();
+  await expect(page.getByRole('button', { name: '已检查设备，确认开始' })).toBeDisabled();
+  await expect(page.getByText(/真人面试官连接失败：/)).toBeVisible();
+  expect(result.mediaCalls.some(call => call.path.endsWith('/offer'))).toBe(false);
+  const opens = result.mediaCalls.length;
+  await page.getByRole('dialog', { name: '视频设备检测' }).getByRole('button', { name: '重试连接', exact: true }).click();
+  await expect.poll(() => result.mediaCalls.length).toBeGreaterThan(opens);
+  await expect(page.getByText(/真人面试官连接失败：/)).toBeVisible();
+  await page.getByRole('button', { name: '切换语音面试', exact: true }).click();
+  await expect(page.getByTestId('voice-recorder-toggle')).toBeEnabled();
+  await expect(page.getByRole('dialog', { name: '视频设备检测' })).toHaveCount(0);
+});
+
+test('首帧准备期间保持等待且不建立问答连接', async ({ page }) => {
+  await page.context().grantPermissions(['camera', 'microphone']);
+  const result = await setup(page, true, true);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/avatar/renderer/*/start', async route => {
+    await gate; await route.fulfill({ json: { code: 200, data: null } });
+  });
+  try {
+    await page.goto('/voice-interview');
+    await page.getByRole('button', { name: '检测 / 应用设备' }).click();
+    await page.getByRole('button', { name: '播放测试音' }).click();
+    await expect(page.getByRole('button', { name: '已检查设备，确认开始' })).toBeDisabled();
+    expect(result.mediaCalls.some(call => call.path.endsWith('/offer'))).toBe(false);
+    expect(await page.evaluate(() => ((window as unknown as { __avatarConnections?: string[] }).__avatarConnections || []).filter(url => url.includes('/ws/voice-interview/')))).toEqual([]);
+    release();
+    await expect(page.getByRole('button', { name: '已检查设备，确认开始' })).toBeEnabled();
+    await page.getByRole('button', { name: '已检查设备，确认开始' }).click();
+    await expect(page.getByTestId('voice-recorder-toggle')).toBeEnabled();
+  } finally { release(); }
+});
+
+
+test('RTC已连接但没有人物首帧时不能提前开始', async ({ page }) => {
+  await page.context().grantPermissions(['camera', 'microphone']);
+  await setup(page, true, true, false, false, true);
+  await page.goto('/voice-interview');
+  await page.getByRole('button', { name: '检测 / 应用设备' }).click();
+  await page.getByRole('button', { name: '播放测试音' }).click();
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __releaseRendererFrame?: unknown }).__releaseRendererFrame)).toBe('function');
+  await expect(page.getByRole('button', { name: '已检查设备，确认开始' })).toBeDisabled();
+  expect(await page.evaluate(() => ((window as unknown as { __avatarConnections?: string[] }).__avatarConnections || []).filter(url => url.includes('/ws/voice-interview/')))).toEqual([]);
+  await page.evaluate(() => (window as unknown as { __releaseRendererFrame: () => void }).__releaseRendererFrame());
+  await expect(page.getByRole('button', { name: '已检查设备，确认开始' })).toBeEnabled();
+});
+
+
+test('音色试听调用选中人物，失败后可重新试听', async ({ page }) => {
+  await setup(page); let attempts = 0;
+  await page.route('**/api/avatars/atlas/preview', route => {
+    attempts++;
+    return route.fulfill({ json: attempts === 1 ? { code: 503, message: '试听失败' } : { code: 200, message: 'success', data: wav(.1) } });
+  });
+  await page.goto('/interview-hub');
+  await page.getByRole('button', { name: '语音面试', exact: false }).click();
+  await page.getByLabel('启用数字人面试官').check();
+  await page.getByRole('button', { name: /选择远山/ }).click();
+  await page.getByRole('button', { name: '试听音色', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('音色试听暂不可用');
+  await page.getByRole('button', { name: '重新试听', exact: true }).click();
+  await expect.poll(() => attempts).toBe(2);
+  await expect(page.getByRole('button', { name: '试听音色', exact: true })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

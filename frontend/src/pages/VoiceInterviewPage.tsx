@@ -48,6 +48,9 @@ export default function VoiceInterviewPage() {
   const resumeSessionId = entryState.voiceSessionId;
   const rendererRef = useRef<AvatarRendererHandle>(null);
   const remoteReadyRef = useRef(false);
+  const [remoteReady, setRemoteReady] = useState(false);
+  const [remoteError, setRemoteError] = useState('');
+  const [rendererAttempt, setRendererAttempt] = useState(0);
   const remoteChunkTurn = useRef<number>();
   const remoteChunks = useRef<{ turnId: number; chunks: string[]; bytes: number }>();
   const [avatar, setAvatar] = useState<AvatarSettings>(DEFAULT_AVATAR);
@@ -963,11 +966,19 @@ export default function VoiceInterviewPage() {
     }
     if (data.state === 'COMPLETED') navigate('/interviews', { replace: true });
   }, [clearPendingAiTextCommit, clearAudioPlaybackWatchdog, setSubmitting, setAiSpeaking, connectWithHandlers, commitAiMessage, reportPlayback, stopPlayback, navigate]);
+  useEffect(() => {
+    if (!videoMode || !videoReady || !remoteError) return;
+    setIsRecording(false); stopPlayback();
+    const data = dynamicRef.current;
+    if (data?.state === 'ACTIVE') void dynamicInterviewApi.control(data.id, {
+      action: 'PAUSE', revision: data.revision, commandId: createUuid(),
+    }).catch(() => setPlaybackNotice('人物连接中断，自动暂停失败，请手动暂停面试'));
+  }, [videoMode, videoReady, remoteError, stopPlayback]);
   const dynamicCanAnswer = !dynamicProgress || ['ACTIVE', 'GRACE'].includes(dynamicProgress.state);
   // 提交按钮是否可用
   const canSubmit = dynamicCanAnswer && !!userText.trim() && !isAiSpeaking && !isSubmitting && connectionStatus === 'connected';
   const canRecord = dynamicCanAnswer && connectionStatus === 'connected' && isAsrReady && !isAiSpeaking && !isSubmitting
-    && (!videoMode || videoReady && !!videoStream);
+    && (!videoMode || videoReady && !!videoStream && (!avatar.enabled || remoteReady));
   const recorderHint = connectionStatus !== 'connected'
     ? '正在连接服务器...'
     : !isAsrReady
@@ -1015,12 +1026,12 @@ export default function VoiceInterviewPage() {
 
   const currentVideoQuestion = dynamicProgress?.questions.find(question => question.id === dynamicProgress.currentQuestionId)?.question;
   const avatarPanel = <>
-    {avatar.enabled ? <AvatarInterviewer character={avatar.character} analyser={analyserRef}
-                  sessionId={sessionId || undefined} rendererRef={rendererRef} onRemoteReady={value => { remoteReadyRef.current = value; }}
+    {avatar.enabled ? <AvatarInterviewer key={rendererAttempt} autoConnect={videoMode} onConnectionError={setRemoteError} character={avatar.character} analyser={analyserRef}
+                  sessionId={sessionId || undefined} rendererRef={rendererRef} onRemoteReady={value => { remoteReadyRef.current = value; setRemoteReady(value); }}
                   onRemotePlayback={remotePlayback} onRemoteFallback={fallbackRemoteAudio} onRemoteCancel={stopPlayback}
                   state={dynamicProgress?.state === 'COMPLETED' ? 'ENDED' : dynamicProgress?.state === 'PAUSED' ? 'PAUSED'
                     : playbackActive ? 'ASKING' : isSubmitting || isAiSpeaking ? 'THINKING' : isRecording ? 'LISTENING' : 'IDLE'}
-                  busy={avatarBusy} onDisable={() => {
+                  busy={avatarBusy || videoMode} onDisable={() => {
                     const next = { ...avatar, enabled: false };
                     if (remoteReadyRef.current) stopPlayback();
                     setAvatar(next); // local switch is always immediate
@@ -1043,9 +1054,22 @@ export default function VoiceInterviewPage() {
   </>;
 
   const videoStage = sessionId ? (
-<VideoInterviewCapture interviewer={avatarPanel} onBeforeDeviceChange={() => { setIsRecording(false); stopPlayback(); }} sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
+<VideoInterviewCapture interviewer={avatarPanel} interviewerReady={!avatar.enabled || remoteReady} connectionError={remoteError}
+          onRetryInterviewer={() => { setRemoteError(''); setRendererAttempt(n => n + 1); }}
+          onUseVoice={() => {
+            const id = pendingVideoConnect.current || sessionId;
+            const next = { ...avatar, enabled: false }; setAvatar(next); avatarRef.current = next;
+            stopPlayback(); setVideoMode(false);
+            void avatarApi.update(id, next).catch(() => setPlaybackNotice('语音模式已启用，配置保存失败'));
+            void dynamicInterviewApi.voice(id).then(async state => {
+              if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
+              connectWithHandlers(id); pendingVideoConnect.current = undefined;
+            }).catch(err => setError(err instanceof Error ? err.message : '语音面试启动失败'));
+          }} onBeforeDeviceChange={() => { setIsRecording(false); stopPlayback(); }} sessionId={sessionId} questionId={dynamicProgress?.currentQuestionId}
           active={isRecording && canRecord} onStream={setVideoStream} onReady={() => {
-            const id = pendingVideoConnect.current;
+            void getAudioContext().resume().catch(() => setAudioNeedsGesture(true));
+            void rendererRef.current?.unlock?.().catch(() => setAudioNeedsGesture(true));
+            const id = pendingVideoConnect.current || sessionId;
             if (!id) return;
             void dynamicInterviewApi.voice(id).then(async state => {
               if (state?.state === 'PAUSED') await dynamicInterviewApi.control(state.id, { action: 'RESUME', revision: state.revision, commandId: createUuid() });
@@ -1056,7 +1080,7 @@ export default function VoiceInterviewPage() {
   const questionPanel = <>
                 {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
                 {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
-                  void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
+                  void Promise.all([getAudioContext().resume(), rendererRef.current?.unlock?.()]).then(() => { setAudioNeedsGesture(false); setError(null); })
                     .catch(() => setError('声音启用失败，请检查浏览器设置，可继续查看文字'));
                 }}>启用声音</button>}
                 {!dynamicProgress && connectionStatus === 'connected' && <button disabled={isAiSpeaking || isSubmitting}
@@ -1239,7 +1263,7 @@ export default function VoiceInterviewPage() {
                 {avatarPanel}
                 {(playbackActive || isAiSpeaking) && <button className="mb-3 rounded-lg border px-3 py-2 text-sm" onClick={stopPlayback}>停止播报</button>}
                 {audioNeedsGesture && <button className="mb-3 rounded-full bg-primary-600 px-3 py-2 text-sm text-white" onClick={() => {
-                  void getAudioContext().resume().then(() => { setAudioNeedsGesture(false); setError(null); })
+                  void Promise.all([getAudioContext().resume(), rendererRef.current?.unlock?.()]).then(() => { setAudioNeedsGesture(false); setError(null); })
                     .catch(() => setError('声音启用失败，请检查浏览器设置，可继续查看文字'));
                 }}>启用声音</button>}
                 {!dynamicProgress && connectionStatus === 'connected' && <button disabled={isAiSpeaking || isSubmitting}

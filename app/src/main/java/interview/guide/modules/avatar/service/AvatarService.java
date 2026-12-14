@@ -43,7 +43,7 @@ public class AvatarService {
     // Disabling must always work, including when an administrator removes a preset.
     var old = settings(parent);
     if (request.enabled() || !Objects.equals(old.character(), request.character())
-        || !Objects.equals(old.voice(), request.voice())) catalog.validate(request);
+        || !Objects.equals(old.voice(), request.voice())) request = catalog.validate(request);
     if (!Objects.equals(old.voice(), request.voice())) {
       throw new BusinessException(ErrorCode.BAD_REQUEST, "音色请在创建面试时选择");
     }

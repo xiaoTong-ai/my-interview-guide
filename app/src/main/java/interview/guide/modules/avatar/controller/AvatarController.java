@@ -8,6 +8,7 @@ import interview.guide.modules.avatar.model.AvatarDTO.PlaybackResponse;
 import interview.guide.modules.avatar.model.AvatarDTO.Settings;
 import interview.guide.modules.avatar.service.AvatarCatalog;
 import interview.guide.modules.avatar.service.AvatarService;
+import interview.guide.modules.avatar.service.AvatarVoicePreview;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AvatarController {
   private final AvatarCatalog catalog;
   private final AvatarService service;
+  private final AvatarVoicePreview voicePreview;
+  @PostMapping("/avatars/{character}/preview")
+  @RateLimit(dimension = RateLimit.Dimension.USER, count = 6)
+  public Result<String> preview(@PathVariable String character) {
+    return Result.success(voicePreview.synthesize(character));
+  }
   @GetMapping("/avatars") public Result<Catalog> catalog() { return Result.success(catalog.read()); }
   @GetMapping("/voice-interview/sessions/{session}/avatar")
   public Result<Settings> read(@PathVariable Long session) { return Result.success(service.read(session)); }
