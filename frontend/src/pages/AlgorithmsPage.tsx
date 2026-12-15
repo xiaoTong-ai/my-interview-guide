@@ -1,8 +1,10 @@
+import ConfirmDialog from '../components/ConfirmDialog';
+import { practiceApi } from '../api/practice';
 import LearningMaterialsEmpty from '../components/LearningMaterialsEmpty';
 import AlgorithmCasesEditor from '../components/AlgorithmCasesEditor';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Code2, Play, Send, Save, BookOpen, Plus, RefreshCw } from 'lucide-react';
+import { Code2, Play, Send, Save, BookOpen, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { algorithmApi } from '../api/algorithm';
 import { knowledgeBaseApi } from '../api/knowledgebase';
 import type { KnowledgeBaseItem } from '../api/knowledgebase';
@@ -25,6 +27,10 @@ export default function AlgorithmsPage() {
 
 function AlgorithmContent() {
   const { id } = useParams(); const navigate = useNavigate(); const [search] = useSearchParams();
+  const fromBook = search.get('from') === 'question-book';
+  const bookEntryId = fromBook ? search.get('bookEntryId') : null;
+  const returnTo = fromBook ? `${ROUTES.questionBook}?${search.get('bookQuery') || ''}` : ROUTES.algorithms;
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [page, setPage] = useState<AlgorithmPage>();
   const [query, setQuery] = useState({ q: search.get('q') || '', difficulty: '', state: 'ALL', scope: 'ALL', category: '', page: 0 });
   const [problem, setProblem] = useState<AlgorithmProblem>(); const [code, setCode] = useState('');
@@ -138,7 +144,14 @@ function AlgorithmContent() {
       {page && !page.items.length && <p className="p-8 text-center text-slate-500">暂无匹配题目</p>}
       <div className="mt-5 flex justify-between"><span>共 {page?.total ?? 0} 题</span><div className="flex gap-3"><button className={button} disabled={!query.page} onClick={() => setQuery({ ...query, page: query.page - 1 })}>上一页</button><button className={button} disabled={!page || (query.page + 1) * 20 >= page.total} onClick={() => setQuery({ ...query, page: query.page + 1 })}>下一页</button></div></div>
     </> : problem && <>
-      <Link to={search.get('from') === 'question-book' ? `${ROUTES.questionBook}?${search.get('bookQuery') || ''}` : ROUTES.algorithms} className="text-primary-600">{search.get('from') === 'question-book' ? '返回薄弱题本' : '返回题库'}</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to={returnTo} className="text-primary-600">{fromBook ? '返回薄弱题本' : '返回题库'}</Link>
+        {bookEntryId && <button type="button" disabled={busy} onClick={() => setConfirmRemoval(true)} className="flex min-h-10 items-center gap-1 text-sm text-red-600 disabled:cursor-not-allowed disabled:opacity-50"><Trash2 className="h-4 w-4" />移出题本</button>}
+      </div>
+      <ConfirmDialog open={confirmRemoval} title="移出题本" message="确定将本题移出薄弱题本？算法题库中的题目、代码草稿和提交记录会保留。" confirmText="确定移除" confirmVariant="danger" loading={busy} onCancel={() => { if (!busy) setConfirmRemoval(false); }} onConfirm={() => {
+        if (busy || !bookEntryId) return;
+        void action(async () => { await practiceApi.remove(bookEntryId); navigate(returnTo); }).finally(() => setConfirmRemoval(false));
+      }} />
       <div className="mt-4 grid gap-5 xl:grid-cols-2"><section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-5 dark:bg-slate-800"><h2 className="text-xl font-semibold">{problem.title}</h2><p className="my-2 text-sm text-slate-500">{difficultyLabels[problem.difficulty] || problem.difficulty} · {problem.tags} · 题目版本 {problem.version}</p><p className="whitespace-pre-wrap leading-7">{problem.description}</p>
         {problem.samples.map((s, i) => <div key={i} className="mt-5"><h3 className="font-medium">样例 {i + 1}</h3><p>输入</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.input}</pre><p>输出</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.output}</pre></div>)}<p className="mt-5 text-xs text-slate-500">来源：{problem.source.startsWith('https://') ? <a href={problem.source} target="_blank" rel="noopener noreferrer" className="text-primary-600">{problem.number ? '力扣原题' : '题目来源'}</a> : problem.source} · 授权：{problem.license}</p>
       </section><section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-5 dark:bg-slate-800"><div className="mb-3 flex flex-wrap gap-3"><select aria-label="编程语言" className={css}><option>Java 25</option></select><button className={button} disabled={busy} onClick={() => void action(save)}><Save size={16} />保存草稿</button></div>

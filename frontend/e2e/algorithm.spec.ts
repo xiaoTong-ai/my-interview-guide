@@ -189,3 +189,46 @@ test('题本来源刷新后保留返回位置，直接进入返回题库', async
   await page.goto('/algorithms/p1');
   await expect(page.getByRole('link', { name: '返回题库', exact: true })).toHaveAttribute('href', '/algorithms');
 });
+
+
+test('从题本进入算法题可取消移除，失败可重试，成功返回原题本', async ({ page }) => {
+  await setup(page);
+  let deleted = false, removes = 0;
+  const algorithmWrites: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/algorithms') && request.method() !== 'GET') algorithmWrites.push(request.url());
+  });
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.startsWith('/api/question-book')) return route.fallback();
+    if (route.request().method() === 'DELETE') {
+      expect(path).toBe('/api/question-book/book1');
+      removes++;
+      if (removes === 1) return route.fulfill({ json: { code: 500, message: '移除失败，请重试', data: null } });
+      deleted = true;
+      return route.fulfill({ json: { code: 200, message: 'success', data: null } });
+    }
+    return route.fulfill({ json: { code: 200, message: 'success', data: path.endsWith('/preferences')
+      ? { autoCollect: false, scoreThreshold: 60, enabledAt: null }
+      : { items: deleted ? [] : [{ id: 'book1', sourceKind: 'ALGORITHM', questionKey: 'p1', question: '序列求和', questionType: 'ALGORITHM', mastery: 'TODO', reasons: [], topics: [], practiceCount: 0 }], total: deleted ? 0 : 41, page: 2, size: 20 } } });
+  });
+  await page.goto('/question-book?search=sum&page=2');
+  await page.getByRole('link', { name: /序列求和/ }).click();
+  await page.reload();
+  await page.getByRole('button', { name: '移出题本', exact: true }).click();
+  await expect(page.getByText('确定将本题移出薄弱题本？算法题库中的题目、代码草稿和提交记录会保留。')).toBeVisible();
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  expect(removes).toBe(0);
+  await page.getByRole('button', { name: '移出题本', exact: true }).click();
+  await page.getByRole('button', { name: '确定移除', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('移除失败，请重试');
+  await expect(page.getByRole('textbox', { name: 'Java代码编辑器' })).toHaveValue(starter);
+  await page.getByRole('button', { name: '移出题本', exact: true }).click();
+  await page.getByRole('button', { name: '确定移除', exact: true }).click();
+  await expect(page).toHaveURL(/\/question-book\?search=sum&page=2$/);
+  await expect(page.getByRole('link', { name: /序列求和/ })).toHaveCount(0);
+  expect(algorithmWrites).toEqual([]);
+  await page.goto('/algorithms/p1');
+  await expect(page.getByRole('button', { name: '移出题本', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Java代码编辑器' })).toHaveValue(starter);
+});
