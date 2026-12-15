@@ -520,8 +520,10 @@ export default function VoiceInterviewPage() {
     if (turnId !== playbackTurnRef.current || blockedTurns.current.has(turnId)) return;
     reportPlayback(status);
     if (status === 'STARTED') { setPlaybackActive(true); setAiSpeaking(true); }
-    else finishAiPlayback();
-  }, [reportPlayback, setAiSpeaking, finishAiPlayback]);
+    else if (status === 'FAILED' && videoMode) {
+      setIsRecording(false); setPlaybackNotice('人物播报未完成，请重新连接后重复问题');
+    } else finishAiPlayback();
+  }, [reportPlayback, setAiSpeaking, finishAiPlayback, videoMode]);
   const flushRemoteChunks = useCallback(() => {
     const buffered = remoteChunks.current; remoteChunks.current = undefined;
     if (!buffered?.chunks.length || blockedTurns.current.has(buffered.turnId)) return;
@@ -984,14 +986,14 @@ export default function VoiceInterviewPage() {
     : !isAsrReady
       ? '语音识别准备中...'
       : isAiSpeaking
-        ? '面试官正在回答...'
+        ? '面试官正在提问，请稍候...'
         : isSubmitting
           ? '正在思考...'
           : isRecording
             ? '正在聆听，说完后点击提交回答...'
             : '点击麦克风开始发言';
   const footerHint = isAiSpeaking
-    ? '面试官正在回答...'
+    ? '面试官正在提问，请稍候...'
     : isSubmitting
       ? '正在思考...'
       : connectionStatus !== 'connected'

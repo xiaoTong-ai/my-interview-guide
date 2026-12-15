@@ -155,18 +155,15 @@ test('断网停止录制，删除视频需要确认且保留题目文字', async
 });
 
 
-test('同屏布局切换保留采集流，设备确认后收起检测，手机记录可展开', async ({ page }, info) => {
+test('固定并排保留采集流，设备确认后收起检测，手机记录可展开', async ({ page }, info) => {
   await setup(page);
   await enter(page);
   const preview = page.getByLabel('摄像头预览', { exact: true });
   const streamId = await preview.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).id);
   await expect(page.getByRole('button', { name: '检测 / 应用设备', exact: true })).toHaveCount(0);
-  await expect(page.locator('.video-stage-screens')).toHaveClass(/is-pip/);
-  await page.getByRole('button', { name: '切换并排视图', exact: true }).click();
+  await expect(page.getByRole('button', { name: /切换画中画|切换并排视图/ })).toHaveCount(0);
   await expect(page.locator('.video-stage-screens')).not.toHaveClass(/is-pip/);
   expect(await preview.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).id)).toBe(streamId);
-  await page.getByRole('button', { name: '切换画中画', exact: true }).click();
-  await expect(page.locator('.video-stage-screens')).toHaveClass(/is-pip/);
   await page.getByRole('button', { name: '设备设置', exact: true }).click();
   await expect(page.getByRole('button', { name: '检测 / 应用设备', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '已检查设备，确认开始', exact: true }).click();

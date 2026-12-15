@@ -1,29 +1,31 @@
-/* 视频面试 A：主画面 / 画中画或并排，工具栏始终占独立行。 */
-.video-room { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; height: max(580px, calc(100dvh - 235px)); }
+/* 已确认固定并排：正方形画面、完整头肩，两侧标题和状态独立占行。 */
+.video-room { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: auto auto; gap: 16px; align-items: stretch; }
 .video-room-stage, .video-room-controls { min-height: 0; min-width: 0; }
-.video-stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; overflow: hidden; }
+.video-stage { display: grid; grid-template-rows: auto auto auto; min-height: 0; overflow: hidden; }
 .video-stage-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--app-border); }
-.video-stage-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-height: 0; position: relative; overflow: hidden; background: #172237; }
-.video-interviewer-screen, .video-self-screen { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #172237; }
-.video-interviewer-screen { display: flex; align-items: center; justify-content: center; }
-.video-interviewer-screen > .avatar-interviewer { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; margin: 0; border: 0; border-radius: 0; background: #172237; }
-.video-room .avatar-heading { padding: 8px 12px; border: 0; color: white; background: #172237; }
-.video-room .avatar-heading p { color: white; }
-.video-room .avatar-heading p:last-child { display: none; }
-.video-room .avatar-heading > button { display: none; }
-.video-room .avatar-viewport { height: auto; min-height: 0; }
-.video-room .avatar-status { padding: 7px 12px; background: #172237; }
-.video-room .avatar-status span { color: white; font-size: 12px; }
+.video-stage-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; min-width: 0; background: var(--app-surface); }
+.video-interviewer-screen, .video-self-screen { min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-canvas); }
+.video-interviewer-screen > .avatar-interviewer, .video-self-screen { display: grid; grid-template-rows: 44px auto 40px; width: 100%; margin: 0; border: 0; border-radius: 0; background: var(--app-canvas); }
+.video-self-screen { border: 1px solid var(--app-border); border-radius: 8px; }
+.video-room .avatar-heading, .video-self-heading { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--app-border); color: var(--app-text); background: var(--app-canvas); }
+.video-room .avatar-heading p { color: var(--app-text); }
+.video-room .avatar-heading p:last-child, .video-room .avatar-heading > button { display: none; }
+.video-self-heading strong { font-size: 14px; }
+.video-self-heading > span { font-size: 11px; color: var(--app-muted); }
+.video-room .avatar-viewport, .video-self-viewport { position: relative; width: 100%; height: auto; min-height: 0; aspect-ratio: 1; overflow: hidden; }
+.video-room .avatar-remote-video { object-fit: contain; object-position: center; }
+.video-room .avatar-status, .video-self-status { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 7px 12px; border-top: 1px solid var(--app-border); background: var(--app-canvas); }
+.video-room .avatar-status span, .video-self-status { color: var(--app-text); font-size: 12px; }
+.video-self-status > span { display: inline-flex; align-items: center; gap: 6px; }
+.video-self-status > span:last-child { color: var(--app-muted); font-size: 11px; }
+.video-self-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--app-success, #24734e); }
 .video-room .avatar-connection-panel { font-size: 11px; bottom: 12px; left: 10px; right: 10px; }
-.video-self-screen video { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: contain; }
-.video-self-label { position: absolute; bottom: 10px; left: 10px; border-radius: 30px; background: #0f172ac9; color: white; padding: 4px 10px; font-size: 11px; }
-.video-preview-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; color: #d5dfed; text-align: center; font-size: 12px; background: #172237; }
-.video-stage-screens.is-pip { grid-template-columns: minmax(0, 1fr); }
-.is-pip .video-self-screen { position: absolute; bottom: 46px; right: 16px; width: min(160px, 28%); aspect-ratio: 16/11; border: 2px solid #ffffffaa; border-radius: 9px; z-index: 10; }
+.video-self-viewport video { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; }
+.video-preview-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; color: var(--app-muted); text-align: center; font-size: 12px; background: var(--app-surface); }
 .video-stage-details { min-width: 0; padding: 10px 16px; border-top: 1px solid var(--app-border); background: var(--app-canvas); }
 .video-stage-details > div { margin-top: 0; column-gap: 16px; row-gap: 8px; }
 .video-stage-details > p:not([role="alert"]) { display: none; }
-.video-room-side { background: var(--app-canvas); border: 1px solid var(--app-border); border-radius: 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.video-room-side { contain: size; background: var(--app-canvas); border: 1px solid var(--app-border); border-radius: 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .video-room-tabs { display: flex; padding: 0 20px; gap: 24px; border-bottom: 1px solid var(--app-border); flex-shrink: 0; }
 .video-room-tabs button { font-size: 13px; padding: 14px 0; }
 .video-room-tabs button[aria-pressed="true"] { color: var(--app-blue); box-shadow: inset 0 -2px var(--app-blue); }
@@ -44,15 +46,16 @@
 .video-device-dialog::backdrop { background: #0f172a80; backdrop-filter: blur(3px); }
 .video-device-dialog select { max-width: 100%; padding: 6px; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-canvas); }
 @media (max-width: 1023px) {
- .video-room { grid-template-columns: minmax(0, 1fr); grid-template-rows: 450px minmax(280px, auto) auto; height: auto; }
- .video-room-side { max-height: 450px; }
+ .video-room { grid-template-columns: minmax(0, 1fr); }
+ .video-room-side { contain: none; min-height: 280px; max-height: 450px; }
 }
 @media (max-width: 600px) {
- .video-room { grid-template-rows: 420px minmax(280px, auto) auto; }
- .video-room:has(.video-stage-screens:not(.is-pip)) { grid-template-rows: 560px minmax(280px, auto) auto; }
- .video-stage-screens:not(.is-pip) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
- .is-pip .video-self-screen { width: 100px; bottom: 40px; right: 10px; }
- .video-self-label { font-size: 9px; left: 4px; bottom: 4px; padding: 2px 6px; }
+ .video-stage-screens { gap: 6px; padding: 6px; }
+ .video-interviewer-screen > .avatar-interviewer, .video-self-screen { grid-template-rows: 40px auto 36px; }
+ .video-room .avatar-heading, .video-self-heading, .video-room .avatar-status, .video-self-status { padding: 4px 6px; }
+ .video-room .avatar-heading span.flex { display: none; }
+ .video-room .avatar-heading p > span, .video-self-heading > span, .video-self-status > span:last-child { display: none; }
+ .video-room .avatar-status span, .video-self-status { font-size: 11px; }
  .video-room-question { padding: 18px; }
  .video-room-question [data-testid="voice-current-ai-text"] { font-size: 18px; }
  .video-stage-heading { padding: 10px 12px; }

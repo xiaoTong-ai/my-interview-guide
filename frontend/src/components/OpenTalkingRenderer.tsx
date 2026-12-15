@@ -27,7 +27,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
   const controller = useRef<AbortController>(), heartbeat = useRef<ReturnType<typeof setInterval>>();
   const watchdog = useRef<ReturnType<typeof setTimeout>>();
   const audioContext = useRef<AudioContext>(), frame = useRef(0);
-  const pending = useRef<{ wav: string; turnId: number; started: boolean; accepted: boolean; durationMs: number }>();
+  const pending = useRef<{ wav: string; turnId: number; started: boolean; accepted: boolean; durationMs: number; startedAt?: number; lastSoundAt?: number; ended: boolean; speechId?: string }>();
   const queue = useRef(Promise.resolve());
   const cancelPending = useCallback(() => {
     generation.current++; controller.current?.abort(); controller.current = undefined;
@@ -77,7 +77,7 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
       const id = runtime.current;
       if (!ready.current || !id) return false;
       cancelPending(); const token = generation.current;
-      pending.current = { wav, turnId, started: false, accepted: false, durationMs: 1000 };
+      pending.current = { wav, turnId, started: false, accepted: false, durationMs: 1000, ended: false };
       const abort = new AbortController(); controller.current = abort;
       watchdog.current = setTimeout(() => { if (generation.current === token) fail('真人数字人播放等待超时'); }, 45000);
       queue.current = queue.current.catch(() => {}).then(async () => {
@@ -128,12 +128,25 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
             analyser.getByteTimeDomainData(samples);
             const level = Math.sqrt(samples.reduce((sum, n) => sum + ((n - 128) / 128) ** 2, 0) / samples.length);
             if (item && item.accepted && !item.started && level > 0.003 && video.current && !video.current.paused) {
-              item.started = true;
+              item.started = true; item.startedAt = performance.now(); item.lastSoundAt = item.startedAt;
               if (watchdog.current) clearTimeout(watchdog.current);
               watchdog.current = setTimeout(() => {
                 if (pending.current === item) fail('真人数字人播放结束等待超时');
               }, item.durationMs + 15000);
               latest.current.onPlayback('STARTED', item.turnId);
+            }
+            // Server completion means media was sent, not that the browser played its tail.
+            if (item?.started) {
+              const now = performance.now();
+              if (level > 0.003 || video.current?.paused || ctx.state !== 'running') item.lastSoundAt = now;
+              if (item.ended && ctx.state === 'running' && !video.current?.paused
+                  && now - item.startedAt! >= item.durationMs
+                  && now - (item.lastSoundAt ?? now) >= 900) {
+                if (watchdog.current) clearTimeout(watchdog.current);
+                pending.current = undefined;
+                if (video.current && latest.current.autoConnect) video.current.muted = true;
+                latest.current.onPlayback('COMPLETED', item.turnId);
+              }
             }
             if (peer.current === pc) frame.current = requestAnimationFrame(sample);
           }; frame.current = requestAnimationFrame(sample);
@@ -154,14 +167,22 @@ export default forwardRef<AvatarRendererHandle, Props>(function OpenTalkingRende
       if (!current()) return;
       await pc.setRemoteDescription(await avatarRendererApi.offer(props.sessionId, created, pc.localDescription!.sdp));
       const source = avatarRendererApi.events(props.sessionId, created); events.current = source;
-      source.addEventListener('speech.ended', () => {
+      const speechEvent = (event: Event, ended: boolean) => {
         const item = pending.current;
-        if (source !== events.current || !item || !item.accepted || !item.started) return;
-        if (watchdog.current) clearTimeout(watchdog.current);
-        pending.current = undefined;
-        if (video.current && latest.current.autoConnect) video.current.muted = true;
-        latest.current.onPlayback(item.started ? 'COMPLETED' : 'FAILED', item.turnId);
-      });
+        if (source !== events.current || !item) return;
+        try {
+          const data = JSON.parse((event as MessageEvent).data || '{}');
+          const turn = data.turnId ?? data.turn_id;
+          if (turn != null && String(turn) !== String(item.turnId)) return;
+          const speechId = data.speech_id;
+          if (ended) {
+            if (speechId && item.speechId && speechId !== item.speechId) return;
+            item.ended = true;
+          } else if (speechId) item.speechId = speechId;
+        } catch { /* Malformed completion must not unlock recording. Watchdog reports failure. */ }
+      };
+      source.addEventListener('speech.started', event => speechEvent(event, false));
+      source.addEventListener('speech.ended', event => speechEvent(event, true));
       source.addEventListener('pipeline.error', () => { if (source === events.current) fail('人物渲染异常'); });
       source.addEventListener('error', event => { if (source === events.current && event instanceof MessageEvent && event.data) fail('人物渲染异常'); });
       source.onerror = () => { if (source === events.current && source.readyState === EventSource.CLOSED) fail('人物状态连接已关闭'); };

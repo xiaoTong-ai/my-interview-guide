@@ -15,7 +15,7 @@ async function receive(page: Page, message: unknown) {
 }
 async function setup(page: Page, video = false, renderer = false, failRenderer = false, failAudio = false, holdFrame = false) {
   if (renderer) await page.addInitScript(hold => {
-    const target = window as unknown as { __rendererEvents: EventTarget; __rendererContext: AudioContext; __releaseRendererFrame?: () => void };
+    const target = window as unknown as { __rendererEvents: EventTarget; __rendererContext: AudioContext; __rendererGain: GainNode; __releaseRendererFrame?: () => void };
     class Events extends EventTarget {
       static CLOSED = 2; readyState = 1; onerror: (() => void) | null = null;
       constructor() { super(); target.__rendererEvents = this; }
@@ -32,13 +32,13 @@ async function setup(page: Page, video = false, renderer = false, failRenderer =
       async createOffer() { return { type: 'offer', sdp: 'v=0' }; }
       async setLocalDescription(value: RTCSessionDescriptionInit) { this.localDescription = value; }
       async setRemoteDescription() {
-        const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 360;
-        const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#253845'; ctx.fillRect(0, 0, 320, 360);
+        const canvas = document.createElement('canvas'); canvas.width = 360; canvas.height = 360;
+        const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#253845'; ctx.fillRect(0, 0, 360, 360);
         ctx.fillStyle = '#d8c0a8'; ctx.fillRect(120, 90, 80, 120);
         const video = canvas.captureStream(10).getVideoTracks()[0];
         const audio = new AudioContext(); target.__rendererContext = audio; const destination = audio.createMediaStreamDestination();
         const oscillator = audio.createOscillator(); oscillator.frequency.value = 220;
-        const gain = audio.createGain(); gain.gain.value = .1; oscillator.connect(gain); gain.connect(destination); oscillator.start(); void audio.resume();
+        const gain = audio.createGain(); target.__rendererGain = gain; gain.gain.value = .1; oscillator.connect(gain); gain.connect(destination); oscillator.start(); void audio.resume();
         this.tracks = [video, destination.stream.getAudioTracks()[0]];
         const deliver = () => this.tracks.forEach(track => this.ontrack?.({ track }));
         if (hold) target.__releaseRendererFrame = deliver; else deliver();
@@ -248,16 +248,22 @@ test('视频自动连接真人，首帧就绪后确认设备才启动问答', as
   await expect(page.getByLabel('OpenTalking 真人数字人')).toBeVisible();
   await expect(page.getByTestId('avatar-figure')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('automatic-avatar-desktop.png'), fullPage: true });
-  for (let i = 0; i < 4; i++) {
-    await page.getByRole('button', { name: /切换画中画|切换并排视图/ }).click();
+  await expect(page.getByRole('button', { name: /切换画中画|切换并排视图/ })).toHaveCount(0);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByLabel('OpenTalking 真人数字人')).toHaveCSS('object-fit', 'contain');
+    const avatar = await page.locator('.avatar-viewport').boundingBox();
+    const self = await page.locator('.video-self-viewport').boundingBox();
+    expect(Math.abs(avatar!.width - avatar!.height)).toBeLessThan(1);
+    expect(Math.abs(avatar!.y - self!.y)).toBeLessThan(1);
+    expect(Math.abs(avatar!.height - self!.height)).toBeLessThan(1);
+    expect(avatar!.x + avatar!.width).toBeLessThan(self!.x);
     const screen = await page.locator('.video-stage-screens').boundingBox();
     const toolbar = await page.locator('.video-stage-details').boundingBox();
     const dock = await page.locator('.video-room-controls').boundingBox();
     expect(screen!.y + screen!.height).toBeLessThanOrEqual(toolbar!.y + 1);
     expect(toolbar!.y + toolbar!.height).toBeLessThanOrEqual(dock!.y + 1);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: '切换并排视图' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('automatic-avatar-mobile.png'), fullPage: true });
   await play(page, 1, 0.5);
@@ -332,7 +338,31 @@ test('真人视频协议接入复用原始 WAV，不同时播放本地语音', a
   await expect(page.locator('audio[src^="data:audio"]')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '数字人面试官' })).toHaveAttribute('data-state', 'ASKING');
   await page.evaluate(() => (window as unknown as { __rendererEvents: EventTarget }).__rendererEvents.dispatchEvent(new MessageEvent('speech.ended', { data: '{}' })));
+  // An early server event must not cut off audio still arriving over WebRTC.
+  await page.waitForTimeout(1200);
+  await expect(page.getByRole('region', { name: '数字人面试官' })).toHaveAttribute('data-state', 'ASKING');
+  await expect(page.getByTestId('voice-recorder-toggle')).toBeDisabled();
+  await page.evaluate(() => { (window as unknown as { __rendererGain: GainNode }).__rendererGain.gain.value = 0; });
   await expect(page.getByRole('region', { name: '数字人面试官' })).toHaveAttribute('data-state', 'IDLE');
+});
+
+test('迟到结束事件不能结束新问题，提前静音仍等待完整音频时长', async ({ page }) => {
+  await setup(page, false, true); await enter(page);
+  await page.getByRole('button', { name: '连接真人数字人' }).click();
+  await expect(page.getByText('OpenTalking · 人物视频')).toBeVisible();
+  await play(page, 2, 3);
+  const avatar = page.getByRole('region', { name: '数字人面试官' });
+  await expect(avatar).toHaveAttribute('data-state', 'ASKING');
+  await page.evaluate(() => {
+    const target = window as unknown as { __rendererGain: GainNode; __rendererEvents: EventTarget };
+    target.__rendererGain.gain.value = 0;
+    target.__rendererEvents.dispatchEvent(new MessageEvent('speech.ended', { data: '{"turnId":1}' }));
+  });
+  await page.waitForTimeout(3200);
+  await expect(avatar).toHaveAttribute('data-state', 'ASKING');
+  await page.evaluate(() => (window as unknown as { __rendererEvents: EventTarget }).__rendererEvents
+    .dispatchEvent(new MessageEvent('speech.ended', { data: '{"turnId":2}' })));
+  await expect(avatar).toHaveAttribute('data-state', 'IDLE');
 });
 
 test('真人服务不可用时保留本地形象和作答入口', async ({ page }) => {

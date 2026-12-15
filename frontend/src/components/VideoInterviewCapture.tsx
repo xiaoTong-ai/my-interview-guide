@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Camera, CameraOff, RefreshCw, PanelsTopLeft, Settings, Video } from 'lucide-react';
+import { Camera, CameraOff, RefreshCw, Settings, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { videoApi } from '../api/video';
 import { videoQueue } from '../utils/videoQueue';
@@ -30,7 +30,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
   const [stream, setStream] = useState<MediaStream>();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [camera, setCamera] = useState(''), [microphone, setMicrophone] = useState('');
-  const [ready, setReady] = useState(false), [cameraOn, setCameraOn] = useState(true), [large, setLarge] = useState(false);
+  const [ready, setReady] = useState(false), [cameraOn, setCameraOn] = useState(true);
   const [error, setError] = useState(''), [pending, setPending] = useState(0), [uploading, setUploading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [checking, setChecking] = useState(false), [soundChecked, setSoundChecked] = useState(false);
@@ -75,7 +75,7 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
       media.current?.getTracks().forEach(track => track.stop());
     };
   }, [sessionId, uploadPending]);
-  useEffect(() => { if (preview.current) preview.current.srcObject = stream ?? null; }, [stream, large]);
+  useEffect(() => { if (preview.current) preview.current.srcObject = stream ?? null; }, [stream]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => { if (recorder.current?.state === 'recording' || pending) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
@@ -149,13 +149,16 @@ export default function VideoInterviewCapture({ sessionId, questionId, active, o
   };
   return <section aria-label="视频设备与录制" className="video-stage w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
     <div className="video-stage-heading"><h2 className="flex items-center gap-2 text-sm font-medium"><Video className="h-4 w-4" />{ready ? '面试现场' : '准备面试'}</h2>
-      <button className="flex items-center gap-2 text-xs text-primary-600" onClick={() => setLarge(value => !value)} aria-pressed={!large}><PanelsTopLeft className="h-4 w-4" />{large ? '切换画中画' : '切换并排视图'}</button></div>
-    <div className={`video-stage-screens ${large ? '' : 'is-pip'}`}>
+      <span className="text-xs text-slate-500">{ready ? '设备已就绪' : '请确认设备'}</span></div>
+    <div className="video-stage-screens">
       <div className="video-interviewer-screen">{interviewer}</div>
-      <div className="video-self-screen"><video ref={preview} autoPlay muted playsInline aria-label="摄像头预览" />
+      <div className="video-self-screen">
+        <div className="video-self-heading"><strong>我</strong><span>{ready ? '本地预览' : '设备检测'}</span></div>
+        <div className="video-self-viewport"><video ref={preview} autoPlay muted playsInline aria-label="摄像头预览" />
         {!stream && <p className="video-preview-placeholder">点击“检测 / 应用设备”开启本地预览</p>}
         {!cameraOn && <p className="video-preview-placeholder"><CameraOff className="h-6 w-6 mx-auto mb-2" />摄像头已关闭</p>}
-        <span className="video-self-label">我 · {ready ? '本地预览' : '设备检测'}</span>
+        </div>
+        <div className="video-self-status"><span><i />{active ? '正在回答' : '麦克风待命'}</span><span>{!stream ? '摄像头待检测' : cameraOn ? '摄像头已开启' : '摄像头已关闭'}</span></div>
       </div>
     </div>
     <div className="video-stage-details">
