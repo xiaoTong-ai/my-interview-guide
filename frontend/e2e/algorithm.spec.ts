@@ -178,3 +178,14 @@ test('Hot100进度与分类筛选组合提交查询', async ({ page }, info) => 
   await filtered;
   await page.screenshot({ path: info.outputPath('hot100-catalog.png'), fullPage: true });
 });
+
+
+test('题本来源刷新后保留返回位置，直接进入返回题库', async ({ page }) => {
+  await setup(page);
+  await page.goto('/algorithms/p1?from=question-book&bookQuery=search%3Dsum%26page%3D2');
+  await expect(page.getByRole('link', { name: '返回薄弱题本', exact: true })).toHaveAttribute('href', '/question-book?search=sum&page=2');
+  await page.reload();
+  await expect(page.getByRole('link', { name: '返回薄弱题本', exact: true })).toHaveAttribute('href', '/question-book?search=sum&page=2');
+  await page.goto('/algorithms/p1');
+  await expect(page.getByRole('link', { name: '返回题库', exact: true })).toHaveAttribute('href', '/algorithms');
+});

@@ -92,7 +92,7 @@ public class QuestionBookStore {
       var pref = preferences.findById(owner).orElse(null);
       if (!reliable || pref == null || !pref.isAutoCollect() || pref.getEnabledAt() == null
           || evaluation.getCreatedAt().isBefore(pref.getEnabledAt())
-          || analysis.content().score() >= pref.getScoreThreshold() || analysis.content().weaknesses().isEmpty()) return null;
+          || analysis.content().score() >= pref.getScoreThreshold()) return null;
     }
     String key = sourceKey(owner, request.kind(), request.sessionId(), request.questionKey());
     var old = entries.findByOwnerIdAndSourceKey(owner, key).orElse(null);

@@ -36,6 +36,9 @@ import interview.guide.modules.review.model.ReviewDTO.Speech;
 import interview.guide.modules.review.model.ReviewEvaluationEntity;
 import interview.guide.modules.review.repository.ReviewEvaluationRepository;
 import interview.guide.modules.review.service.ReviewSources;
+import interview.guide.modules.review.service.AutomaticReviewStore;
+import java.time.LocalDateTime;
+import interview.guide.modules.practice.repository.AutomaticReviewRepository;
 import interview.guide.modules.review.service.ReviewMaterials;
 import interview.guide.modules.review.service.ReviewModel;
 import java.nio.file.Path;
@@ -76,7 +79,7 @@ class QuestionBookStoreTest {
   @EntityScan("interview.guide.modules")
   @EnableJpaRepositories("interview.guide.modules")
   @Import({QuestionBookStore.class, PracticeStore.class, PracticeProperties.class, ReviewSources.class, PracticeViews.class,
-      QuestionBookService.class, PracticeWorkService.class, PracticeAudioFiles.class, PracticeService.class})
+      AutomaticReviewStore.class, QuestionBookService.class, PracticeWorkService.class, PracticeAudioFiles.class, PracticeService.class})
   static class Config {
     @Bean ObjectMapper mapper() { return new ObjectMapper(); }
     @Bean ReviewMaterials materials() { return mock(ReviewMaterials.class); }
@@ -86,6 +89,8 @@ class QuestionBookStoreTest {
     @Bean PracticeComparison comparison() { return mock(PracticeComparison.class); }
     @Bean LlmProviderConfigService providers() { return mock(LlmProviderConfigService.class); }
   }
+  @Autowired AutomaticReviewStore automaticReviews;
+  @Autowired AutomaticReviewRepository automaticCandidates;
   @Autowired QuestionBookStore books;
   @Autowired PracticeStore practice;
   @Autowired QuestionBookRepository entries;
@@ -182,6 +187,48 @@ class QuestionBookStoreTest {
     assertThat(entries.findById(entry).orElseThrow().isAutomatic()).isTrue();
     assertThat(entries.findById(entry).orElseThrow().isFavorite()).isFalse();
     assertThat(reviews.collectionCandidates(PageRequest.of(0, 10))).contains(eligible);
+  }
+
+  @Test @DisplayName("新完成面试自动补齐评估，重复扫描不重复创建，未作答题不评分")
+  void preparesMissingEvaluationsOnce() {
+    books.preference("alice", new PreferenceRequest(true, 60));
+    parent.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
+    parent.setCompletedAt(LocalDateTime.now().plusSeconds(1));
+    texts.save(parent);
+    assertThat(automaticCandidates.textCandidates(PageRequest.of(0, 10))).hasSize(1);
+    automaticReviews.prepare("TEXT", sessionId, "alice");
+    automaticReviews.prepare("TEXT", sessionId, "alice");
+    var prepared = reviews.findByTextSessionIdOrderByCreatedAtDesc(sessionId);
+    assertThat(prepared).hasSize(1);
+    assertThat(prepared.getFirst().getQuestionKey()).isEqualTo("0");
+    assertThat(prepared.getFirst().getStatus()).isEqualTo("PENDING");
+    assertThat(automaticCandidates.textCandidates(PageRequest.of(0, 10))).isEmpty();
+  }
+
+  @Test @DisplayName("历史完成面试不自动补评，新面试已有逐题评估时复用")
+  void reusesEvaluationAndExcludesHistory() {
+    parent.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
+    parent.setCompletedAt(LocalDateTime.now().minusDays(1));
+    texts.save(parent);
+    books.preference("alice", new PreferenceRequest(true, 60));
+    assertThat(automaticCandidates.textCandidates(PageRequest.of(0, 10))).isEmpty();
+    parent.setCompletedAt(LocalDateTime.now().plusSeconds(1));
+    texts.save(parent);
+    review(50);
+    automaticReviews.prepare("TEXT", sessionId, "alice");
+    assertThat(reviews.findByTextSessionIdOrderByCreatedAtDesc(sessionId)).hasSize(1);
+  }
+
+  @Test @DisplayName("有效低分没有薄弱原因时仍自动收录")
+  void lowScoreWithoutFindings() {
+    books.preference("alice", new PreferenceRequest(true, 60));
+    String id = review(50);
+    var row = reviews.findById(id).orElseThrow();
+    var a = analysis(50);
+    row.setResultJson(mapper.writeValueAsString(new Analysis(a.contentStatus(),
+        new Assessment(50, "回答不完整", List.of(), List.of()), a.speech(), a.materialsStatus(), a.sources(), a.materialsNote())));
+    reviews.save(row);
+    assertThat(books.collect(collectRequest(id), "alice", true)).isNotNull();
   }
 
   @Test @DisplayName("已移除题目不被后台重新加入，主动重新收藏不恢复旧练习")

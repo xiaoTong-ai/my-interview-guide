@@ -20,6 +20,13 @@ import java.util.List;
 })
 public class InterviewSessionEntity extends OwnedEntity {
     
+    @Column(name = "auto_review_prepared", columnDefinition = "boolean default false")
+    private boolean autoReviewPrepared;
+
+    public boolean isAutoReviewPrepared() { return autoReviewPrepared; }
+
+    public void markAutoReviewPrepared() { this.autoReviewPrepared = true; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

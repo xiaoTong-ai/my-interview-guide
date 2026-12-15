@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Loader2, Search, Star } from 'lucide-react';
 import { practiceApi } from '../api/practice';
 import type { BookPreference, QuestionBookPage as PageData } from '../types/practice';
@@ -8,11 +8,14 @@ import { ROUTES } from '../constants/routes';
 
 export default function QuestionBookPage() {
   const [data, setData] = useState<PageData | null>(null), [error, setError] = useState(''), [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState({ search: '', type: '', mastery: '', reason: '', topic: '', favorite: false, automatic: false, page: 0 });
+  const [params, setParams] = useSearchParams();
+  const query = { search: params.get('search') || '', type: params.get('type') || '', mastery: params.get('mastery') || '', reason: params.get('reason') || '', topic: params.get('topic') || '', favorite: params.get('favorite') === 'true', automatic: params.get('automatic') === 'true', page: Math.max(0, Number(params.get('page')) || 0) };
+  const setQuery = (next: typeof query) => setParams(Object.fromEntries(Object.entries(next).map(([key, value]) => [key, String(value)])), { replace: true });
   const [preference, setPreference] = useState<BookPreference | null>(null), [prefError, setPrefError] = useState(''), [saving, setSaving] = useState(false);
+  const [savedPreference, setSavedPreference] = useState<BookPreference | null>(null), [notice, setNotice] = useState('');
   useEffect(() => {
     let live = true;
-    practiceApi.preference().then(value => { if (live) setPreference(value); }).catch(err => { if (live) setPrefError(err instanceof Error ? err.message : '读取设置失败'); });
+    practiceApi.preference().then(value => { if (live) { setPreference(value); setSavedPreference(value); } }).catch(err => { if (live) setPrefError(err instanceof Error ? err.message : '读取设置失败'); });
     return () => { live = false; };
   }, []);
   useEffect(() => {
@@ -24,11 +27,11 @@ export default function QuestionBookPage() {
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query]);
+  }, [params]);
   const save = async () => {
     if (!preference) return;
-    setSaving(true); setPrefError('');
-    try { setPreference(await practiceApi.updatePreference(preference)); }
+    setSaving(true); setPrefError(''); setNotice('');
+    try { const saved = await practiceApi.updatePreference(preference); setPreference(saved); setSavedPreference(saved); setNotice('收录设置已保存'); }
     catch (err) { setPrefError(err instanceof Error ? err.message : '保存设置失败'); }
     finally { setSaving(false); }
   };
@@ -48,7 +51,7 @@ export default function QuestionBookPage() {
     </div>
     {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
     {loading && <Loader2 aria-label="加载题本中" className="mx-auto mb-4 h-7 w-7 animate-spin text-primary-500" />}
-    <div className="space-y-3">{data?.items.map(entry => <Link key={entry.id} to={entry.sourceKind === 'ALGORITHM' ? ROUTES.algorithm(entry.questionKey) : ROUTES.questionBookEntry(entry.id)} className="block rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800">
+    <div className="space-y-3">{data?.items.map(entry => <Link key={entry.id} to={entry.sourceKind === 'ALGORITHM' ? `${ROUTES.algorithm(entry.questionKey)}?from=question-book&bookQuery=${encodeURIComponent(params.toString())}` : ROUTES.questionBookEntry(entry.id)} className="block rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800">
       <div className="mb-3 flex flex-wrap gap-2 text-xs text-slate-500"><span>{questionTypes[entry.questionType]}</span><span>· {masteryLabels[entry.mastery]}</span>{entry.favorite && <Star aria-label="已收藏" className="h-4 w-4 fill-amber-400 text-amber-400" />}<span className="ml-auto">{entry.automatic ? '自动薄弱题' : '手动收录'} · 已练 {entry.practiceCount} 次</span></div>
       <p className="font-medium leading-7">{entry.question}</p>
       <div className="mt-3 flex flex-wrap gap-2">{[...entry.reasons, ...entry.topics].map(tag => <span key={tag} className="rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">{tag}</span>)}</div>
@@ -56,11 +59,12 @@ export default function QuestionBookPage() {
     {data && !data.items.length && !loading && <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">暂无匹配题目。<Link to="/interviews" className="ml-2 text-primary-600">从面试复盘收藏题目</Link></div>}
     {data && <div className="mt-5 flex items-center justify-between text-sm text-slate-500"><span>共 {data.total} 道题</span><div className="flex gap-4"><button disabled={data.page <= 0 || loading} onClick={() => setQuery({ ...query, page: query.page - 1 })} className="disabled:opacity-40">上一页</button><span>第 {data.page + 1} 页</span><button disabled={(data.page + 1) * data.size >= data.total || loading} onClick={() => setQuery({ ...query, page: query.page + 1 })} className="disabled:opacity-40">下一页</button></div></div>}
     <div className="mt-6">    <details className="mb-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
-      <summary className="cursor-pointer text-sm font-medium">自动收录设置{preference ? `（${preference.autoCollect ? '已开启' : '已关闭'}）` : ''}</summary><div className="mt-4">
-      {preference && <div className="flex flex-wrap items-center gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={preference.autoCollect} disabled={saving} onChange={e => setPreference({ ...preference, autoCollect: e.target.checked })} />开启薄弱题自动收录</label>
+      <summary className="cursor-pointer text-sm font-medium">面试问答自动收录{savedPreference ? `（${savedPreference.autoCollect ? '已开启' : '已关闭'}）` : ''}</summary><div className="mt-4">
+      {preference && <div className="flex flex-wrap items-center gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={preference.autoCollect} disabled={saving} onChange={e => setPreference({ ...preference, autoCollect: e.target.checked })} />开启面试问答自动收录</label>
         <label>收录内容得分低于 <input aria-label="自动收录分数阈值" type="number" min={1} max={100} value={preference.scoreThreshold} onChange={e => setPreference({ ...preference, scoreThreshold: Number(e.target.value) })} className="mx-2 w-16 rounded-lg border border-slate-200 bg-transparent p-2 dark:border-slate-600" />分的题目</label>
         <button disabled={saving || preference.scoreThreshold < 1 || preference.scoreThreshold > 100} onClick={() => void save()} className="rounded-full bg-primary-600 px-4 py-2 text-white disabled:opacity-50">{saving ? '保存中…' : '保存收录设置'}</button></div>}
-      <p className="mt-3 text-xs leading-6 text-slate-500">默认关闭。开启后仅收录之后生成、证据有效且存在薄弱原因的复盘；服务失败不会被计为低分。已移除题目不会自动重新加入。</p>
+      <p className="mt-3 text-xs leading-6 text-slate-500">开启后自动评估新完成面试的有效问答，并收录内容得分低于阈值的题目。不包含算法编程题；不补收历史评估，服务失败不计为低分，已移除题目不自动加入。</p>
+      {notice && <p role="status" className="mt-2 text-sm text-primary-600">{notice}</p>}
       {prefError && <p role="alert" className="mt-2 text-sm text-red-600">{prefError}</p>}
     </div></details>
 </div>
