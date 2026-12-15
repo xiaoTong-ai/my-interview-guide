@@ -8,6 +8,7 @@ export interface InterviewSchedule {
   id: number;
   companyName: string;
   position: string;
+  durationMinutes?: number;
   interviewTime: string; // ISO 8601
   interviewType: InterviewType;
   meetingLink?: string;
@@ -22,6 +23,7 @@ export interface InterviewSchedule {
 export interface CreateInterviewRequest {
   companyName: string;
   position: string;
+  durationMinutes?: number;
   interviewTime: string;
   interviewType?: InterviewType;
   meetingLink?: string;

@@ -3,6 +3,8 @@ package interview.guide.modules.interviewschedule.model;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import java.time.LocalDateTime;
 
 @Data
@@ -24,6 +26,11 @@ public class CreateInterviewRequest {
     private Integer roundNumber = 1;
 
     private String interviewer;
+
+    @NotNull(message = "面试时长不能为空")
+    @Min(1)
+    @Max(1440)
+    private Integer durationMinutes = 30;
 
     private String notes;
 }

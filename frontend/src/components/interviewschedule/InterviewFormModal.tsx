@@ -362,6 +362,13 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
       </div>
 
       <div>
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2" htmlFor="schedule-duration">预计时长（分钟）</label>
+        <input id="schedule-duration" type="number" min={1} max={1440} required
+          value={formData.durationMinutes ?? 30}
+          onChange={(e) => handleFormChange('durationMinutes', Number(e.target.value))}
+          className="w-full rounded-xl border border-slate-200 p-3 dark:border-slate-700 dark:bg-slate-800" />
+      </div>
+      <div>
         <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">面试形式</label>
         <select
           value={formData.interviewType}

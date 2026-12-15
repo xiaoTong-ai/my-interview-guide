@@ -15,6 +15,8 @@ public class InterviewScheduleDTO {
     private String meetingLink;
     private Integer roundNumber;
     private String interviewer;
+    private Integer durationMinutes;
+
     private String notes;
     private InterviewStatus status;
     private LocalDateTime createdAt;

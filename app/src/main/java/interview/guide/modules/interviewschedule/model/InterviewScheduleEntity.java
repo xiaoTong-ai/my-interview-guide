@@ -36,6 +36,8 @@ public class InterviewScheduleEntity extends OwnedEntity {
     private String interviewer;
 
     @Column(columnDefinition = "TEXT")
+    private Integer durationMinutes = 30;
+
     private String notes;
 
     @Enumerated(EnumType.STRING)

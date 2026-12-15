@@ -50,7 +50,7 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
         ...interview,
         title: interview.companyName || '未知公司',
         start,
-        end: dayjs(start).add(30, 'minute').toDate(),
+        end: dayjs(start).add(interview.durationMinutes ?? 30, 'minute').toDate(),
       };
     });
 
@@ -151,7 +151,7 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
           max={finalMaxTime}
           step={30}
           timeslots={2}
-          style={{ height: 800 }}
+          style={{ height: 600 }}
           eventPropGetter={eventStyleGetter}
           components={{
             event: InterviewEvent as any,

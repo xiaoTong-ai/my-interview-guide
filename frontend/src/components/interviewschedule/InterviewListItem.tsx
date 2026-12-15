@@ -122,7 +122,7 @@ export const InterviewListItem: React.FC<InterviewListItemProps> = ({
         </div>
       </div>
 
-      {interview.status === 'PENDING' && (
+      {['PENDING', 'RESCHEDULED'].includes(interview.status) && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}

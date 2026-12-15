@@ -26,13 +26,11 @@ export const InterviewSchedulePage: React.FC = () => {
   } = useInterviewSchedule();
 
   const [operationError, setOperationError] = useState('');
-  const [view, setView] = useState<'day' | 'week' | 'month' | 'list'>('week');
+  const [view, setView] = useState<'day' | 'week' | 'month' | 'list'>('list');
   const [date, setDate] = useState(new Date());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [selectedInterview, setSelectedInterview] = useState<InterviewSchedule | null>(null);
-  const [pendingChanges, setPendingChanges] = useState<Map<number, Date>>(new Map());
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [interviewToDelete, setInterviewToDelete] = useState<number | null>(null);
 
@@ -72,6 +70,7 @@ export const InterviewSchedulePage: React.FC = () => {
       try {
         const startDate = typeof data.start === 'string' ? new Date(data.start) : data.start;
         await updateInterview(data.event.id, {
+          durationMinutes: interview.durationMinutes ?? 30,
           companyName: interview.companyName,
           position: interview.position,
           interviewTime: dayjs(startDate).format('YYYY-MM-DDTHH:mm:ss'),
@@ -95,6 +94,7 @@ export const InterviewSchedulePage: React.FC = () => {
       try {
         const startDate = typeof data.start === 'string' ? new Date(data.start) : data.start;
         await updateInterview(data.event.id, {
+          durationMinutes: Math.max(1, Math.round(dayjs(data.end).diff(dayjs(data.start), 'minute', true))),
           companyName: interview.companyName,
           position: interview.position,
           interviewTime: dayjs(startDate).format('YYYY-MM-DDTHH:mm:ss'),
@@ -121,35 +121,9 @@ export const InterviewSchedulePage: React.FC = () => {
     setSelectedInterview(null);
   }, [modalMode, selectedInterview, createInterview, updateInterview]);
 
-  // Event drop functionality removed - react-big-calendar doesn't support drag and drop in this version
-
-  const handleConfirmChanges = useCallback(async () => {
-    for (const [id, newTime] of pendingChanges) {
-      const interview = interviews.find(i => i.id === id);
-      if (interview) {
-        await updateInterview(id, {
-          companyName: interview.companyName,
-          position: interview.position,
-          interviewTime: dayjs(newTime).format('YYYY-MM-DDTHH:mm:ss'),
-          interviewType: interview.interviewType,
-          meetingLink: interview.meetingLink,
-          roundNumber: interview.roundNumber,
-          interviewer: interview.interviewer,
-          notes: interview.notes,
-        });
-      }
-    }
-    setPendingChanges(new Map());
-    setIsConfirmOpen(false);
-  }, [pendingChanges, interviews, updateInterview]);
-
-  const handleCancelChanges = useCallback(() => {
-    setPendingChanges(new Map());
-    setIsConfirmOpen(false);
-  }, []);
-
   return (
     <div className="mx-auto max-w-6xl">
+      <h1 className="mb-6 text-2xl font-semibold text-slate-900 dark:text-white">面试日程</h1>
       <ScheduleHeader
         view={view}
         onViewChange={setView}
@@ -164,6 +138,7 @@ export const InterviewSchedulePage: React.FC = () => {
       {view === 'list' ? (
         <ScheduleList
           interviews={interviews}
+          onAdd={handleAddClick}
           onEdit={handleEditClick}
           onDelete={handleDeleteClick}
           onStatusChange={handleStatusChange}
@@ -197,14 +172,6 @@ export const InterviewSchedulePage: React.FC = () => {
         }}
         initialData={selectedInterview || undefined}
         mode={modalMode}
-      />
-
-      <ConfirmDialog
-        open={isConfirmOpen}
-        title="确认调整面试时间"
-        message={`您调整了 ${pendingChanges.size} 个面试的时间,确认保存吗?`}
-        onConfirm={handleConfirmChanges}
-        onCancel={handleCancelChanges}
       />
 
       <ConfirmDialog

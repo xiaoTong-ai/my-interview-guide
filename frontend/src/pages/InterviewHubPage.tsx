@@ -41,6 +41,7 @@ interface RecentInterviewItem {
 export default function InterviewHubPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const scheduleContext = (location.state as { scheduleContext?: { companyName: string; position: string; roundNumber: number } } | null)?.scheduleContext;
   const entryMode = (location.state as { mode?: InterviewMode } | null)?.mode;
   const defaultMode = entryMode && ['text', 'voice', 'video'].includes(entryMode) ? entryMode : 'text';
   const config = useInterviewConfig({ autoLoad: false, defaultMode });
@@ -159,6 +160,11 @@ export default function InterviewHubPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
+      {scheduleContext && <section className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="font-semibold">准备 {scheduleContext.companyName} · {scheduleContext.position} · 第 {scheduleContext.roundNumber} 轮</h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">请选择匹配的面试方向和简历；有岗位要求时，可使用自定义方向进行针对性练习。</p>
+      </section>}
+
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div><h1 className="app-page-title">准备好，聊聊你的经历。</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">选择面试方向和练习方式，按自己的节奏开始。</p></div>
         <Link to={ROUTES.resumeHistory} className="btn-secondary"><FileStack className="h-4 w-4" />管理简历</Link>
