@@ -8,7 +8,6 @@ import interview.guide.modules.review.model.ReviewDTO.Source;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +26,13 @@ public class AlgorithmController {
   private final AlgorithmService service;
 
   @GetMapping("/capabilities")
-  public Result<Map<String, Object>> capabilities() {
-    return Result.success(Map.of("enabled", service.enabled(), "language", "JAVA25"));
+  public Result<AlgorithmDTO.CapabilityResponse> capabilities() {
+    return Result.success(service.capabilities());
+  }
+
+  @GetMapping("/catalog-progress")
+  public Result<AlgorithmDTO.CatalogProgressResponse> catalogProgress() {
+    return Result.success(service.catalogProgress());
   }
 
   @GetMapping
@@ -37,8 +41,9 @@ public class AlgorithmController {
       @RequestParam(defaultValue = "") String difficulty,
       @RequestParam(defaultValue = "ALL") String state,
       @RequestParam(defaultValue = "ALL") String scope,
+      @RequestParam(defaultValue = "") String category,
       @RequestParam(defaultValue = "0") int page) {
-    return Result.success(service.list(q, difficulty, state, scope, page));
+    return Result.success(service.list(q, difficulty, state, scope, page, category));
   }
 
   @GetMapping("/{id}")

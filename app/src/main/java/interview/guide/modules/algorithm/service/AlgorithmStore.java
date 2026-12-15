@@ -141,6 +141,7 @@ public class AlgorithmStore {
     var s = submissions.locked(id).orElse(null);
     if (s == null || !ACTIVE.contains(s.getStatus()) || !token.equals(s.getToken())) return false;
     s.setStatus(status);
+    s.setLeaseUntil(Instant.now().plusSeconds(300));
     s.setPassed(passed);
     s.setTotal(total);
     s.setOutput("RUN".equals(s.getMode()) ? output : null);

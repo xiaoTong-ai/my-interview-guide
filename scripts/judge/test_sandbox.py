@@ -53,7 +53,8 @@ class SandboxTests(unittest.TestCase):
 
     def test_runtime_limits_are_applied(self):
         compiled = server.compile_code('public class Main { public static void main(String[] a) {} }')
-        container = server.JOBS[compiled['id']][0]
+        container = server.new_container()
+        self.addCleanup(lambda: server.command(['rm', '-f', container]))
         data = server.command(['inspect', container])
         config = json.loads(data['out'])[0]
         self.assertEqual(config['Config']['User'], '65534:65534')
@@ -67,6 +68,21 @@ class SandboxTests(unittest.TestCase):
         self.assertIn('ALL', limits['CapDrop'])
         self.assertTrue(all(m['Type'] == 'tmpfs' for m in config['Mounts']))
 
+    def test_compile_once_run_cases_in_isolated_containers(self):
+        compiled = server.compile_code('''public class Main {
+          public static void main(String[] args) throws Exception {
+            var p=java.nio.file.Path.of("/work/previous-case");
+            System.out.println(java.nio.file.Files.exists(p));
+            java.nio.file.Files.writeString(p,"modified");
+          }
+        }''')
+        self.assertEqual(compiled['status'], 'READY', compiled)
+        self.addCleanup(lambda: server.remove(compiled['id']))
+        for _ in range(2):
+            result=server.run(compiled['id'], '')
+            self.assertEqual(result['status'], 'OK', result)
+            self.assertEqual(result['output'], 'false\n')
+
     def test_seed_references(self):
         migration = Path(__file__).resolve().parents[2] / 'app/src/main/resources/db/migration/V20261216__algorithm_practice.sql'
         database = sqlite3.connect(':memory:')
@@ -74,13 +90,16 @@ class SandboxTests(unittest.TestCase):
         rows = database.execute('select id,reference_code,tests_json from algorithm_problems').fetchall()
         self.assertEqual(len(rows), 3)
         for key, code, encoded in rows:
-            for case in json.loads(encoded):
-                with self.subTest(problem=key, case=case):
-                    compiled = server.compile_code(code)
-                    self.assertEqual(compiled['status'], 'READY', compiled)
-                    result = server.run(compiled['id'], case['input'])
-                    self.assertEqual(result['status'], 'OK', result)
-                    self.assertEqual(result['output'].rstrip(), case['output'].rstrip())
+            compiled = server.compile_code(code)
+            self.assertEqual(compiled['status'], 'READY', compiled)
+            try:
+                for case in json.loads(encoded):
+                    with self.subTest(problem=key, case=case):
+                        result = server.run(compiled['id'], case['input'])
+                        self.assertEqual(result['status'], 'OK', result)
+                        self.assertEqual(result['output'].rstrip(), case['output'].rstrip())
+            finally:
+                server.remove(compiled['id'])
 
 
 if __name__ == '__main__':

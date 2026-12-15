@@ -1,0 +1,706 @@
+{
+  "source": "https://leetcode.cn/studyplan/top-100-liked/",
+  "snapshotDate": "2026-12-14",
+  "questions": [
+    {
+      "titleSlug": "two-sum",
+      "questionFrontendId": "1",
+      "translatedTitle": "两数之和",
+      "difficulty": "EASY",
+      "category": "哈希"
+    },
+    {
+      "titleSlug": "group-anagrams",
+      "questionFrontendId": "49",
+      "translatedTitle": "字母异位词分组",
+      "difficulty": "MEDIUM",
+      "category": "哈希"
+    },
+    {
+      "titleSlug": "longest-consecutive-sequence",
+      "questionFrontendId": "128",
+      "translatedTitle": "最长连续序列",
+      "difficulty": "MEDIUM",
+      "category": "哈希"
+    },
+    {
+      "titleSlug": "move-zeroes",
+      "questionFrontendId": "283",
+      "translatedTitle": "移动零",
+      "difficulty": "EASY",
+      "category": "双指针"
+    },
+    {
+      "titleSlug": "container-with-most-water",
+      "questionFrontendId": "11",
+      "translatedTitle": "盛最多水的容器",
+      "difficulty": "MEDIUM",
+      "category": "双指针"
+    },
+    {
+      "titleSlug": "3sum",
+      "questionFrontendId": "15",
+      "translatedTitle": "三数之和",
+      "difficulty": "MEDIUM",
+      "category": "双指针"
+    },
+    {
+      "titleSlug": "trapping-rain-water",
+      "questionFrontendId": "42",
+      "translatedTitle": "接雨水",
+      "difficulty": "HARD",
+      "category": "双指针"
+    },
+    {
+      "titleSlug": "longest-substring-without-repeating-characters",
+      "questionFrontendId": "3",
+      "translatedTitle": "无重复字符的最长子串",
+      "difficulty": "MEDIUM",
+      "category": "滑动窗口"
+    },
+    {
+      "titleSlug": "find-all-anagrams-in-a-string",
+      "questionFrontendId": "438",
+      "translatedTitle": "找到字符串中所有字母异位词",
+      "difficulty": "MEDIUM",
+      "category": "滑动窗口"
+    },
+    {
+      "titleSlug": "subarray-sum-equals-k",
+      "questionFrontendId": "560",
+      "translatedTitle": "和为 K 的子数组",
+      "difficulty": "MEDIUM",
+      "category": "子串"
+    },
+    {
+      "titleSlug": "sliding-window-maximum",
+      "questionFrontendId": "239",
+      "translatedTitle": "滑动窗口最大值",
+      "difficulty": "HARD",
+      "category": "子串"
+    },
+    {
+      "titleSlug": "minimum-window-substring",
+      "questionFrontendId": "76",
+      "translatedTitle": "最小覆盖子串",
+      "difficulty": "HARD",
+      "category": "子串"
+    },
+    {
+      "titleSlug": "maximum-subarray",
+      "questionFrontendId": "53",
+      "translatedTitle": "最大子数组和",
+      "difficulty": "MEDIUM",
+      "category": "普通数组"
+    },
+    {
+      "titleSlug": "merge-intervals",
+      "questionFrontendId": "56",
+      "translatedTitle": "合并区间",
+      "difficulty": "MEDIUM",
+      "category": "普通数组"
+    },
+    {
+      "titleSlug": "rotate-array",
+      "questionFrontendId": "189",
+      "translatedTitle": "轮转数组",
+      "difficulty": "MEDIUM",
+      "category": "普通数组"
+    },
+    {
+      "titleSlug": "product-of-array-except-self",
+      "questionFrontendId": "238",
+      "translatedTitle": "除了自身以外数组的乘积",
+      "difficulty": "MEDIUM",
+      "category": "普通数组"
+    },
+    {
+      "titleSlug": "first-missing-positive",
+      "questionFrontendId": "41",
+      "translatedTitle": "缺失的第一个正数",
+      "difficulty": "HARD",
+      "category": "普通数组"
+    },
+    {
+      "titleSlug": "set-matrix-zeroes",
+      "questionFrontendId": "73",
+      "translatedTitle": "矩阵置零",
+      "difficulty": "MEDIUM",
+      "category": "矩阵"
+    },
+    {
+      "titleSlug": "spiral-matrix",
+      "questionFrontendId": "54",
+      "translatedTitle": "螺旋矩阵",
+      "difficulty": "MEDIUM",
+      "category": "矩阵"
+    },
+    {
+      "titleSlug": "rotate-image",
+      "questionFrontendId": "48",
+      "translatedTitle": "旋转图像",
+      "difficulty": "MEDIUM",
+      "category": "矩阵"
+    },
+    {
+      "titleSlug": "search-a-2d-matrix-ii",
+      "questionFrontendId": "240",
+      "translatedTitle": "搜索二维矩阵 II",
+      "difficulty": "MEDIUM",
+      "category": "矩阵"
+    },
+    {
+      "titleSlug": "intersection-of-two-linked-lists",
+      "questionFrontendId": "160",
+      "translatedTitle": "相交链表",
+      "difficulty": "EASY",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "reverse-linked-list",
+      "questionFrontendId": "206",
+      "translatedTitle": "反转链表",
+      "difficulty": "EASY",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "palindrome-linked-list",
+      "questionFrontendId": "234",
+      "translatedTitle": "回文链表",
+      "difficulty": "EASY",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "linked-list-cycle",
+      "questionFrontendId": "141",
+      "translatedTitle": "环形链表",
+      "difficulty": "EASY",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "linked-list-cycle-ii",
+      "questionFrontendId": "142",
+      "translatedTitle": "环形链表 II",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "merge-two-sorted-lists",
+      "questionFrontendId": "21",
+      "translatedTitle": "合并两个有序链表",
+      "difficulty": "EASY",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "add-two-numbers",
+      "questionFrontendId": "2",
+      "translatedTitle": "两数相加",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "remove-nth-node-from-end-of-list",
+      "questionFrontendId": "19",
+      "translatedTitle": "删除链表的倒数第 N 个结点",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "swap-nodes-in-pairs",
+      "questionFrontendId": "24",
+      "translatedTitle": "两两交换链表中的节点",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "reverse-nodes-in-k-group",
+      "questionFrontendId": "25",
+      "translatedTitle": "K 个一组翻转链表",
+      "difficulty": "HARD",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "copy-list-with-random-pointer",
+      "questionFrontendId": "138",
+      "translatedTitle": "随机链表的复制",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "sort-list",
+      "questionFrontendId": "148",
+      "translatedTitle": "排序链表",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "merge-k-sorted-lists",
+      "questionFrontendId": "23",
+      "translatedTitle": "合并 K 个升序链表",
+      "difficulty": "HARD",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "lru-cache",
+      "questionFrontendId": "146",
+      "translatedTitle": "LRU 缓存",
+      "difficulty": "MEDIUM",
+      "category": "链表"
+    },
+    {
+      "titleSlug": "binary-tree-inorder-traversal",
+      "questionFrontendId": "94",
+      "translatedTitle": "二叉树的中序遍历",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "maximum-depth-of-binary-tree",
+      "questionFrontendId": "104",
+      "translatedTitle": "二叉树的最大深度",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "invert-binary-tree",
+      "questionFrontendId": "226",
+      "translatedTitle": "翻转二叉树",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "symmetric-tree",
+      "questionFrontendId": "101",
+      "translatedTitle": "对称二叉树",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "diameter-of-binary-tree",
+      "questionFrontendId": "543",
+      "translatedTitle": "二叉树的直径",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "binary-tree-level-order-traversal",
+      "questionFrontendId": "102",
+      "translatedTitle": "二叉树的层序遍历",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "convert-sorted-array-to-binary-search-tree",
+      "questionFrontendId": "108",
+      "translatedTitle": "将有序数组转换为二叉搜索树",
+      "difficulty": "EASY",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "validate-binary-search-tree",
+      "questionFrontendId": "98",
+      "translatedTitle": "验证二叉搜索树",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "kth-smallest-element-in-a-bst",
+      "questionFrontendId": "230",
+      "translatedTitle": "二叉搜索树中第 K 小的元素",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "binary-tree-right-side-view",
+      "questionFrontendId": "199",
+      "translatedTitle": "二叉树的右视图",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "flatten-binary-tree-to-linked-list",
+      "questionFrontendId": "114",
+      "translatedTitle": "二叉树展开为链表",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "construct-binary-tree-from-preorder-and-inorder-traversal",
+      "questionFrontendId": "105",
+      "translatedTitle": "从前序与中序遍历序列构造二叉树",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "path-sum-iii",
+      "questionFrontendId": "437",
+      "translatedTitle": "路径总和 III",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "lowest-common-ancestor-of-a-binary-tree",
+      "questionFrontendId": "236",
+      "translatedTitle": "二叉树的最近公共祖先",
+      "difficulty": "MEDIUM",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "binary-tree-maximum-path-sum",
+      "questionFrontendId": "124",
+      "translatedTitle": "二叉树中的最大路径和",
+      "difficulty": "HARD",
+      "category": "二叉树"
+    },
+    {
+      "titleSlug": "number-of-islands",
+      "questionFrontendId": "200",
+      "translatedTitle": "岛屿数量",
+      "difficulty": "MEDIUM",
+      "category": "图论"
+    },
+    {
+      "titleSlug": "rotting-oranges",
+      "questionFrontendId": "994",
+      "translatedTitle": "腐烂的橘子",
+      "difficulty": "MEDIUM",
+      "category": "图论"
+    },
+    {
+      "titleSlug": "course-schedule",
+      "questionFrontendId": "207",
+      "translatedTitle": "课程表",
+      "difficulty": "MEDIUM",
+      "category": "图论"
+    },
+    {
+      "titleSlug": "implement-trie-prefix-tree",
+      "questionFrontendId": "208",
+      "translatedTitle": "实现 Trie (前缀树)",
+      "difficulty": "MEDIUM",
+      "category": "图论"
+    },
+    {
+      "titleSlug": "permutations",
+      "questionFrontendId": "46",
+      "translatedTitle": "全排列",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "subsets",
+      "questionFrontendId": "78",
+      "translatedTitle": "子集",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "letter-combinations-of-a-phone-number",
+      "questionFrontendId": "17",
+      "translatedTitle": "电话号码的字母组合",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "combination-sum",
+      "questionFrontendId": "39",
+      "translatedTitle": "组合总和",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "generate-parentheses",
+      "questionFrontendId": "22",
+      "translatedTitle": "括号生成",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "word-search",
+      "questionFrontendId": "79",
+      "translatedTitle": "单词搜索",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "palindrome-partitioning",
+      "questionFrontendId": "131",
+      "translatedTitle": "分割回文串",
+      "difficulty": "MEDIUM",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "n-queens",
+      "questionFrontendId": "51",
+      "translatedTitle": "N 皇后",
+      "difficulty": "HARD",
+      "category": "回溯"
+    },
+    {
+      "titleSlug": "search-insert-position",
+      "questionFrontendId": "35",
+      "translatedTitle": "搜索插入位置",
+      "difficulty": "EASY",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "search-a-2d-matrix",
+      "questionFrontendId": "74",
+      "translatedTitle": "搜索二维矩阵",
+      "difficulty": "MEDIUM",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "find-first-and-last-position-of-element-in-sorted-array",
+      "questionFrontendId": "34",
+      "translatedTitle": "在排序数组中查找元素的第一个和最后一个位置",
+      "difficulty": "MEDIUM",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "search-in-rotated-sorted-array",
+      "questionFrontendId": "33",
+      "translatedTitle": "搜索旋转排序数组",
+      "difficulty": "MEDIUM",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "find-minimum-in-rotated-sorted-array",
+      "questionFrontendId": "153",
+      "translatedTitle": "寻找旋转排序数组中的最小值",
+      "difficulty": "MEDIUM",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "median-of-two-sorted-arrays",
+      "questionFrontendId": "4",
+      "translatedTitle": "寻找两个正序数组的中位数",
+      "difficulty": "HARD",
+      "category": "二分查找"
+    },
+    {
+      "titleSlug": "valid-parentheses",
+      "questionFrontendId": "20",
+      "translatedTitle": "有效的括号",
+      "difficulty": "EASY",
+      "category": "栈"
+    },
+    {
+      "titleSlug": "min-stack",
+      "questionFrontendId": "155",
+      "translatedTitle": "最小栈",
+      "difficulty": "MEDIUM",
+      "category": "栈"
+    },
+    {
+      "titleSlug": "decode-string",
+      "questionFrontendId": "394",
+      "translatedTitle": "字符串解码",
+      "difficulty": "MEDIUM",
+      "category": "栈"
+    },
+    {
+      "titleSlug": "daily-temperatures",
+      "questionFrontendId": "739",
+      "translatedTitle": "每日温度",
+      "difficulty": "MEDIUM",
+      "category": "栈"
+    },
+    {
+      "titleSlug": "largest-rectangle-in-histogram",
+      "questionFrontendId": "84",
+      "translatedTitle": "柱状图中最大的矩形",
+      "difficulty": "HARD",
+      "category": "栈"
+    },
+    {
+      "titleSlug": "kth-largest-element-in-an-array",
+      "questionFrontendId": "215",
+      "translatedTitle": "数组中的第K个最大元素",
+      "difficulty": "MEDIUM",
+      "category": "堆"
+    },
+    {
+      "titleSlug": "top-k-frequent-elements",
+      "questionFrontendId": "347",
+      "translatedTitle": "前 K 个高频元素",
+      "difficulty": "MEDIUM",
+      "category": "堆"
+    },
+    {
+      "titleSlug": "find-median-from-data-stream",
+      "questionFrontendId": "295",
+      "translatedTitle": "数据流的中位数",
+      "difficulty": "HARD",
+      "category": "堆"
+    },
+    {
+      "titleSlug": "best-time-to-buy-and-sell-stock",
+      "questionFrontendId": "121",
+      "translatedTitle": "买卖股票的最佳时机",
+      "difficulty": "EASY",
+      "category": "贪心算法"
+    },
+    {
+      "titleSlug": "jump-game",
+      "questionFrontendId": "55",
+      "translatedTitle": "跳跃游戏",
+      "difficulty": "MEDIUM",
+      "category": "贪心算法"
+    },
+    {
+      "titleSlug": "jump-game-ii",
+      "questionFrontendId": "45",
+      "translatedTitle": "跳跃游戏 II",
+      "difficulty": "MEDIUM",
+      "category": "贪心算法"
+    },
+    {
+      "titleSlug": "partition-labels",
+      "questionFrontendId": "763",
+      "translatedTitle": "划分字母区间",
+      "difficulty": "MEDIUM",
+      "category": "贪心算法"
+    },
+    {
+      "titleSlug": "climbing-stairs",
+      "questionFrontendId": "70",
+      "translatedTitle": "爬楼梯",
+      "difficulty": "EASY",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "pascals-triangle",
+      "questionFrontendId": "118",
+      "translatedTitle": "杨辉三角",
+      "difficulty": "EASY",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "house-robber",
+      "questionFrontendId": "198",
+      "translatedTitle": "打家劫舍",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "perfect-squares",
+      "questionFrontendId": "279",
+      "translatedTitle": "完全平方数",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "coin-change",
+      "questionFrontendId": "322",
+      "translatedTitle": "零钱兑换",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "word-break",
+      "questionFrontendId": "139",
+      "translatedTitle": "单词拆分",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "longest-increasing-subsequence",
+      "questionFrontendId": "300",
+      "translatedTitle": "最长递增子序列",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "maximum-product-subarray",
+      "questionFrontendId": "152",
+      "translatedTitle": "乘积最大子数组",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "partition-equal-subset-sum",
+      "questionFrontendId": "416",
+      "translatedTitle": "分割等和子集",
+      "difficulty": "MEDIUM",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "longest-valid-parentheses",
+      "questionFrontendId": "32",
+      "translatedTitle": "最长有效括号",
+      "difficulty": "HARD",
+      "category": "动态规划"
+    },
+    {
+      "titleSlug": "unique-paths",
+      "questionFrontendId": "62",
+      "translatedTitle": "不同路径",
+      "difficulty": "MEDIUM",
+      "category": "多维动态规划"
+    },
+    {
+      "titleSlug": "minimum-path-sum",
+      "questionFrontendId": "64",
+      "translatedTitle": "最小路径和",
+      "difficulty": "MEDIUM",
+      "category": "多维动态规划"
+    },
+    {
+      "titleSlug": "longest-palindromic-substring",
+      "questionFrontendId": "5",
+      "translatedTitle": "最长回文子串",
+      "difficulty": "MEDIUM",
+      "category": "多维动态规划"
+    },
+    {
+      "titleSlug": "longest-common-subsequence",
+      "questionFrontendId": "1143",
+      "translatedTitle": "最长公共子序列",
+      "difficulty": "MEDIUM",
+      "category": "多维动态规划"
+    },
+    {
+      "titleSlug": "edit-distance",
+      "questionFrontendId": "72",
+      "translatedTitle": "编辑距离",
+      "difficulty": "MEDIUM",
+      "category": "多维动态规划"
+    },
+    {
+      "titleSlug": "single-number",
+      "questionFrontendId": "136",
+      "translatedTitle": "只出现一次的数字",
+      "difficulty": "EASY",
+      "category": "技巧"
+    },
+    {
+      "titleSlug": "majority-element",
+      "questionFrontendId": "169",
+      "translatedTitle": "多数元素",
+      "difficulty": "EASY",
+      "category": "技巧"
+    },
+    {
+      "titleSlug": "sort-colors",
+      "questionFrontendId": "75",
+      "translatedTitle": "颜色分类",
+      "difficulty": "MEDIUM",
+      "category": "技巧"
+    },
+    {
+      "titleSlug": "next-permutation",
+      "questionFrontendId": "31",
+      "translatedTitle": "下一个排列",
+      "difficulty": "MEDIUM",
+      "category": "技巧"
+    },
+    {
+      "titleSlug": "find-the-duplicate-number",
+      "questionFrontendId": "287",
+      "translatedTitle": "寻找重复数",
+      "difficulty": "MEDIUM",
+      "category": "技巧"
+    }
+  ]
+}

@@ -2,13 +2,13 @@ import LearningMaterialsEmpty from '../components/LearningMaterialsEmpty';
 import AlgorithmCasesEditor from '../components/AlgorithmCasesEditor';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Code2, Play, Send, Save, BookOpen, Plus } from 'lucide-react';
+import { Code2, Play, Send, Save, BookOpen, Plus, RefreshCw } from 'lucide-react';
 import { algorithmApi } from '../api/algorithm';
 import { knowledgeBaseApi } from '../api/knowledgebase';
 import type { KnowledgeBaseItem } from '../api/knowledgebase';
 import { ROUTES } from '../constants/routes';
 import { createUuid } from '../utils/uuid';
-import type { AlgorithmPage, AlgorithmProblem, AlgorithmProblemRequest, AlgorithmSubmission } from '../types/algorithm';
+import type { AlgorithmCapabilities, AlgorithmCatalogProgress, AlgorithmPage, AlgorithmProblem, AlgorithmProblemRequest, AlgorithmSubmission } from '../types/algorithm';
 import type { ReviewSource } from '../types/review';
 
 const difficultyLabels: Record<string, string> = { EASY: '简单', MEDIUM: '中等', HARD: '困难' };
@@ -26,11 +26,14 @@ export default function AlgorithmsPage() {
 function AlgorithmContent() {
   const { id } = useParams(); const navigate = useNavigate(); const [search] = useSearchParams();
   const [page, setPage] = useState<AlgorithmPage>();
-  const [query, setQuery] = useState({ q: search.get('q') || '', difficulty: '', state: 'ALL', scope: 'ALL', page: 0 });
+  const [query, setQuery] = useState({ q: search.get('q') || '', difficulty: '', state: 'ALL', scope: 'ALL', category: '', page: 0 });
   const [problem, setProblem] = useState<AlgorithmProblem>(); const [code, setCode] = useState('');
   const [input, setInput] = useState(''); const [custom, setCustom] = useState(false);
   const [history, setHistory] = useState<AlgorithmSubmission[]>([]); const [result, setResult] = useState<AlgorithmSubmission>();
   const [enabled, setEnabled] = useState(false); const [busy, setBusy] = useState(false);
+  const [capabilities, setCapabilities] = useState<AlgorithmCapabilities>();
+  const [checking, setChecking] = useState(false);
+  const [catalogProgress, setCatalogProgress] = useState<AlgorithmCatalogProgress>();
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const [advice, setAdvice] = useState(''); const [solution, setSolution] = useState<{ code: string; explanation: string }>();
   const [kbLoaded, setKbLoaded] = useState(false); const [kbError, setKbError] = useState('');
@@ -43,7 +46,18 @@ function AlgorithmContent() {
   const request = useRef<{ signature: string; id: string }>();
   const generation = useRef(0);
   const message = (e: unknown) => e instanceof Error ? e.message : '操作失败，请重试';
-  useEffect(() => { void algorithmApi.capabilities().then(c => setEnabled(c.enabled)).catch(e => setError(message(e))); }, []);
+  async function checkJudge() {
+    setChecking(true);
+    try { const c = await algorithmApi.capabilities(); setCapabilities(c); setEnabled(c.ready); }
+    catch (e) { setEnabled(false); setError(message(e)); }
+    finally { setChecking(false); }
+  }
+  useEffect(() => {
+    void checkJudge();
+    const timer = setInterval(() => void checkJudge(), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => { void algorithmApi.catalogProgress().then(setCatalogProgress).catch(() => setCatalogProgress(undefined)); }, [result?.status]);
   useEffect(() => { void knowledgeBaseApi.getAllKnowledgeBases().then(setKnowledgeBases).catch(e => setKbError(message(e))).finally(() => setKbLoaded(true)); }, []);
   useEffect(() => {
     const token = ++generation.current; setError(''); setNotice(''); setResult(undefined); setAdvice(''); setSolution(undefined); setSources([]);
@@ -98,12 +112,14 @@ function AlgorithmContent() {
     <header className="mb-6 flex items-center justify-between"><div><h1 className="flex items-center gap-2 app-page-title font-semibold"><Code2 />算法题练习</h1><p className="mt-2 text-sm text-slate-500">Java 编码、真实判题与逐次重练</p></div><Link to={ROUTES.questionBook} className={button}><BookOpen size={16} />薄弱题本</Link></header>
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
     {notice && <p role="status" className="mb-4 text-emerald-600">{notice}</p>}
-    {!enabled && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">判题服务尚未启用，可以浏览题目和保存代码草稿。</p>}
+    {!enabled && <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><span>{capabilities?.message || '正在检测判题服务…'}</span><button className={button} disabled={checking} onClick={() => void checkJudge()}><RefreshCw size={16} />{checking ? '检测中' : '重新检测'}</button></div>}
+    {!id && catalogProgress && <div className="mb-5 flex items-center gap-4 text-sm"><button className="text-primary-600" onClick={() => setQuery({ ...query, scope: 'HOT100', page: 0 })}>Hot100 · 已通过 {catalogProgress.solved} / {catalogProgress.total}</button><progress aria-label="Hot100 完成进度" max={catalogProgress.total || 100} value={catalogProgress.solved} /></div>}
     {!id ? <>
       <div className="mb-5 flex flex-wrap gap-3"><input aria-label="搜索算法题" className={css} value={query.q} onChange={e => setQuery({ ...query, q: e.target.value, page: 0 })} placeholder="题目或算法标签" />
         <select aria-label="难度" className={css} value={query.difficulty} onChange={e => setQuery({ ...query, difficulty: e.target.value, page: 0 })}>{[['', '全部难度'], ['EASY', '简单'], ['MEDIUM', '中等'], ['HARD', '困难']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
         <select aria-label="练习状态" className={css} value={query.state} onChange={e => setQuery({ ...query, state: e.target.value, page: 0 })}>{[['ALL', '全部状态'], ['TODO', '未通过'], ['SOLVED', '已通过'], ['FAVORITE', '已收藏'], ['WEAK', '薄弱题']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-        <select aria-label="题目来源" className={css} value={query.scope} onChange={e => setQuery({ ...query, scope: e.target.value, page: 0 })}>{[['ALL', '全部题目'], ['PUBLIC', '公共题'], ['MINE', '我的题目']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        <select aria-label="题目来源" className={css} value={query.scope} onChange={e => setQuery({ ...query, scope: e.target.value, page: 0 })}>{[['ALL', '全部题目'], ['HOT100', 'LeetCode Hot100'], ['PUBLIC', '公共题'], ['MINE', '我的题目']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        <select aria-label="算法分类" className={css} value={query.category} onChange={e => setQuery({ ...query, category: e.target.value, page: 0 })}><option value="">全部分类</option>{catalogProgress?.categories?.map(c => <option key={c} value={c}>{c}</option>)}</select>
         <button onClick={() => setCreating(!creating)} className={button}><Plus size={16} />录入题目</button></div>
       {creating && <form className="mb-6 grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-5" onSubmit={e => { e.preventDefault(); void action(async () => {
         const token = generation.current;
@@ -124,10 +140,10 @@ function AlgorithmContent() {
     </> : problem && <>
       <Link to={ROUTES.algorithms} className="text-primary-600">返回题库</Link>
       <div className="mt-4 grid gap-5 xl:grid-cols-2"><section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-5 dark:bg-slate-800"><h2 className="text-xl font-semibold">{problem.title}</h2><p className="my-2 text-sm text-slate-500">{difficultyLabels[problem.difficulty] || problem.difficulty} · {problem.tags} · 题目版本 {problem.version}</p><p className="whitespace-pre-wrap leading-7">{problem.description}</p>
-        {problem.samples.map((s, i) => <div key={i} className="mt-5"><h3 className="font-medium">样例 {i + 1}</h3><p>输入</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.input}</pre><p>输出</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.output}</pre></div>)}<p className="mt-5 text-xs text-slate-500">来源：{problem.source} · 授权：{problem.license}</p>
+        {problem.samples.map((s, i) => <div key={i} className="mt-5"><h3 className="font-medium">样例 {i + 1}</h3><p>输入</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.input}</pre><p>输出</p><pre className="overflow-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-900">{s.output}</pre></div>)}<p className="mt-5 text-xs text-slate-500">来源：{problem.source.startsWith('https://') ? <a href={problem.source} target="_blank" rel="noopener noreferrer" className="text-primary-600">{problem.number ? '力扣原题' : '题目来源'}</a> : problem.source} · 授权：{problem.license}</p>
       </section><section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-5 dark:bg-slate-800"><div className="mb-3 flex flex-wrap gap-3"><select aria-label="编程语言" className={css}><option>Java 25</option></select><button className={button} disabled={busy} onClick={() => void action(save)}><Save size={16} />保存草稿</button></div>
         <textarea aria-label="Java代码编辑器" spellCheck={false} maxLength={32000} rows={12} className="w-full resize-y rounded-lg bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100" value={code} onChange={e => setCode(e.target.value)} />
-        <p className="my-2 text-xs text-slate-500">主类 Main；使用标准输入输出。保存草稿后可跨设备恢复。</p>
+        <p className="my-2 text-xs text-slate-500">{problem.executionMode === 'METHOD' ? '按模板实现方法；链表和树节点由平台提供。自定义输入使用 JSON 参数数组。' : '主类 Main；使用标准输入输出。'} 保存草稿后可跨设备恢复。</p>
         <label className="text-sm"><input type="checkbox" checked={custom} onChange={e => setCustom(e.target.checked)} /> 使用自定义输入</label>{custom && <textarea aria-label="自定义输入" maxLength={8192} className={`${css} my-2 block w-full font-mono`} value={input} onChange={e => setInput(e.target.value)} />}
         <div className="sticky bottom-3 z-10 mt-3 flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:bg-slate-800"><button className={button} disabled={busy || !enabled || !code.trim() || !!result && active.has(result.status)} onClick={() => void action(() => submit('RUN'))}><Play size={16} />运行样例 / 自定义输入</button><button className={`${button} bg-primary-500 text-white`} disabled={busy || !enabled || !code.trim() || !!result && active.has(result.status)} onClick={() => void action(() => submit('SUBMIT'))}><Send size={16} />正式提交</button></div>
         {result && <div role="status" className="mt-4 rounded-lg border p-3"><strong>{labels[result.status] || result.status}</strong>{result.total > 0 ? <p>{result.passed} / {result.total} 个用例</p> : <p>尚未完成用例执行</p>}{result.status === 'SYSTEM_ERROR' && <><p className="mt-2 text-sm">请检查判题服务和 Docker 是否启动，稍后重试。排查编号：{result.id}</p><button className={button} disabled={busy} onClick={() => void action(() => submit(result.mode))}>重新判题</button></>}{result.output != null && <pre className="max-h-56 overflow-auto whitespace-pre-wrap">{result.output}</pre>}{result.diagnostic && <pre className="max-h-56 overflow-auto whitespace-pre-wrap text-red-600">{result.diagnostic}</pre>}{active.has(result.status) && <button className={button} onClick={() => void action(async () => { await algorithmApi.cancel(result.id); setResult(await algorithmApi.submission(result.id)); })}>取消判题</button>}</div>}

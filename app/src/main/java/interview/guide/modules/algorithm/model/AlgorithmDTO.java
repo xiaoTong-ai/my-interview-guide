@@ -11,6 +11,11 @@ import java.util.List;
 public final class AlgorithmDTO {
   private AlgorithmDTO() {}
 
+  public record CapabilityResponse(
+      boolean enabled, boolean ready, String status, String message, String language) {}
+
+  public record CatalogProgressResponse(long total, long solved, List<String> categories) {}
+
   public record CaseDTO(
       @NotNull @Size(max = 8192) String input, @NotNull @Size(max = 8192) String output) {}
 
@@ -41,7 +46,10 @@ public final class AlgorithmDTO {
       String license,
       boolean published,
       boolean mine,
-      ProgressResponse progress) {}
+      ProgressResponse progress,
+      String executionMode,
+      String category,
+      Integer number) {}
 
   public record ProblemPage(List<ProblemResponse> items, long total) {}
 

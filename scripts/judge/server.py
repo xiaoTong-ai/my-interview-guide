@@ -19,7 +19,7 @@ SLOT = threading.BoundedSemaphore(1)
 LIMIT = 32768
 
 
-def command(args, data=None, seconds=10):
+def command(args, data=None, seconds=10, limit=LIMIT):
     process = subprocess.Popen(['docker', *args], stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     buffers = [bytearray(), bytearray()]
@@ -27,7 +27,7 @@ def command(args, data=None, seconds=10):
 
     def drain(stream, target):
         while chunk := stream.read(4096):
-            if len(target) + len(chunk) > LIMIT:
+            if len(target) + len(chunk) > limit:
                 overflow.set()
                 process.kill()
                 break
@@ -67,15 +67,12 @@ def remove(job):
     with LOCK:
         container = JOBS.pop(job, (None, 0))[0]
     if container:
-        command(['rm', '-f', container])
+        if isinstance(container, str):
+            command(['rm', '-f', container])
 
 
-def compile_code(code):
-    with LOCK:
-        if len(JOBS) >= 2:
-            return dict(status='SYSTEM_ERROR', diagnostic='判题服务容量已满')
-    job = uuid.uuid4().hex
-    container = 'interview-judge-' + job
+def new_container():
+    container = 'interview-judge-' + uuid.uuid4().hex
     result = command(['run', '--rm', '-d', '--name', container, '--network', 'none', '--read-only',
                       '--tmpfs', '/work:rw,exec,nosuid,size=64m,mode=1777',
                       '--user', '65534:65534', '--cap-drop', 'ALL',
@@ -86,6 +83,17 @@ def compile_code(code):
                       'sh', '-c', 'exec sleep 70'])
     if result['code'] != 0:
         command(['rm', '-f', container])
+        return None
+    return container
+
+
+def compile_code(code):
+    with LOCK:
+        if len(JOBS) >= 2:
+            return dict(status='SYSTEM_ERROR', diagnostic='判题服务容量已满')
+    job = uuid.uuid4().hex
+    container = new_container()
+    if not container:
         return dict(status='SYSTEM_ERROR', diagnostic='判题容器启动失败')
     with LOCK:
         JOBS[job] = (container, time.monotonic() + 60)
@@ -96,6 +104,14 @@ def compile_code(code):
         remove(job)
         return dict(status='COMPILE_ERROR' if not result['timeout'] else 'TIME_LIMIT',
                     diagnostic=result['err'][:4000] or '编译超过资源限制')
+    # Only compiler-produced classes leave the compilation container. No host mounts.
+    archive = command(['exec', container, 'sh', '-c',
+                       'tar -cf - *.class | base64'], limit=2 * 1024 * 1024)
+    remove(job)
+    if archive['code'] != 0 or archive['overflow'] or archive['timeout']:
+        return dict(status='COMPILE_ERROR', diagnostic='编译产物超过限制')
+    with LOCK:
+        JOBS[job] = (archive['out'].encode(), time.monotonic() + 300)
     return dict(id=job, status='READY', diagnostic='')
 
 
@@ -104,25 +120,38 @@ def run(job, value):
         entry = JOBS.get(job)
     if not entry:
         return dict(status='SYSTEM_ERROR', output='', diagnostic='判题任务已过期')
+    container = new_container()
+    if not container:
+        return dict(status='SYSTEM_ERROR', output='', diagnostic='判题容器启动失败')
     try:
-        result = command(['exec', '-i', entry[0], 'java', '-Xmx192m', '-Xss256k',
+        restored = command(['exec', '-i', container, 'sh', '-c', 'base64 -d | tar -xf -'], entry[0])
+        if restored['code'] != 0:
+            return dict(status='SYSTEM_ERROR', output='', diagnostic='编译产物载入失败')
+        result = command(['exec', '-i', container, 'java', '-Xmx192m', '-Xss256k',
                           '-XX:ActiveProcessorCount=1', '-XX:+UseSerialGC',
                           '-XX:ReservedCodeCacheSize=32m', '-Djava.io.tmpdir=/work', 'Main'], value.encode(), 3)
-        inspect = command(['inspect', '--format', '{{.State.OOMKilled}}', entry[0]])
+        inspect = command(['inspect', '--format', '{{.State.OOMKilled}}', container])
         status = ('OUTPUT_LIMIT' if result['overflow'] else 'TIME_LIMIT' if result['timeout']
                   else 'MEMORY_LIMIT' if inspect['out'].strip() == 'true' or result['code'] == 137 or 'OutOfMemoryError' in result['err']
                   else 'RUNTIME_ERROR' if result['code'] != 0 else 'OK')
         return dict(status=status, output=result['out'], diagnostic=result['err'][:4000])
     finally:
-        remove(job)
+        command(['rm', '-f', container])
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != '/health':
+        if self.path not in ('/health', '/ready'):
             self.send_error(404)
             return
-        data = b'{"status":"ok"}'
+        if self.path == '/ready' and not secrets.compare_digest(self.headers.get('X-Judge-Token', ''), TOKEN):
+            self.send_error(403)
+            return
+        try:
+            image = command(['image', 'inspect', IMAGE], seconds=3)
+        except OSError:
+            image = {'code': -1}
+        data = json.dumps({'status': 'ok' if image['code'] == 0 else 'sandbox_unavailable'}).encode()
         self.send_response(200)
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Content-Type', 'application/json')
@@ -144,7 +173,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if size <= 0 or size > 150000:
                 raise ValueError('Invalid body size')
             body = json.loads(self.rfile.read(size))
-            if self.path == '/compile' and isinstance(body.get('code'), str) and len(body['code']) <= 32000:
+            if self.path == '/compile' and isinstance(body.get('code'), str) and len(body['code']) <= 64000:
                 result = compile_code(body['code'])
             elif self.path == '/run' and isinstance(body.get('input'), str) and len(body['input']) <= 8192:
                 result = run(str(body.get('id')), body['input'])

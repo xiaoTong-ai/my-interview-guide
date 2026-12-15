@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -24,6 +25,9 @@ import interview.guide.modules.algorithm.repository.AlgorithmProblemRepository;
 import interview.guide.modules.algorithm.repository.AlgorithmProgressRepository;
 import interview.guide.modules.algorithm.repository.AlgorithmSubmissionRepository;
 import interview.guide.modules.algorithm.service.AlgorithmJudgeClient;
+import interview.guide.modules.algorithm.service.AlgorithmCatalog;
+import interview.guide.modules.algorithm.service.AlgorithmCatalogStore;
+import interview.guide.modules.algorithm.service.AlgorithmOutputChecker;
 import interview.guide.modules.algorithm.service.AlgorithmProperties;
 import interview.guide.modules.algorithm.service.AlgorithmService;
 import interview.guide.modules.algorithm.service.AlgorithmStore;
@@ -106,6 +110,9 @@ class AlgorithmTest {
     AlgorithmService.class,
     AlgorithmWorker.class,
     AlgorithmProperties.class,
+    AlgorithmCatalog.class,
+    AlgorithmCatalogStore.class,
+    AlgorithmOutputChecker.class,
     QuestionBookStore.class
   })
   static class Config {
@@ -153,6 +160,7 @@ class AlgorithmTest {
   @Autowired AlgorithmProgressRepository progress;
   @Autowired AlgorithmProperties properties;
   @Autowired AlgorithmJudgeClient judge;
+  @Autowired AlgorithmCatalogStore catalogStore;
   @Autowired RedisService redis;
   String problemId;
 
@@ -199,6 +207,50 @@ class AlgorithmTest {
 
   AlgorithmDTO.SubmitRequest request(String mode) {
     return new AlgorithmDTO.SubmitRequest("request", "class Main {}", mode, null);
+  }
+
+  @Test
+  @DisplayName("完整导入Hot100且重复导入不覆盖题目和个人草稿，分类与进度可查询")
+  void importCatalog() {
+    catalogStore.importMissing();
+    assertThat(problems.count()).isEqualTo(101);
+    assertThat(service.list("", "", "ALL", "HOT100", 0).total()).isEqualTo(100);
+    assertThat(service.list("", "", "ALL", "HOT100", 0, "哈希").total()).isEqualTo(3);
+    var saved = service.save("lc-1", new AlgorithmDTO.ProgressRequest("my draft", 0, true, false, "TODO"));
+    var p = problems.findById("lc-1").orElseThrow();
+    p.setTitle("保留本地维护的标题");
+    problems.save(p);
+    catalogStore.importMissing();
+    assertThat(problems.count()).isEqualTo(101);
+    assertThat(service.get("lc-1").title()).isEqualTo("保留本地维护的标题");
+    assertThat(service.get("lc-1").progress()).isEqualTo(saved);
+    assertThat(service.get("lc-1").executionMode()).isEqualTo("METHOD");
+    assertThat(service.catalogProgress().total()).isEqualTo(100);
+    assertThat(service.catalogProgress().solved()).isZero();
+    p.setVersion(1);
+    p.setReferenceCode("old reference");
+    problems.save(p);
+    catalogStore.importMissing();
+    assertThat(problems.findById("lc-1").orElseThrow().getVersion()).isEqualTo(AlgorithmCatalog.DATA_VERSION);
+    assertThat(problems.findById("lc-1").orElseThrow().getReferenceCode()).doesNotContain("old reference");
+    assertThat(service.get("lc-1").progress()).isEqualTo(saved);
+  }
+
+  @Test
+  @DisplayName("判题状态区分开关、令牌、Docker环境、断连与恢复")
+  void readiness() {
+    properties.setEnabled(false);
+    assertThat(service.capabilities().status()).isEqualTo("DISABLED");
+    properties.setEnabled(true);
+    properties.setJudgeToken("");
+    assertThat(service.capabilities().status()).isEqualTo("TOKEN_MISSING");
+    properties.setJudgeToken("x".repeat(32));
+    when(judge.readiness()).thenReturn("sandbox_unavailable");
+    assertThat(service.capabilities().status()).isEqualTo("SANDBOX_UNAVAILABLE");
+    when(judge.readiness()).thenThrow(new IllegalStateException("offline"));
+    assertThat(service.capabilities().status()).isEqualTo("OFFLINE");
+    doReturn("ok").when(judge).readiness();
+    assertThat(service.capabilities().ready()).isTrue();
   }
 
   @Test

@@ -18,6 +18,15 @@ public class AlgorithmJudgeClient {
 
   public record JudgeResponse(String id, String status, String output, String diagnostic) {}
 
+  public String readiness() {
+    var response = RestClient.builder().baseUrl(properties.getJudgeUrl())
+        .defaultHeader("X-Judge-Token", properties.getJudgeToken())
+        .requestFactory(ClientHttpRequestFactoryBuilder.jdk().build(HttpClientSettings.defaults()
+            .withConnectTimeout(Duration.ofSeconds(2)).withReadTimeout(Duration.ofSeconds(4))))
+        .build().get().uri("/ready").retrieve().body(JudgeResponse.class);
+    return response == null ? "offline" : response.status();
+  }
+
   private JudgeResponse call(String path, Object body) {
     if (!properties.isEnabled() || properties.getJudgeToken().length() < 32)
       throw new IllegalStateException("Judge unavailable");

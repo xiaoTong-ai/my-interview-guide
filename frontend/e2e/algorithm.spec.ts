@@ -15,8 +15,11 @@ async function setup(page: Page, options: { enabled?: boolean; failOnce?: boolea
     const method = route.request().method();
     const ok = (data: unknown) => route.fulfill({ json: { code: 200, message: 'success', data } });
     if (path === '/api/knowledgebase/list') return ok(options.emptyKb ? [] : [{ id: 7, name: '算法笔记' }]);
+    if (path === '/api/knowledgebase/stats') return ok({ totalCount: 0, totalQuestionCount: 0, totalAccessCount: 0, completedCount: 0, processingCount: 0 });
+    if (path === '/api/knowledgebase/categories') return ok([]);
     if (!path.startsWith('/api/algorithms')) return route.fallback();
-    if (path.endsWith('/capabilities')) return ok({ enabled: options.enabled !== false, language: 'JAVA25' });
+    if (path.endsWith('/capabilities')) return ok({ enabled: options.enabled !== false, ready: options.enabled !== false, status: options.enabled === false ? 'DISABLED' : 'READY', message: options.enabled === false ? '判题尚未启用，可以浏览题目和保存草稿。' : '判题服务已就绪', language: 'JAVA25' });
+    if (path.endsWith('/catalog-progress')) return ok({ total: 100, solved: 12, categories: ['哈希', '链表'] });
     if (path === '/api/algorithms') return ok({ items: [problem()], total: 1 });
     if (options.denied) return route.fulfill({ json: { code: 404, message: '题目不存在或不可访问', data: null } });
     if (path.endsWith('/progress')) { progress = { ...route.request().postDataJSON(), revision: progress.revision + 1 }; return ok(progress); }
@@ -146,4 +149,32 @@ test('判题系统失败提供排查编号与重试操作', async ({ page }) => 
   await expect(page.getByText(/排查编号：s1/)).toBeVisible();
   await page.getByRole('button', { name: '重新判题', exact: true }).click();
   expect(posts).toHaveLength(2);
+});
+
+test('判题离线显示原因，重新检测恢复提交按钮', async ({ page }) => {
+  await setup(page);
+  let recovered = false;
+  await page.route('**/api/algorithms/capabilities', route => route.fulfill({ json: {
+    code: 200, message: 'success', data: { enabled: true, ready: recovered,
+      status: recovered ? 'READY' : 'OFFLINE', message: recovered ? '判题服务已就绪' : '无法连接判题服务，请稍后重新检测。', language: 'JAVA25' },
+  } }));
+  await page.goto('/algorithms/p1');
+  await expect(page.getByText('无法连接判题服务，请稍后重新检测。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '正式提交', exact: true })).toBeDisabled();
+  recovered = true;
+  await page.getByRole('button', { name: '重新检测', exact: true }).click();
+  await expect(page.getByRole('button', { name: '正式提交', exact: true })).toBeEnabled();
+});
+
+test('Hot100进度与分类筛选组合提交查询', async ({ page }, info) => {
+  await setup(page);
+  await page.goto('/algorithms');
+  await expect(page.getByRole('progressbar', { name: 'Hot100 完成进度' })).toHaveAttribute('value', '12');
+  const request = page.waitForRequest(r => r.url().includes('/api/algorithms?') && r.url().includes('scope=HOT100'));
+  await page.getByRole('button', { name: 'Hot100 · 已通过 12 / 100' }).click();
+  await request;
+  const filtered = page.waitForRequest(r => new URL(r.url()).searchParams.get('category') === '链表');
+  await page.getByLabel('算法分类').selectOption('链表');
+  await filtered;
+  await page.screenshot({ path: info.outputPath('hot100-catalog.png'), fullPage: true });
 });

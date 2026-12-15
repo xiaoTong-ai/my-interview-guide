@@ -1,9 +1,10 @@
 import { request } from './request';
-import type { AlgorithmPage, AlgorithmProblem, AlgorithmProblemRequest, AlgorithmProgress, AlgorithmSubmission } from '../types/algorithm';
+import type { AlgorithmCapabilities, AlgorithmCatalogProgress, AlgorithmPage, AlgorithmProblem, AlgorithmProblemRequest, AlgorithmProgress, AlgorithmSubmission } from '../types/algorithm';
 import type { ReviewSource } from '../types/review';
 const base = '/api/algorithms';
 export const algorithmApi = {
-  capabilities: () => request.get<{ enabled: boolean; language: string }>(`${base}/capabilities`),
+  capabilities: () => request.get<AlgorithmCapabilities>(`${base}/capabilities`),
+  catalogProgress: () => request.get<AlgorithmCatalogProgress>(`${base}/catalog-progress`),
   list: (params: Record<string, string | number>) => request.get<AlgorithmPage>(base, { params }),
   get: (id: string) => request.get<AlgorithmProblem>(`${base}/${encodeURIComponent(id)}`),
   save: (id: string, data: AlgorithmProgress) => request.put<AlgorithmProgress>(`${base}/${id}/progress`, data),

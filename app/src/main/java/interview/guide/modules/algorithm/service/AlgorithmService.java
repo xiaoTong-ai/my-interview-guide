@@ -19,6 +19,7 @@ import interview.guide.modules.review.service.ReviewMaterials;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -49,6 +50,7 @@ public class AlgorithmService {
   private final ReviewMaterials materials;
   private final LlmProviderRegistry models;
   private final StructuredOutputInvoker invoker;
+  private final AlgorithmCatalog catalog;
 
   private String owner() {
     return CurrentUser.require().id();
@@ -58,11 +60,42 @@ public class AlgorithmService {
     return properties.isEnabled();
   }
 
+  public AlgorithmDTO.CapabilityResponse capabilities() {
+    if (!enabled()) return capability(false, "DISABLED", "判题尚未启用，可以浏览题目和保存草稿。");
+    if (properties.getJudgeToken().length() < 32)
+      return capability(false, "TOKEN_MISSING", "判题连接配置未完成，可以浏览题目和保存草稿。");
+    try {
+      if (!"ok".equals(judge.readiness()))
+        return capability(false, "SANDBOX_UNAVAILABLE", "判题运行环境暂不可用，请稍后重新检测。");
+      return capability(true, "READY", "判题服务已就绪");
+    } catch (Exception error) {
+      log.debug("判题就绪检查失败", error);
+      return capability(false, "OFFLINE", "无法连接判题服务，请稍后重新检测。");
+    }
+  }
+
+  private AlgorithmDTO.CapabilityResponse capability(boolean ready, String status, String message) {
+    return new AlgorithmDTO.CapabilityResponse(enabled(), ready, status, message, "JAVA25");
+  }
+
+  public AlgorithmDTO.CatalogProgressResponse catalogProgress() {
+    return new AlgorithmDTO.CatalogProgressResponse(
+        problems.search(owner(), "", "", "ALL", "HOT100", "", PageRequest.of(0, 1)).getTotalElements(),
+        problems.search(owner(), "", "", "SOLVED", "HOT100", "", PageRequest.of(0, 1)).getTotalElements(),
+        catalog.all().stream().sorted(Comparator.comparingInt(AlgorithmCatalog.Entry::order))
+            .map(AlgorithmCatalog.Entry::category).distinct().toList());
+  }
+
   public AlgorithmDTO.ProblemPage list(
       String q, String difficulty, String state, String scope, int page) {
+    return list(q, difficulty, state, scope, page, "");
+  }
+
+  public AlgorithmDTO.ProblemPage list(
+      String q, String difficulty, String state, String scope, int page, String category) {
     var values =
         problems.search(
-            owner(), q, difficulty, state, scope, PageRequest.of(Math.max(0, page), 20));
+            owner(), q, difficulty, state, scope, category, PageRequest.of(Math.max(0, page), 20));
     var states =
         progress
             .findByOwnerIdAndProblemIdIn(
@@ -103,7 +136,10 @@ public class AlgorithmService {
         p.getLicense(),
         p.isPublished(),
         owner().equals(p.getOwnerId()),
-        state(g, detail));
+        state(g, detail),
+        catalog.find(p.getId()) == null ? "STDIO" : "METHOD",
+        catalog.find(p.getId()) == null ? null : catalog.find(p.getId()).category(),
+        catalog.find(p.getId()) == null ? null : catalog.find(p.getId()).number());
   }
 
   public AlgorithmDTO.ProgressResponse save(String id, AlgorithmDTO.ProgressRequest request) {

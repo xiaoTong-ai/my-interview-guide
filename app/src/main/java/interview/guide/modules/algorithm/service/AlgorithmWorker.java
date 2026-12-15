@@ -29,6 +29,8 @@ public class AlgorithmWorker {
   private final AlgorithmJudgeClient judge;
   private final AlgorithmProperties properties;
   private final ObjectMapper mapper;
+  private final AlgorithmCatalog catalog;
+  private final AlgorithmOutputChecker checker;
   private final ThreadPoolExecutor pool =
       new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1));
 
@@ -63,21 +65,22 @@ public class AlgorithmWorker {
                   ? List.of(new CaseDTO(s.getInput(), ""))
                   : mapper.readValue(p.getSamplesJson(), new TypeReference<List<CaseDTO>>() {});
       total = cases.size();
-      for (var c : cases) {
-        if (!store.update(id, s.getToken(), "COMPILING", passed, cases.size(), null, null)) return;
-        var compile = judge.compile(s.getCode());
-        if (!"READY".equals(compile.status())) {
-          store.update(
-              id,
-              s.getToken(),
-              valid(compile.status()),
-              passed,
-              cases.size(),
-              null,
-              compile.diagnostic());
-          return;
-        }
-        try {
+      if (cases.isEmpty()) throw AlgorithmStore.bad("题目没有可执行测试");
+      if (!store.update(id, s.getToken(), "COMPILING", passed, cases.size(), null, null)) return;
+      var compile = judge.compile(catalog.executable(p.getId(), s.getCode()));
+      if (!"READY".equals(compile.status())) {
+        store.update(
+            id,
+            s.getToken(),
+            valid(compile.status()),
+            passed,
+            cases.size(),
+            null,
+            compile.diagnostic());
+        return;
+      }
+      try {
+        for (var c : cases) {
           if (!store.update(id, s.getToken(), "RUNNING", passed, cases.size(), null, null)) return;
           var run = judge.run(compile.id(), c.input());
           if (!"OK".equals(run.status())) {
@@ -92,7 +95,7 @@ public class AlgorithmWorker {
             return;
           }
           if (("RUN".equals(s.getMode()) && s.getInput() != null)
-              || normalize(run.output()).equals(normalize(c.output()))) passed++;
+              || checker.matches(p.getId(), c.input(), run.output(), c.output())) passed++;
           else {
             store.update(id, s.getToken(), "WRONG_ANSWER", passed, cases.size(), run.output(), "");
             return;
@@ -107,12 +110,12 @@ public class AlgorithmWorker {
               cases.size(),
               run.output(),
               "");
-        } finally {
-          try {
-            judge.close(compile.id());
-          } catch (Exception error) {
-            log.warn("判题容器等待租约回收", error);
-          }
+        }
+      } finally {
+        try {
+          judge.close(compile.id());
+        } catch (Exception error) {
+          log.warn("判题容器等待租约回收", error);
         }
       }
     } catch (Exception error) {

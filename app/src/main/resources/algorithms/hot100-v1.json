@@ -1,0 +1,3306 @@
+[
+  {
+    "id": "lc-1",
+    "number": 1,
+    "order": 1,
+    "title": "两数之和",
+    "difficulty": "EASY",
+    "tags": "Hot100,哈希",
+    "category": "哈希",
+    "description": "在整数数组中寻找两个不同位置，使对应数值相加等于 target。保证恰有一组解，返回两个下标，顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] twoSum(int[] nums, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] twoSum(int[] nums, int target) {\n    Map<Integer,Integer> m=new HashMap<>(); for(int i=0;i<nums.length;i++){if(m.containsKey(target-nums[i]))return new int[]{m.get(target-nums[i]),i};m.put(nums[i],i);}return new int[0];\n  }\n}",
+    "explanation": "哈希表保存已访问数值的位置，查找目标差值。时间 O(n)，空间 O(n)。",
+    "samples": [
+      {
+        "input": "[[4,1,7,2],9]",
+        "output": "[2,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[3,3],6]",
+        "output": "[0,1]"
+      },
+      {
+        "input": "[[-3,5,1],2]",
+        "output": "[0,1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/two-sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().twoSum(nums,target));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-49",
+    "number": 49,
+    "order": 2,
+    "title": "字母异位词分组",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,哈希",
+    "category": "哈希",
+    "description": "将小写字符串数组按字母重排后相同的关系分组。组内及组间顺序不限，重复字符串需要保留。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<String>> groupAnagrams(String[] strs) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<String>> groupAnagrams(String[] strs) {\n    Map<String,List<String>> m=new HashMap<>();for(String s:strs){char[] c=s.toCharArray();Arrays.sort(c);m.computeIfAbsent(new String(c),k->new ArrayList<>()).add(s);}return new ArrayList<>(m.values());\n  }\n}",
+    "explanation": "排序后的字符序列作为分组键。时间 O(n k log k)。",
+    "samples": [
+      {
+        "input": "[[\"ab\",\"ba\",\"x\"]]",
+        "output": "[[\"ab\",\"ba\"],[\"x\"]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[\"\",\"\"]]",
+        "output": "[[\"\",\"\"]]"
+      },
+      {
+        "input": "[[\"a\",\"b\",\"a\"]]",
+        "output": "[[\"a\",\"a\"],[\"b\"]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/group-anagrams/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String[] strs=strings(a.get(0)); return nodeResult(new Solution().groupAnagrams(strs));",
+    "checker": "GROUPS"
+  },
+  {
+    "id": "lc-128",
+    "number": 128,
+    "order": 3,
+    "title": "最长连续序列",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,哈希",
+    "category": "哈希",
+    "description": "返回数组中数值连续的最长序列长度。元素不必在原数组中相邻，重复值只计一次。要求平均 O(n) 时间。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int longestConsecutive(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int longestConsecutive(int[] nums) {\n    Set<Integer>s=new HashSet<>();for(int x:nums)s.add(x);int best=0;for(int x:s)if(!s.contains(x-1)){int y=x;while(s.contains(y))y++;best=Math.max(best,y-x);}return best;\n  }\n}",
+    "explanation": "只从没有前驱的数开始扩展，哈希集合去重。",
+    "samples": [
+      {
+        "input": "[[8,2,4,3,3]]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "0"
+      },
+      {
+        "input": "[[-2,0,-1,5]]",
+        "output": "3"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-consecutive-sequence/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().longestConsecutive(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-283",
+    "number": 283,
+    "order": 4,
+    "title": "移动零",
+    "difficulty": "EASY",
+    "tags": "Hot100,双指针",
+    "category": "双指针",
+    "description": "原地将所有零移到数组末尾，非零元素保持原相对顺序。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void moveZeroes(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void moveZeroes(int[] nums) {\n    int j=0;for(int x:nums)if(x!=0)nums[j++]=x;while(j<nums.length)nums[j++]=0;\n  }\n}",
+    "explanation": "写指针依次写入非零值，再补零。时间 O(n)，额外空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[0,4,0,2]]",
+        "output": "[4,2,0,0]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0]]",
+        "output": "[0]"
+      },
+      {
+        "input": "[[2,1]]",
+        "output": "[2,1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/move-zeroes/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); new Solution().moveZeroes(nums); return nodeResult(nums);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-11",
+    "number": 11,
+    "order": 5,
+    "title": "盛最多水的容器",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,双指针",
+    "category": "双指针",
+    "description": "选择两条竖线与横轴组成容器，线高由非负数组给出。返回最大容积，至少两条线。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxArea(int[] height) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxArea(int[] height) {\n    int l=0,r=height.length-1,b=0;while(l<r){b=Math.max(b,(r-l)*Math.min(height[l],height[r]));if(height[l]<height[r])l++;else r--;}return b;\n  }\n}",
+    "explanation": "两端向内移动较短边，保留可能改善最小高度的选择。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,5,3,6]]",
+        "output": "10"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,1]]",
+        "output": "1"
+      },
+      {
+        "input": "[[0,0,0]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/container-with-most-water/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] height=ints(a.get(0)); return nodeResult(new Solution().maxArea(height));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-15",
+    "number": 15,
+    "order": 6,
+    "title": "三数之和",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,双指针",
+    "category": "双指针",
+    "description": "找出所有由三个不同位置组成且和为零的三元组。结果按数值去重，各层顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> threeSum(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> threeSum(int[] nums) {\n    Arrays.sort(nums);List<List<Integer>>r=new ArrayList<>();for(int i=0;i<nums.length-2;i++){if(i>0&&nums[i]==nums[i-1])continue;int l=i+1,h=nums.length-1;while(l<h){int s=nums[i]+nums[l]+nums[h];if(s==0){r.add(Arrays.asList(nums[i],nums[l],nums[h]));int a=nums[l],b=nums[h];while(l<h&&nums[l]==a)l++;while(l<h&&nums[h]==b)h--;}else if(s<0)l++;else h--;}}return r;\n  }\n}",
+    "explanation": "排序后固定首数，双指针寻找另外两数并跳过重复。时间 O(n²)。",
+    "samples": [
+      {
+        "input": "[[-2,0,2,1,1]]",
+        "output": "[[-2,0,2],[-2,1,1]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0,0,0,0]]",
+        "output": "[[0,0,0]]"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "[]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/3sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().threeSum(nums));",
+    "checker": "GROUPS"
+  },
+  {
+    "id": "lc-42",
+    "number": 42,
+    "order": 7,
+    "title": "接雨水",
+    "difficulty": "HARD",
+    "tags": "Hot100,双指针",
+    "category": "双指针",
+    "description": "数组描述单位宽度柱子的非负高度。计算下雨后可以积存的总水量。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int trap(int[] height) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int trap(int[] height) {\n    int l=0,r=height.length-1,a=0,b=0,res=0;while(l<=r){if(a<=b){a=Math.max(a,height[l]);res+=a-height[l++];}else{b=Math.max(b,height[r]);res+=b-height[r--];}}return res;\n  }\n}",
+    "explanation": "两侧最大高度中的较小者确定当前可蓄水高度。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[3,0,2,0,4]]",
+        "output": "7"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2,3]]",
+        "output": "0"
+      },
+      {
+        "input": "[[2,0,2]]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/trapping-rain-water/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] height=ints(a.get(0)); return nodeResult(new Solution().trap(height));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-3",
+    "number": 3,
+    "order": 8,
+    "title": "无重复字符的最长子串",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,滑动窗口",
+    "category": "滑动窗口",
+    "description": "求字符串中不含重复字符的最长连续片段长度。输入使用 ASCII 字符，可为空。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int lengthOfLongestSubstring(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int lengthOfLongestSubstring(String s) {\n    Map<Character,Integer>m=new HashMap<>();int l=0,b=0;for(int i=0;i<s.length();i++){l=Math.max(l,m.getOrDefault(s.charAt(i),-1)+1);m.put(s.charAt(i),i);b=Math.max(b,i-l+1);}return b;\n  }\n}",
+    "explanation": "滑动窗口记录每个字符最后出现位置，左边界只能向右移动。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[\"abba\"]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"\"]",
+        "output": "0"
+      },
+      {
+        "input": "[\"a b!a\"]",
+        "output": "4"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-substring-without-repeating-characters/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().lengthOfLongestSubstring(s));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-438",
+    "number": 438,
+    "order": 9,
+    "title": "找到字符串中所有字母异位词",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,滑动窗口",
+    "category": "滑动窗口",
+    "description": "在小写字符串 s 中找出所有长度等于非空 p 且字符计数相同的片段，返回起始下标，按升序输出。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<Integer> findAnagrams(String s, String p) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<Integer> findAnagrams(String s, String p) {\n    List<Integer>r=new ArrayList<>();int[]c=new int[26];for(char x:p.toCharArray())c[x-'a']++;for(int i=0;i<s.length();i++){c[s.charAt(i)-'a']--;if(i>=p.length())c[s.charAt(i-p.length())-'a']++;if(i>=p.length()-1){boolean ok=true;for(int x:c)if(x!=0)ok=false;if(ok)r.add(i-p.length()+1);}}return r;\n  }\n}",
+    "explanation": "固定长度窗口维护 26 个字符的计数差。时间 O(26n)。",
+    "samples": [
+      {
+        "input": "[\"abab\",\"ab\"]",
+        "output": "[0,1,2]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"a\",\"aa\"]",
+        "output": "[]"
+      },
+      {
+        "input": "[\"baa\",\"aa\"]",
+        "output": "[1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/find-all-anagrams-in-a-string/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); String p=str(a.get(1)); return nodeResult(new Solution().findAnagrams(s,p));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-560",
+    "number": 560,
+    "order": 10,
+    "title": "和为 K 的子数组",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,子串",
+    "category": "子串",
+    "description": "统计和等于 k 的非空连续子数组数量。数组可以包含负数和零。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int subarraySum(int[] nums, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int subarraySum(int[] nums, int k) {\n    Map<Integer,Integer>m=new HashMap<>();m.put(0,1);int s=0,r=0;for(int x:nums){s+=x;r+=m.getOrDefault(s-k,0);m.merge(s,1,Integer::sum);}return r;\n  }\n}",
+    "explanation": "前缀和差为 k，哈希表保存每个历史前缀和出现次数。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,-1,1],1]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0,0,0],0]",
+        "output": "6"
+      },
+      {
+        "input": "[[2,3],9]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/subarray-sum-equals-k/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().subarraySum(nums,k));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-239",
+    "number": 239,
+    "order": 11,
+    "title": "滑动窗口最大值",
+    "difficulty": "HARD",
+    "tags": "Hot100,子串",
+    "category": "子串",
+    "description": "给定非空数组及 1≤k≤数组长度，返回每个长度 k 连续窗口的最大值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] maxSlidingWindow(int[] nums, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] maxSlidingWindow(int[] nums, int k) {\n    Deque<Integer>d=new ArrayDeque<>();int[]r=new int[nums.length-k+1];for(int i=0;i<nums.length;i++){while(!d.isEmpty()&&d.peekFirst()<=i-k)d.pollFirst();while(!d.isEmpty()&&nums[d.peekLast()]<=nums[i])d.pollLast();d.addLast(i);if(i>=k-1)r[i-k+1]=nums[d.peekFirst()];}return r;\n  }\n}",
+    "explanation": "单调递减双端队列存下标，及时移除过期元素。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[4,2,2,5,1],3]",
+        "output": "[4,5,5]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[-2,-1],1]",
+        "output": "[-2,-1]"
+      },
+      {
+        "input": "[[2,1],2]",
+        "output": "[2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/sliding-window-maximum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().maxSlidingWindow(nums,k));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-76",
+    "number": 76,
+    "order": 12,
+    "title": "最小覆盖子串",
+    "difficulty": "HARD",
+    "tags": "Hot100,子串",
+    "category": "子串",
+    "description": "在 ASCII 字符串 s 中找出包含 t 所有字符及重复次数的最短连续片段，t 非空。无解返回空串。存在多个最短解时任意一个都可。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public String minWindow(String s, String t) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public String minWindow(String s, String t) {\n    int[]c=new int[128];for(char x:t.toCharArray())c[x]++;int need=t.length(),l=0,start=0,len=Integer.MAX_VALUE;for(int r=0;r<s.length();r++){if(c[s.charAt(r)]-->0)need--;while(need==0){if(r-l+1<len){len=r-l+1;start=l;}if(++c[s.charAt(l++)]>0)need++;}}return len==Integer.MAX_VALUE?\"\":s.substring(start,start+len);\n  }\n}",
+    "explanation": "滑动窗口先扩展到覆盖目标，再尽量收缩。时间 O(n+m)。",
+    "samples": [
+      {
+        "input": "[\"cabba\",\"ab\"]",
+        "output": "\"ab\""
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"a\",\"aa\"]",
+        "output": "\"\""
+      },
+      {
+        "input": "[\"aa\",\"aa\"]",
+        "output": "\"aa\""
+      }
+    ],
+    "source": "https://leetcode.cn/problems/minimum-window-substring/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); String t=str(a.get(1)); return nodeResult(new Solution().minWindow(s,t));",
+    "checker": "MIN_WINDOW"
+  },
+  {
+    "id": "lc-53",
+    "number": 53,
+    "order": 13,
+    "title": "最大子数组和",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,普通数组",
+    "category": "普通数组",
+    "description": "返回非空整数数组中非空连续子数组的最大和。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxSubArray(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxSubArray(int[] nums) {\n    int cur=nums[0],best=cur;for(int i=1;i<nums.length;i++){cur=Math.max(nums[i],cur+nums[i]);best=Math.max(best,cur);}return best;\n  }\n}",
+    "explanation": "以当前位置结尾的最佳和只需决定延续前段或重新开始。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[-4,-1,-7]]",
+        "output": "-1"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[3,-2,4,-1]]",
+        "output": "5"
+      },
+      {
+        "input": "[[0]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/maximum-subarray/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().maxSubArray(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-56",
+    "number": 56,
+    "order": 14,
+    "title": "合并区间",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,普通数组",
+    "category": "普通数组",
+    "description": "合并所有相交的闭区间，端点接触也视为相交。返回互不相交的区间，顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[][] merge(int[][] intervals) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[][] merge(int[][] intervals) {\n    Arrays.sort(intervals,(a,b)->Integer.compare(a[0],b[0]));List<int[]>r=new ArrayList<>();for(int[]a:intervals){if(r.isEmpty()||r.get(r.size()-1)[1]<a[0])r.add(a.clone());else r.get(r.size()-1)[1]=Math.max(r.get(r.size()-1)[1],a[1]);}return r.toArray(new int[0][]);\n  }\n}",
+    "explanation": "按左端点排序，逐段扩展当前右端点。时间 O(n log n)。",
+    "samples": [
+      {
+        "input": "[[[4,6],[1,4],[9,10]]]",
+        "output": "[[1,6],[9,10]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[1,8],[2,3]]]",
+        "output": "[[1,8]]"
+      },
+      {
+        "input": "[[[2,2]]]",
+        "output": "[[2,2]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/merge-intervals/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] intervals=matrix(a.get(0)); return nodeResult(new Solution().merge(intervals));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-189",
+    "number": 189,
+    "order": 15,
+    "title": "轮转数组",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,普通数组",
+    "category": "普通数组",
+    "description": "将非空数组原地向右循环移动 k 位，k 为非负整数。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void rotate(int[] nums, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void rotate(int[] nums, int k) {\n    k%=nums.length;rev(nums,0,nums.length-1);rev(nums,0,k-1);rev(nums,k,nums.length-1);}void rev(int[]a,int l,int r){while(l<r){int t=a[l];a[l++]=a[r];a[r--]=t;}\n  }\n}",
+    "explanation": "整体反转后反转两段。时间 O(n)，额外空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,4],2]",
+        "output": "[3,4,1,2]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[8],5]",
+        "output": "[8]"
+      },
+      {
+        "input": "[[1,2,3],0]",
+        "output": "[1,2,3]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/rotate-array/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int k=num(a.get(1)); new Solution().rotate(nums,k); return nodeResult(nums);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-238",
+    "number": 238,
+    "order": 16,
+    "title": "除了自身以外数组的乘积",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,普通数组",
+    "category": "普通数组",
+    "description": "为每个位置计算其他所有元素的乘积。至少两个元素，前后缀乘积均在 int 范围内。不可使用除法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] productExceptSelf(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] productExceptSelf(int[] nums) {\n    int[]r=new int[nums.length];int p=1;for(int i=0;i<nums.length;i++){r[i]=p;p*=nums[i];}p=1;for(int i=nums.length-1;i>=0;i--){r[i]*=p;p*=nums[i];}return r;\n  }\n}",
+    "explanation": "输出数组先存前缀积，再乘上后缀积。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,3,4]]",
+        "output": "[12,8,6]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0,2,3]]",
+        "output": "[6,0,0]"
+      },
+      {
+        "input": "[[0,0]]",
+        "output": "[0,0]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/product-of-array-except-self/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().productExceptSelf(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-41",
+    "number": 41,
+    "order": 17,
+    "title": "缺失的第一个正数",
+    "difficulty": "HARD",
+    "tags": "Hot100,普通数组",
+    "category": "普通数组",
+    "description": "找出数组未包含的最小正整数。要求 O(n) 时间和 O(1) 额外空间，可以修改数组。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int firstMissingPositive(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int firstMissingPositive(int[] nums) {\n    int n=nums.length;for(int i=0;i<n;i++)while(nums[i]>0&&nums[i]<=n&&nums[nums[i]-1]!=nums[i]){int j=nums[i]-1,t=nums[j];nums[j]=nums[i];nums[i]=t;}for(int i=0;i<n;i++)if(nums[i]!=i+1)return i+1;return n+1;\n  }\n}",
+    "explanation": "将范围内的数 x 交换到下标 x-1，随后找首个错位。",
+    "samples": [
+      {
+        "input": "[[3,4,-1,1]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2,3]]",
+        "output": "4"
+      },
+      {
+        "input": "[[2,2]]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/first-missing-positive/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().firstMissingPositive(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-73",
+    "number": 73,
+    "order": 18,
+    "title": "矩阵置零",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,矩阵",
+    "category": "矩阵",
+    "description": "若矩阵某个元素原来为零，将它所在整行整列置零。矩阵非空，要求原地修改，额外空间 O(1)。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void setZeroes(int[][] matrix) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void setZeroes(int[][] matrix) {\n    int m=matrix.length,n=matrix[0].length;boolean row=false,col=false;for(int x:matrix[0])if(x==0)row=true;for(int[]a:matrix)if(a[0]==0)col=true;for(int i=1;i<m;i++)for(int j=1;j<n;j++)if(matrix[i][j]==0){matrix[i][0]=0;matrix[0][j]=0;}for(int i=1;i<m;i++)for(int j=1;j<n;j++)if(matrix[i][0]==0||matrix[0][j]==0)matrix[i][j]=0;if(row)Arrays.fill(matrix[0],0);if(col)for(int[]a:matrix)a[0]=0;\n  }\n}",
+    "explanation": "首行首列作为标记，单独保存其原始零状态。",
+    "samples": [
+      {
+        "input": "[[[1,2],[0,4]]]",
+        "output": "[[0,2],[0,0]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[0]]]",
+        "output": "[[0]]"
+      },
+      {
+        "input": "[[[1,0,3]]]",
+        "output": "[[0,0,0]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/set-matrix-zeroes/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] matrix=matrix(a.get(0)); new Solution().setZeroes(matrix); return nodeResult(matrix);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-54",
+    "number": 54,
+    "order": 19,
+    "title": "螺旋矩阵",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,矩阵",
+    "category": "矩阵",
+    "description": "将非空矩形矩阵按从左上角开始、顺时针向内的螺旋顺序展开。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<Integer> spiralOrder(int[][] matrix) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<Integer> spiralOrder(int[][] matrix) {\n    List<Integer>r=new ArrayList<>();int t=0,b=matrix.length-1,l=0,h=matrix[0].length-1;while(t<=b&&l<=h){for(int j=l;j<=h;j++)r.add(matrix[t][j]);t++;for(int i=t;i<=b;i++)r.add(matrix[i][h]);h--;if(t<=b){for(int j=h;j>=l;j--)r.add(matrix[b][j]);b--;}if(l<=h){for(int i=b;i>=t;i--)r.add(matrix[i][l]);l++;}}return r;\n  }\n}",
+    "explanation": "维护上下左右边界，每走完一边收缩对应边界。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[[[1,2,3],[4,5,6]]]",
+        "output": "[1,2,3,6,5,4]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[1],[2]]]",
+        "output": "[1,2]"
+      },
+      {
+        "input": "[[[7]]]",
+        "output": "[7]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/spiral-matrix/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] matrix=matrix(a.get(0)); return nodeResult(new Solution().spiralOrder(matrix));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-48",
+    "number": 48,
+    "order": 20,
+    "title": "旋转图像",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,矩阵",
+    "category": "矩阵",
+    "description": "将非空 n×n 方阵原地顺时针旋转 90 度。不可另分配一个矩阵。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void rotate(int[][] matrix) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void rotate(int[][] matrix) {\n    int n=matrix.length;for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){int t=matrix[i][j];matrix[i][j]=matrix[j][i];matrix[j][i]=t;}for(int[]a:matrix)for(int l=0,r=n-1;l<r;l++,r--){int t=a[l];a[l]=a[r];a[r]=t;}\n  }\n}",
+    "explanation": "先沿主对角线转置，再反转每一行。时间 O(n²)。",
+    "samples": [
+      {
+        "input": "[[[1,2],[3,4]]]",
+        "output": "[[3,1],[4,2]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[9]]]",
+        "output": "[[9]]"
+      },
+      {
+        "input": "[[[1,2,3],[4,5,6],[7,8,9]]]",
+        "output": "[[7,4,1],[8,5,2],[9,6,3]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/rotate-image/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] matrix=matrix(a.get(0)); new Solution().rotate(matrix); return nodeResult(matrix);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-240",
+    "number": 240,
+    "order": 21,
+    "title": "搜索二维矩阵 II",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,矩阵",
+    "category": "矩阵",
+    "description": "每行从左至右、每列从上至下递增。判断非空矩阵是否含 target。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean searchMatrix(int[][] matrix, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean searchMatrix(int[][] matrix, int target) {\n    int i=0,j=matrix[0].length-1;while(i<matrix.length&&j>=0){if(matrix[i][j]==target)return true;if(matrix[i][j]>target)j--;else i++;}return false;\n  }\n}",
+    "explanation": "从右上角出发，每次排除一行或一列。时间 O(m+n)。74 也可将矩阵视为有序数组进行二分。",
+    "samples": [
+      {
+        "input": "[[[1,3],[5,7]],5]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[1,3],[5,7]],4]",
+        "output": "false"
+      },
+      {
+        "input": "[[[2]],2]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/search-a-2d-matrix-ii/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] matrix=matrix(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().searchMatrix(matrix,target));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-160",
+    "number": 160,
+    "order": 22,
+    "title": "相交链表",
+    "difficulty": "EASY",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "寻找两个无环链表共享的第一个节点，不能按数值相等判断。输入为 [独有前缀A,独有前缀B,共享后缀]，输出交点在 A 中的下标，无交点返回 -1。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode getIntersectionNode(ListNode headA, ListNode headB) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode getIntersectionNode(ListNode headA, ListNode headB) {\n    ListNode a=headA,b=headB;while(a!=b){a=a==null?headB:a.next;b=b==null?headA:b.next;}return a;\n  }\n}",
+    "explanation": "双指针走完各自链表后转到另一条链，抵消长度差。时间 O(m+n)。",
+    "samples": [
+      {
+        "input": "[[1,2],[9],[3,4]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],[1],[]]",
+        "output": "-1"
+      },
+      {
+        "input": "[[],[],[5]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/intersection-of-two-linked-lists/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode shared=list(a.get(2)),x=attach(list(a.get(0)),shared),y=attach(list(a.get(1)),shared); ListNode z=new Solution().getIntersectionNode(x,y); return index(x,z);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-206",
+    "number": 206,
+    "order": 23,
+    "title": "反转链表",
+    "difficulty": "EASY",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "将无环单链表反转，返回新的头节点。允许空链表。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode reverseList(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode reverseList(ListNode head) {\n    ListNode p=null;while(head!=null){ListNode n=head.next;head.next=p;p=head;head=n;}return p;\n  }\n}",
+    "explanation": "逐个节点反向连接，维护前驱和未处理部分。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,3,5]]",
+        "output": "[5,3,1]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[8]]",
+        "output": "[8]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/reverse-linked-list/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); return nodeResult(new Solution().reverseList(head));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-234",
+    "number": 234,
+    "order": 24,
+    "title": "回文链表",
+    "difficulty": "EASY",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "判断单链表的数值序列是否回文。链表非空。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean isPalindrome(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean isPalindrome(ListNode head) {\n    List<Integer>a=new ArrayList<>();for(;head!=null;head=head.next)a.add(head.val);for(int l=0,r=a.size()-1;l<r;l++,r--)if(!a.get(l).equals(a.get(r)))return false;return true;\n  }\n}",
+    "explanation": "参考解收集数值后双指针比较，时间 O(n)、空间 O(n)。进阶可反转后半链表实现 O(1) 空间。",
+    "samples": [
+      {
+        "input": "[[1,2,1]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2]]",
+        "output": "false"
+      },
+      {
+        "input": "[[7]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/palindrome-linked-list/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); return nodeResult(new Solution().isPalindrome(head));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-141",
+    "number": 141,
+    "order": 25,
+    "title": "环形链表",
+    "difficulty": "EASY",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "输入 [节点值数组,pos]，pos 为尾节点指向的下标，-1 表示无环。判断是否存在环。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean hasCycle(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean hasCycle(ListNode head) {\n    ListNode s=head,f=head;while(f!=null&&f.next!=null){s=s.next;f=f.next.next;if(s==f)return true;}return false;\n  }\n}",
+    "explanation": "快慢指针检测相遇。找入口时将一指针移回头节点，两者同步前进。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3],1]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],-1]",
+        "output": "false"
+      },
+      {
+        "input": "[[4],0]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/linked-list-cycle/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode h=list(a.get(0)); List<ListNode> nodes=new ArrayList<>();for(ListNode n=h;n!=null;n=n.next)nodes.add(n);int p=num(a.get(1));if(p>=0)nodes.get(nodes.size()-1).next=nodes.get(p);return new Solution().hasCycle(h);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-142",
+    "number": 142,
+    "order": 26,
+    "title": "环形链表 II",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "输入 [节点值数组,pos]，pos 为尾节点指向的下标，-1 表示无环。返回环入口节点；输出其原始下标，无环为 -1。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode detectCycle(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode detectCycle(ListNode head) {\n    ListNode s=head,f=head;while(f!=null&&f.next!=null){s=s.next;f=f.next.next;if(s==f){s=head;while(s!=f){s=s.next;f=f.next;}return s;}}return null;\n  }\n}",
+    "explanation": "快慢指针检测相遇。找入口时将一指针移回头节点，两者同步前进。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3],1]",
+        "output": "1"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],-1]",
+        "output": "-1"
+      },
+      {
+        "input": "[[4],0]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/linked-list-cycle-ii/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode h=list(a.get(0)); List<ListNode> nodes=new ArrayList<>();for(ListNode n=h;n!=null;n=n.next)nodes.add(n);int p=num(a.get(1));if(p>=0)nodes.get(nodes.size()-1).next=nodes.get(p);ListNode z=new Solution().detectCycle(h);return z==null?-1:nodes.indexOf(z);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-21",
+    "number": 21,
+    "order": 27,
+    "title": "合并两个有序链表",
+    "difficulty": "EASY",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "合并两个非递减单链表，返回非递减链表。允许空链表。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode mergeTwoLists(ListNode list1, ListNode list2) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode mergeTwoLists(ListNode list1, ListNode list2) {\n    ListNode d=new ListNode(0),t=d;while(list1!=null&&list2!=null){if(list1.val<=list2.val){t.next=list1;list1=list1.next;}else{t.next=list2;list2=list2.next;}t=t.next;}t.next=list1!=null?list1:list2;return d.next;\n  }\n}",
+    "explanation": "使用哨兵节点，反复取两条链当前较小节点。时间 O(m+n)。",
+    "samples": [
+      {
+        "input": "[[1,4],[2,3]]",
+        "output": "[1,2,3,4]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[],[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[],[1]]",
+        "output": "[1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/merge-two-sorted-lists/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode list1=list(a.get(0)); ListNode list2=list(a.get(1)); return nodeResult(new Solution().mergeTwoLists(list1,list2));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-2",
+    "number": 2,
+    "order": 28,
+    "title": "两数相加",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "两个非负整数以低位在前的链表表示，每节点一位。计算和，仍按低位在前返回，输入无多余前导零。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode addTwoNumbers(ListNode l1, ListNode l2) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode addTwoNumbers(ListNode l1, ListNode l2) {\n    ListNode d=new ListNode(0),t=d;int c=0;while(l1!=null||l2!=null||c!=0){int s=c;if(l1!=null){s+=l1.val;l1=l1.next;}if(l2!=null){s+=l2.val;l2=l2.next;}t.next=new ListNode(s%10);t=t.next;c=s/10;}return d.next;\n  }\n}",
+    "explanation": "逐位相加并传递进位，直到两链及进位都处理完。时间 O(max(m,n))。",
+    "samples": [
+      {
+        "input": "[[9,9],[1]]",
+        "output": "[0,0,1]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0],[0]]",
+        "output": "[0]"
+      },
+      {
+        "input": "[[2,1],[3,4]]",
+        "output": "[5,5]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/add-two-numbers/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode l1=list(a.get(0)); ListNode l2=list(a.get(1)); return nodeResult(new Solution().addTwoNumbers(l1,l2));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-19",
+    "number": 19,
+    "order": 29,
+    "title": "删除链表的倒数第 N 个结点",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "删除非空链表倒数第 n 个节点并返回头节点，保证 n 合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode removeNthFromEnd(ListNode head, int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode removeNthFromEnd(ListNode head, int n) {\n    ListNode d=new ListNode(0,head),f=d,s=d;for(int i=0;i<n;i++)f=f.next;while(f.next!=null){f=f.next;s=s.next;}s.next=s.next.next;return d.next;\n  }\n}",
+    "explanation": "哨兵与相距 n 的双指针定位前驱。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3],2]",
+        "output": "[1,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],1]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1,2],2]",
+        "output": "[2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/remove-nth-node-from-end-of-list/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); int n=num(a.get(1)); return nodeResult(new Solution().removeNthFromEnd(head,n));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-24",
+    "number": 24,
+    "order": 30,
+    "title": "两两交换链表中的节点",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "相邻节点两两交换，只能修改连接，不能仅交换数值。奇数个节点时末尾保持原位。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode swapPairs(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode swapPairs(ListNode head) {\n    ListNode d=new ListNode(0,head),p=d;while(p.next!=null&&p.next.next!=null){ListNode x=p.next,y=x.next;x.next=y.next;y.next=x;p.next=y;p=x;}return d.next;\n  }\n}",
+    "explanation": "哨兵节点连接每组交换前后。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3]]",
+        "output": "[2,1,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1,2,3,4]]",
+        "output": "[2,1,4,3]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/swap-nodes-in-pairs/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); return nodeResult(new Solution().swapPairs(head));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-25",
+    "number": 25,
+    "order": 31,
+    "title": "K 个一组翻转链表",
+    "difficulty": "HARD",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "每 k 个节点作为一组反转连接，不足 k 个的尾部保持不变。k≥1 且不大于链表长度。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode reverseKGroup(ListNode head, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode reverseKGroup(ListNode head, int k) {\n    ListNode d=new ListNode(0,head),p=d;while(true){ListNode end=p;for(int i=0;i<k&&end!=null;i++)end=end.next;if(end==null)break;ListNode after=end.next,cur=p.next,prev=after,first=cur;while(cur!=after){ListNode next=cur.next;cur.next=prev;prev=cur;cur=next;}p.next=end;p=first;}return d.next;\n  }\n}",
+    "explanation": "先检查一组是否足够，再将这一段反转并接回。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,4,5],3]",
+        "output": "[3,2,1,4,5]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2],1]",
+        "output": "[1,2]"
+      },
+      {
+        "input": "[[1,2],2]",
+        "output": "[2,1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/reverse-nodes-in-k-group/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().reverseKGroup(head,k));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-138",
+    "number": 138,
+    "order": 32,
+    "title": "随机链表的复制",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "深拷贝带 random 指针的无环链表。输入 [节点数组]，每节点为 [值,random下标或null]。复制出的任何节点都不能引用原链表。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public Node copyRandomList(Node head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public Node copyRandomList(Node head) {\n    Map<Node,Node>m=new HashMap<>();for(Node n=head;n!=null;n=n.next)m.put(n,new Node(n.val));for(Node n=head;n!=null;n=n.next){m.get(n).next=m.get(n.next);m.get(n).random=m.get(n.random);}return m.get(head);\n  }\n}",
+    "explanation": "两遍哈希映射，先复制节点，再复制两种边。时间与空间 O(n)。",
+    "samples": [
+      {
+        "input": "[[[1,1],[2,0]]]",
+        "output": "[[1,1],[2,0]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[[7,null]]]",
+        "output": "[[7,null]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/copy-list-with-random-pointer/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "Node h=randomList(a.get(0));return randomCopy(h,new Solution().copyRandomList(h));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-148",
+    "number": 148,
+    "order": 33,
+    "title": "排序链表",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "将无环单链表按数值非递减排序，返回头节点。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode sortList(ListNode head) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode sortList(ListNode head) {\n    if(head==null||head.next==null)return head;ListNode s=head,f=head.next;while(f!=null&&f.next!=null){s=s.next;f=f.next.next;}ListNode b=s.next;s.next=null;ListNode a=sortList(head);b=sortList(b);ListNode d=new ListNode(0),t=d;while(a!=null&&b!=null){if(a.val<b.val){t.next=a;a=a.next;}else{t.next=b;b=b.next;}t=t.next;}t.next=a!=null?a:b;return d.next;\n  }\n}",
+    "explanation": "快慢指针分割后归并排序。时间 O(n log n)，递归栈 O(log n)。",
+    "samples": [
+      {
+        "input": "[[4,1,3,2]]",
+        "output": "[1,2,3,4]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[2,2,-1]]",
+        "output": "[-1,2,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/sort-list/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode head=list(a.get(0)); return nodeResult(new Solution().sortList(head));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-23",
+    "number": 23,
+    "order": 34,
+    "title": "合并 K 个升序链表",
+    "difficulty": "HARD",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "将 k 条非递减链表合并为一条非递减链表。输入为 [链表数组]，允许 k=0 或空链表。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public ListNode mergeKLists(ListNode[] lists) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public ListNode mergeKLists(ListNode[] lists) {\n    PriorityQueue<ListNode>q=new PriorityQueue<>((a,b)->Integer.compare(a.val,b.val));for(ListNode n:lists)if(n!=null)q.add(n);ListNode d=new ListNode(0),t=d;while(!q.isEmpty()){ListNode n=q.poll();t.next=n;t=n;if(n.next!=null)q.add(n.next);}return d.next;\n  }\n}",
+    "explanation": "最小堆保存各链当前头节点。总节点数 N，时间 O(N log k)。",
+    "samples": [
+      {
+        "input": "[[[1,4],[2,5],[]]]",
+        "output": "[1,2,4,5]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[[],[0]]]",
+        "output": "[0]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/merge-k-sorted-lists/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "ListNode[] lists=lists(a.get(0)); return nodeResult(new Solution().mergeKLists(lists));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-146",
+    "number": 146,
+    "order": 35,
+    "title": "LRU 缓存",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,链表",
+    "category": "链表",
+    "description": "实现固定正容量 LRU 缓存。get 不存在返回 -1；put 插入或更新，超容量淘汰最近最少使用项。操作要求平均 O(1)。输入 [操作名数组,参数数组]，首项为构造器，每次操作输出一个结果，构造及 void 输出 null。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class LRUCache {\n  public LRUCache(int capacity) { }\n  public int get(int key) { return -1; }\n  public void put(int key, int value) { }\n}",
+    "referenceCode": "class LRUCache {\n int cap; LinkedHashMap<Integer,Integer> m=new LinkedHashMap<>(16,0.75f,true);\n public LRUCache(int capacity){cap=capacity;}\n public int get(int key){return m.getOrDefault(key,-1);}\n public void put(int key,int value){m.put(key,value);if(m.size()>cap)m.remove(m.keySet().iterator().next());}\n}",
+    "explanation": "有访问顺序的 LinkedHashMap 对应哈希表加双向链表，每次访问更新新旧顺序。",
+    "samples": [
+      {
+        "input": "[[\"LRUCache\",\"put\",\"put\",\"get\",\"put\",\"get\",\"get\"],[[2],[1,7],[2,8],[1],[3,9],[2],[3]]]",
+        "output": "[null,null,null,7,null,-1,9]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[\"LRUCache\",\"put\",\"put\",\"get\"],[[1],[1,2],[1,3],[1]]]",
+        "output": "[null,null,null,3]"
+      },
+      {
+        "input": "[[\"LRUCache\",\"get\"],[[1],[0]]]",
+        "output": "[null,-1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/lru-cache/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "return design(a);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-94",
+    "number": 94,
+    "order": 36,
+    "title": "二叉树的中序遍历",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "返回二叉树的中序遍历数值序列。空树返回空数组。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<Integer> inorderTraversal(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<Integer> inorderTraversal(TreeNode root) {\n    List<Integer>r=new ArrayList<>();Deque<TreeNode>s=new ArrayDeque<>();while(root!=null||!s.isEmpty()){while(root!=null){s.push(root);root=root.left;}root=s.pop();r.add(root.val);root=root.right;}return r;\n  }\n}",
+    "explanation": "显式栈模拟递归，顺序为左子树、根、右子树。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,1,3]]",
+        "output": "[1,2,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1,null,2,3]]",
+        "output": "[1,3,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/binary-tree-inorder-traversal/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().inorderTraversal(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-104",
+    "number": 104,
+    "order": 37,
+    "title": "二叉树的最大深度",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "返回从根到最深叶子的节点数，空树深度为零。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxDepth(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxDepth(TreeNode root) {\n    return root==null?0:1+Math.max(maxDepth(root.left),maxDepth(root.right));\n  }\n}",
+    "explanation": "递归取左右子树深度最大值再加一。时间 O(n)，栈 O(h)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,null,4]]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "0"
+      },
+      {
+        "input": "[[7]]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/maximum-depth-of-binary-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().maxDepth(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-226",
+    "number": 226,
+    "order": 38,
+    "title": "翻转二叉树",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "交换树中每个节点的左右子树，返回根节点。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public TreeNode invertTree(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public TreeNode invertTree(TreeNode root) {\n    if(root==null)return null;TreeNode t=root.left;root.left=invertTree(root.right);root.right=invertTree(t);return root;\n  }\n}",
+    "explanation": "递归翻转左右子树后互换。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,2,3]]",
+        "output": "[1,3,2]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "[1,null,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/invert-binary-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().invertTree(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-101",
+    "number": 101,
+    "order": 39,
+    "title": "对称二叉树",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "判断二叉树是否关于根节点所在轴镜像对称。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean isSymmetric(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean isSymmetric(TreeNode root) {\n    return root==null||eq(root.left,root.right);}boolean eq(TreeNode a,TreeNode b){if(a==null||b==null)return a==b;return a.val==b.val&&eq(a.left,b.right)&&eq(a.right,b.left);\n  }\n}",
+    "explanation": "比较一对节点时同时比较外侧和内侧子树。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,2,2,3,4,4,3]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2,2,null,3,null,3]]",
+        "output": "false"
+      },
+      {
+        "input": "[[1]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/symmetric-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().isSymmetric(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-543",
+    "number": 543,
+    "order": 40,
+    "title": "二叉树的直径",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "返回树中任意两个节点间最长路径的边数。路径不一定经过根。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int diameterOfBinaryTree(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int diameterOfBinaryTree(TreeNode root) {\n    int[]b={0};depth(root,b);return b[0];}int depth(TreeNode n,int[]b){if(n==null)return 0;int l=depth(n.left,b),r=depth(n.right,b);b[0]=Math.max(b[0],l+r);return 1+Math.max(l,r);\n  }\n}",
+    "explanation": "后序求高度，左右高度之和更新直径。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,4,5]]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1]]",
+        "output": "0"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/diameter-of-binary-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().diameterOfBinaryTree(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-102",
+    "number": 102,
+    "order": 41,
+    "title": "二叉树的层序遍历",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "按从上到下、每层从左到右返回二叉树的数值，层与层分别存放。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> levelOrder(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> levelOrder(TreeNode root) {\n    List<List<Integer>>r=new ArrayList<>();if(root==null)return r;Queue<TreeNode>q=new ArrayDeque<>();q.add(root);while(!q.isEmpty()){List<Integer>v=new ArrayList<>();for(int n=q.size();n>0;n--){TreeNode t=q.remove();v.add(t.val);if(t.left!=null)q.add(t.left);if(t.right!=null)q.add(t.right);}r.add(v);}return r;\n  }\n}",
+    "explanation": "广度优先搜索，每轮固定处理当前队列长度。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,null,4]]",
+        "output": "[[1],[2,3],[4]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[7]]",
+        "output": "[[7]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/binary-tree-level-order-traversal/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().levelOrder(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-108",
+    "number": 108,
+    "order": 42,
+    "title": "将有序数组转换为二叉搜索树",
+    "difficulty": "EASY",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "将严格递增的非空数组构造成高度平衡二叉搜索树。任意合法树都可以，输出使用层序表示。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public TreeNode sortedArrayToBST(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public TreeNode sortedArrayToBST(int[] nums) {\n    return make(nums,0,nums.length-1);}TreeNode make(int[]a,int l,int r){if(l>r)return null;int m=(l+r)/2;TreeNode n=new TreeNode(a[m]);n.left=make(a,l,m-1);n.right=make(a,m+1,r);return n;\n  }\n}",
+    "explanation": "选中点为根，递归构造左右部分。时间 O(n)，栈 O(log n)。",
+    "samples": [
+      {
+        "input": "[[-3,-1,2,5]]",
+        "output": "[-1,-3,2,null,null,null,5]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1]]",
+        "output": "[1]"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "[1,null,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/convert-sorted-array-to-binary-search-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().sortedArrayToBST(nums));",
+    "checker": "BALANCED_BST"
+  },
+  {
+    "id": "lc-98",
+    "number": 98,
+    "order": 43,
+    "title": "验证二叉搜索树",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "判断每个节点是否严格大于左子树所有值、严格小于右子树所有值。重复值不合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean isValidBST(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean isValidBST(TreeNode root) {\n    return ok(root,Long.MIN_VALUE,Long.MAX_VALUE);}boolean ok(TreeNode n,long l,long r){return n==null||(l<n.val&&n.val<r&&ok(n.left,l,n.val)&&ok(n.right,n.val,r));\n  }\n}",
+    "explanation": "递归传递开区间边界，使用 long 防止 int 极值溢出。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,1,3]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[5,1,6,null,null,3,7]]",
+        "output": "false"
+      },
+      {
+        "input": "[[2,2]]",
+        "output": "false"
+      },
+      {
+        "input": "[[2147483647]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/validate-binary-search-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().isValidBST(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-230",
+    "number": 230,
+    "order": 44,
+    "title": "二叉搜索树中第 K 小的元素",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "在严格二叉搜索树中返回第 k 小的数值，k 从 1 开始且合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int kthSmallest(TreeNode root, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int kthSmallest(TreeNode root, int k) {\n    Deque<TreeNode>s=new ArrayDeque<>();while(true){while(root!=null){s.push(root);root=root.left;}root=s.pop();if(--k==0)return root.val;root=root.right;}\n  }\n}",
+    "explanation": "中序遍历天然升序，计数到 k 即可停止。时间 O(h+k)。",
+    "samples": [
+      {
+        "input": "[[3,1,4,null,2],2]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],1]",
+        "output": "1"
+      },
+      {
+        "input": "[[2,1,3],3]",
+        "output": "3"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/kth-smallest-element-in-a-bst/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().kthSmallest(root,k));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-199",
+    "number": 199,
+    "order": 45,
+    "title": "二叉树的右视图",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "返回从右侧观察二叉树时每层可见的最后一个节点值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<Integer> rightSideView(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<Integer> rightSideView(TreeNode root) {\n    List<Integer>r=new ArrayList<>();dfs(root,0,r);return r;}void dfs(TreeNode n,int d,List<Integer>r){if(n==null)return;if(d==r.size())r.add(n.val);dfs(n.right,d+1,r);dfs(n.left,d+1,r);\n  }\n}",
+    "explanation": "优先访问右子树，每层首次到达的节点就是答案。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,2,3,null,5]]",
+        "output": "[1,3,5]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "[1,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/binary-tree-right-side-view/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().rightSideView(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-114",
+    "number": 114,
+    "order": 46,
+    "title": "二叉树展开为链表",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "原地将二叉树按前序遍历展开：所有 left 为 null，right 指向下一个节点。返回结果仍按二叉树层序序列化。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void flatten(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void flatten(TreeNode root) {\n    for(TreeNode n=root;n!=null;n=n.right)if(n.left!=null){TreeNode p=n.left;while(p.right!=null)p=p.right;p.right=n.right;n.right=n.left;n.left=null;}\n  }\n}",
+    "explanation": "将原右子树接到左子树最右端，再把左子树移到右侧。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[1,2,5,3,4,null,6]]",
+        "output": "[1,null,2,null,3,null,4,null,5,null,6]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[]]",
+        "output": "[]"
+      },
+      {
+        "input": "[[1]]",
+        "output": "[1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/flatten-binary-tree-to-linked-list/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); new Solution().flatten(root); return nodeResult(root);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-105",
+    "number": 105,
+    "order": 47,
+    "title": "从前序与中序遍历序列构造二叉树",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "由同一棵树的前序和中序数组重建二叉树，数值互不相同，保证输入合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public TreeNode buildTree(int[] preorder, int[] inorder) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public TreeNode buildTree(int[] preorder, int[] inorder) {\n    Map<Integer,Integer>m=new HashMap<>();for(int i=0;i<inorder.length;i++)m.put(inorder[i],i);return build(preorder,new int[]{0},0,inorder.length-1,m);}TreeNode build(int[]p,int[]i,int l,int r,Map<Integer,Integer>m){if(l>r)return null;TreeNode n=new TreeNode(p[i[0]++]);int k=m.get(n.val);n.left=build(p,i,l,k-1,m);n.right=build(p,i,k+1,r,m);return n;\n  }\n}",
+    "explanation": "前序确定根，中序位置确定左右区间。哈希表使查找位置 O(1)，总时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,1,3],[1,2,3]]",
+        "output": "[2,1,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[-1],[-1]]",
+        "output": "[-1]"
+      },
+      {
+        "input": "[[1,2],[1,2]]",
+        "output": "[1,null,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] preorder=ints(a.get(0)); int[] inorder=ints(a.get(1)); return nodeResult(new Solution().buildTree(preorder,inorder));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-437",
+    "number": 437,
+    "order": 48,
+    "title": "路径总和 III",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "统计树中向下连续路径的数值和等于 targetSum 的数量。路径可从任意节点开始结束，但不能向上。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int pathSum(TreeNode root, int targetSum) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int pathSum(TreeNode root, int targetSum) {\n    Map<Long,Integer>m=new HashMap<>();m.put(0L,1);return dfs(root,0L,targetSum,m);}int dfs(TreeNode n,long s,int t,Map<Long,Integer>m){if(n==null)return 0;s+=n.val;int r=m.getOrDefault(s-t,0);m.merge(s,1,Integer::sum);r+=dfs(n.left,s,t,m)+dfs(n.right,s,t,m);m.put(s,m.get(s)-1);return r;\n  }\n}",
+    "explanation": "深度优先遍历维护当前路径的前缀和计数，退出节点时回溯。使用 long 累加。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,1,1],2]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0,0,0],0]",
+        "output": "5"
+      },
+      {
+        "input": "[[],0]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/path-sum-iii/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); int targetSum=num(a.get(1)); return nodeResult(new Solution().pathSum(root,targetSum));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-236",
+    "number": 236,
+    "order": 49,
+    "title": "二叉树的最近公共祖先",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "树节点值唯一。给定 [层序树,p的值,q的值]，p、q 为树内两个不同节点，求最近公共祖先，输出祖先的值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n    if(root==null||root==p||root==q)return root;TreeNode l=lowestCommonAncestor(root.left,p,q),r=lowestCommonAncestor(root.right,p,q);return l!=null&&r!=null?root:l!=null?l:r;\n  }\n}",
+    "explanation": "左右子树均找到目标时当前节点为祖先；否则向上传递找到的一侧。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[3,5,1,6,2,0,8,null,null,7,4],5,4]",
+        "output": "5"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[2,1,3],1,3]",
+        "output": "2"
+      },
+      {
+        "input": "[[1,2],1,2]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode r=tree(a.get(0));TreeNode z=new Solution().lowestCommonAncestor(r,find(r,num(a.get(1))),find(r,num(a.get(2))));return z==null?null:z.val;",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-124",
+    "number": 124,
+    "order": 50,
+    "title": "二叉树中的最大路径和",
+    "difficulty": "HARD",
+    "tags": "Hot100,二叉树",
+    "category": "二叉树",
+    "description": "求非空二叉树中任意非空简单路径的最大节点和。路径可以不经过根。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxPathSum(TreeNode root) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxPathSum(TreeNode root) {\n    int[]b={Integer.MIN_VALUE};gain(root,b);return b[0];}int gain(TreeNode n,int[]b){if(n==null)return 0;int l=Math.max(0,gain(n.left,b)),r=Math.max(0,gain(n.right,b));b[0]=Math.max(b[0],n.val+l+r);return n.val+Math.max(l,r);\n  }\n}",
+    "explanation": "每个节点向父节点贡献单侧最大增益，完整答案可以连接两侧，负增益舍弃。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[-3]]",
+        "output": "-3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2,3]]",
+        "output": "6"
+      },
+      {
+        "input": "[[-10,9,20,null,null,15,7]]",
+        "output": "42"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/binary-tree-maximum-path-sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "TreeNode root=tree(a.get(0)); return nodeResult(new Solution().maxPathSum(root));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-200",
+    "number": 200,
+    "order": 51,
+    "title": "岛屿数量",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,图论",
+    "category": "图论",
+    "description": "字符矩阵中 \"1\" 是陆地、\"0\" 是水，计算四方向相连的陆地区域数量。输入矩阵非空。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int numIslands(char[][] grid) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int numIslands(char[][] grid) {\n    int c=0;for(int i=0;i<grid.length;i++)for(int j=0;j<grid[0].length;j++)if(grid[i][j]=='1'){c++;sink(grid,i,j);}return c;}void sink(char[][]g,int i,int j){if(i<0||j<0||i==g.length||j==g[0].length||g[i][j]!='1')return;g[i][j]='0';sink(g,i-1,j);sink(g,i+1,j);sink(g,i,j-1);sink(g,i,j+1);\n  }\n}",
+    "explanation": "遍历遇到陆地即计数并洪水填充整座岛。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[[[\"1\",\"0\"],[\"0\",\"1\"]]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[\"0\",\"0\"]]]",
+        "output": "0"
+      },
+      {
+        "input": "[[[\"1\",\"1\"],[\"1\",\"1\"]]]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/number-of-islands/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "char[][] grid=chars(a.get(0)); return nodeResult(new Solution().numIslands(grid));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-994",
+    "number": 994,
+    "order": 52,
+    "title": "腐烂的橘子",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,图论",
+    "category": "图论",
+    "description": "矩阵 0 为空、1 为新鲜橘子、2 为腐烂橘子。每分钟腐烂向四邻传播。求全部腐烂的最少分钟，无解 -1，没有新鲜橘子时为 0。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int orangesRotting(int[][] grid) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int orangesRotting(int[][] grid) {\n    Queue<int[]>q=new ArrayDeque<>();int fresh=0,time=0;for(int i=0;i<grid.length;i++)for(int j=0;j<grid[0].length;j++){if(grid[i][j]==2)q.add(new int[]{i,j});if(grid[i][j]==1)fresh++;}int[]d={1,0,-1,0,1};while(fresh>0&&!q.isEmpty()){for(int n=q.size();n>0;n--){int[]p=q.remove();for(int k=0;k<4;k++){int x=p[0]+d[k],y=p[1]+d[k+1];if(x>=0&&y>=0&&x<grid.length&&y<grid[0].length&&grid[x][y]==1){grid[x][y]=2;fresh--;q.add(new int[]{x,y});}}}time++;}return fresh==0?time:-1;\n  }\n}",
+    "explanation": "多源 BFS，每一层代表一分钟。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[[[2,1,1]]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[2,0,1]]]",
+        "output": "-1"
+      },
+      {
+        "input": "[[[0,2]]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/rotting-oranges/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] grid=matrix(a.get(0)); return nodeResult(new Solution().orangesRotting(grid));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-207",
+    "number": 207,
+    "order": 53,
+    "title": "课程表",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,图论",
+    "category": "图论",
+    "description": "课程编号 0 到 numCourses-1，先修关系 [a,b] 表示学 a 前须学 b。判断能否修完所有课程。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean canFinish(int numCourses, int[][] prerequisites) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean canFinish(int numCourses, int[][] prerequisites) {\n    List<List<Integer>>g=new ArrayList<>();for(int i=0;i<numCourses;i++)g.add(new ArrayList<>());int[]in=new int[numCourses];for(int[]p:prerequisites){g.get(p[1]).add(p[0]);in[p[0]]++;}Queue<Integer>q=new ArrayDeque<>();for(int i=0;i<numCourses;i++)if(in[i]==0)q.add(i);int n=0;while(!q.isEmpty()){int x=q.remove();n++;for(int y:g.get(x))if(--in[y]==0)q.add(y);}return n==numCourses;\n  }\n}",
+    "explanation": "拓扑排序反复移除入度零节点，检查是否处理完全部节点。时间 O(V+E)。",
+    "samples": [
+      {
+        "input": "[3,[[1,0],[2,1]]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[2,[[0,1],[1,0]]]",
+        "output": "false"
+      },
+      {
+        "input": "[1,[]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/course-schedule/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int numCourses=num(a.get(0)); int[][] prerequisites=matrix(a.get(1)); return nodeResult(new Solution().canFinish(numCourses,prerequisites));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-208",
+    "number": 208,
+    "order": 54,
+    "title": "实现 Trie (前缀树)",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,图论",
+    "category": "图论",
+    "description": "实现小写单词前缀树：insert 插入，search 判断完整词，startsWith 判断前缀。输入 [操作名数组,参数数组]，首项为 Trie 构造，void 输出 null。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Trie {\n  public Trie() { }\n  public void insert(String word) { }\n  public boolean search(String word) { return false; }\n  public boolean startsWith(String prefix) { return false; }\n}",
+    "referenceCode": "class Trie {\n Trie[] next=new Trie[26];boolean end;\n public Trie(){}\n public void insert(String word){Trie n=this;for(char c:word.toCharArray()){if(n.next[c-'a']==null)n.next[c-'a']=new Trie();n=n.next[c-'a'];}n.end=true;}\n Trie walk(String s){Trie n=this;for(char c:s.toCharArray()){n=n.next[c-'a'];if(n==null)return null;}return n;}\n public boolean search(String word){Trie n=walk(word);return n!=null&&n.end;}\n public boolean startsWith(String prefix){return walk(prefix)!=null;}\n}",
+    "explanation": "每节点最多 26 条子边，终止标记区分完整词与前缀。每次操作 O(字符串长度)。",
+    "samples": [
+      {
+        "input": "[[\"Trie\",\"insert\",\"search\",\"search\",\"startsWith\"],[[],[\"cat\"],[\"cat\"],[\"ca\"],[\"ca\"]]]",
+        "output": "[null,null,true,false,true]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[\"Trie\",\"search\"],[[],[\"x\"]]]",
+        "output": "[null,false]"
+      },
+      {
+        "input": "[[\"Trie\",\"insert\",\"insert\",\"search\"],[[],[\"a\"],[\"ab\"],[\"a\"]]]",
+        "output": "[null,null,null,true]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/implement-trie-prefix-tree/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "return design(a);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-46",
+    "number": 46,
+    "order": 55,
+    "title": "全排列",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "返回无重复整数数组的所有全排列，排列之间顺序不限，排列内部顺序有意义。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> permute(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> permute(int[] nums) {\n    List<List<Integer>>r=new ArrayList<>();go(nums,new boolean[nums.length],new ArrayList<>(),r);return r;}void go(int[]a,boolean[]v,List<Integer>p,List<List<Integer>>r){if(p.size()==a.length){r.add(new ArrayList<>(p));return;}for(int i=0;i<a.length;i++)if(!v[i]){v[i]=true;p.add(a[i]);go(a,v,p,r);p.remove(p.size()-1);v[i]=false;}\n  }\n}",
+    "explanation": "回溯维护已使用位置，每次选择一个未使用元素。时间 O(n·n!)。",
+    "samples": [
+      {
+        "input": "[[1,2]]",
+        "output": "[[1,2],[2,1]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0]]",
+        "output": "[[0]]"
+      },
+      {
+        "input": "[[-1,0]]",
+        "output": "[[-1,0],[0,-1]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/permutations/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().permute(nums));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-78",
+    "number": 78,
+    "order": 56,
+    "title": "子集",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "返回无重复整数数组的所有子集，包含空集。子集内部与结果顺序均不限，不允许重复子集。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> subsets(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> subsets(int[] nums) {\n    List<List<Integer>>r=new ArrayList<>();r.add(new ArrayList<>());for(int x:nums){int n=r.size();for(int i=0;i<n;i++){List<Integer>p=new ArrayList<>(r.get(i));p.add(x);r.add(p);}}return r;\n  }\n}",
+    "explanation": "每处理一个元素，将已有子集复制一份并加入该元素。时间 O(n·2^n)。",
+    "samples": [
+      {
+        "input": "[[1,2]]",
+        "output": "[[],[1],[2],[1,2]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0]]",
+        "output": "[[],[0]]"
+      },
+      {
+        "input": "[[]]",
+        "output": "[[]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/subsets/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().subsets(nums));",
+    "checker": "GROUPS"
+  },
+  {
+    "id": "lc-17",
+    "number": 17,
+    "order": 57,
+    "title": "电话号码的字母组合",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "输入由 2 到 9 组成的数字字符串，返回电话键盘对应的所有字母组合，顺序不限。空输入返回空结果。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<String> letterCombinations(String digits) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<String> letterCombinations(String digits) {\n    List<String>r=new ArrayList<>();if(digits.isEmpty())return r;r.add(\"\");String[]m={\"\",\"\",\"abc\",\"def\",\"ghi\",\"jkl\",\"mno\",\"pqrs\",\"tuv\",\"wxyz\"};for(char c:digits.toCharArray()){List<String>n=new ArrayList<>();for(String s:r)for(char x:m[c-'0'].toCharArray())n.add(s+x);r=n;}return r;\n  }\n}",
+    "explanation": "逐位扩展已有前缀，或使用深度优先回溯。",
+    "samples": [
+      {
+        "input": "[\"2\"]",
+        "output": "[\"a\",\"b\",\"c\"]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"\"]",
+        "output": "[]"
+      },
+      {
+        "input": "[\"9\"]",
+        "output": "[\"w\",\"x\",\"y\",\"z\"]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/letter-combinations-of-a-phone-number/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String digits=str(a.get(0)); return nodeResult(new Solution().letterCombinations(digits));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-39",
+    "number": 39,
+    "order": 58,
+    "title": "组合总和",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "给定互异正整数 candidates 和正目标 target，列出和为目标的所有组合。每个候选数可重复使用，组合不重复，顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> combinationSum(int[] candidates, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> combinationSum(int[] candidates, int target) {\n    Arrays.sort(candidates);List<List<Integer>>r=new ArrayList<>();dfs(candidates,target,0,new ArrayList<>(),r);return r;}void dfs(int[]a,int t,int start,List<Integer>p,List<List<Integer>>r){if(t==0){r.add(new ArrayList<>(p));return;}for(int i=start;i<a.length&&a[i]<=t;i++){p.add(a[i]);dfs(a,t-a[i],i,p,r);p.remove(p.size()-1);}\n  }\n}",
+    "explanation": "排序后回溯，递归仍从当前候选位置开始以允许复用。",
+    "samples": [
+      {
+        "input": "[[2,3,5],8]",
+        "output": "[[2,2,2,2],[2,3,3],[3,5]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[4],3]",
+        "output": "[]"
+      },
+      {
+        "input": "[[2],4]",
+        "output": "[[2,2]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/combination-sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] candidates=ints(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().combinationSum(candidates,target));",
+    "checker": "GROUPS"
+  },
+  {
+    "id": "lc-22",
+    "number": 22,
+    "order": 59,
+    "title": "括号生成",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "生成由 n 对圆括号构成的所有合法字符串，1≤n≤8，顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<String> generateParenthesis(int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<String> generateParenthesis(int n) {\n    List<String>r=new ArrayList<>();go(\"\",n,n,r);return r;}void go(String s,int l,int r,List<String>a){if(l==0&&r==0){a.add(s);return;}if(l>0)go(s+\"(\",l-1,r,a);if(r>l)go(s+\")\",l,r-1,a);\n  }\n}",
+    "explanation": "剩余右括号多于左括号时才能添加右括号，确保所有前缀合法。",
+    "samples": [
+      {
+        "input": "[1]",
+        "output": "[\"()\"]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[2]",
+        "output": "[\"(())\",\"()()\"]"
+      },
+      {
+        "input": "[3]",
+        "output": "[\"((()))\",\"(()())\",\"(())()\",\"()(())\",\"()()()\"]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/generate-parentheses/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int n=num(a.get(0)); return nodeResult(new Solution().generateParenthesis(n));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-79",
+    "number": 79,
+    "order": 60,
+    "title": "单词搜索",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "在非空字符矩阵中判断能否沿四邻连接拼出非空 word，同一格在一次拼接中不能重复使用。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean exist(char[][] board, String word) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean exist(char[][] board, String word) {\n    for(int i=0;i<board.length;i++)for(int j=0;j<board[0].length;j++)if(go(board,word,i,j,0))return true;return false;}boolean go(char[][]b,String w,int i,int j,int k){if(k==w.length())return true;if(i<0||j<0||i==b.length||j==b[0].length||b[i][j]!=w.charAt(k))return false;char c=b[i][j];b[i][j]=0;boolean ok=go(b,w,i-1,j,k+1)||go(b,w,i+1,j,k+1)||go(b,w,i,j-1,k+1)||go(b,w,i,j+1,k+1);b[i][j]=c;return ok;\n  }\n}",
+    "explanation": "从每格开始回溯，临时标记访问位置，返回时恢复。最坏 O(mn·3^L)。",
+    "samples": [
+      {
+        "input": "[[[\"A\",\"B\"],[\"C\",\"D\"]],\"ABD\"]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[\"A\",\"B\"]],\"ABA\"]",
+        "output": "false"
+      },
+      {
+        "input": "[[[\"a\"]],\"a\"]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/word-search/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "char[][] board=chars(a.get(0)); String word=str(a.get(1)); return nodeResult(new Solution().exist(board,word));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-131",
+    "number": 131,
+    "order": 61,
+    "title": "分割回文串",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "将非空字符串划分成若干非空回文串，返回全部划分。划分之间顺序不限，每个划分中的片段必须保留原顺序。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<String>> partition(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<String>> partition(String s) {\n    List<List<String>>r=new ArrayList<>();go(s,0,new ArrayList<>(),r);return r;}void go(String s,int i,List<String>p,List<List<String>>r){if(i==s.length()){r.add(new ArrayList<>(p));return;}for(int j=i;j<s.length();j++){boolean ok=true;for(int l=i,h=j;l<h;l++,h--)if(s.charAt(l)!=s.charAt(h))ok=false;if(ok){p.add(s.substring(i,j+1));go(s,j+1,p,r);p.remove(p.size()-1);}}\n  }\n}",
+    "explanation": "枚举当前片段终点，检查回文后递归处理剩余后缀。",
+    "samples": [
+      {
+        "input": "[\"aab\"]",
+        "output": "[[\"a\",\"a\",\"b\"],[\"aa\",\"b\"]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"a\"]",
+        "output": "[[\"a\"]]"
+      },
+      {
+        "input": "[\"ab\"]",
+        "output": "[[\"a\",\"b\"]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/palindrome-partitioning/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().partition(s));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-51",
+    "number": 51,
+    "order": 62,
+    "title": "N 皇后",
+    "difficulty": "HARD",
+    "tags": "Hot100,回溯",
+    "category": "回溯",
+    "description": "在 n×n 棋盘放 n 个皇后，任意两个不能同行同列或同对角线。1≤n≤9，返回全部不同棋盘，Q 为皇后，. 为空格，棋盘之间顺序不限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<String>> solveNQueens(int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<String>> solveNQueens(int n) {\n    List<List<String>>r=new ArrayList<>();go(n,0,new int[n],r);return r;}void go(int n,int row,int[]pos,List<List<String>>r){if(row==n){List<String>b=new ArrayList<>();for(int c:pos){char[]s=new char[n];Arrays.fill(s,'.');s[c]='Q';b.add(new String(s));}r.add(b);return;}for(int c=0;c<n;c++){boolean ok=true;for(int i=0;i<row;i++)if(pos[i]==c||Math.abs(pos[i]-c)==row-i)ok=false;if(ok){pos[row]=c;go(n,row+1,pos,r);}}\n  }\n}",
+    "explanation": "逐行选择列，检查之前各行是否发生列或对角线冲突。",
+    "samples": [
+      {
+        "input": "[1]",
+        "output": "[[\"Q\"]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[2]",
+        "output": "[]"
+      },
+      {
+        "input": "[4]",
+        "output": "[[\".Q..\",\"...Q\",\"Q...\",\"..Q.\"],[\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/n-queens/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int n=num(a.get(0)); return nodeResult(new Solution().solveNQueens(n));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-35",
+    "number": 35,
+    "order": 63,
+    "title": "搜索插入位置",
+    "difficulty": "EASY",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "在严格递增数组中查找 target，存在时返回下标，否则返回保持有序所需的插入位置。要求 O(log n)。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int searchInsert(int[] nums, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int searchInsert(int[] nums, int target) {\n    int l=0,r=nums.length;while(l<r){int m=(l+r)>>>1;if(nums[m]<target)l=m+1;else r=m;}return l;\n  }\n}",
+    "explanation": "二分求第一个大于等于目标的位置。",
+    "samples": [
+      {
+        "input": "[[1,4,7],5]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],0]",
+        "output": "0"
+      },
+      {
+        "input": "[[1,3],4]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/search-insert-position/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().searchInsert(nums,target));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-74",
+    "number": 74,
+    "order": 64,
+    "title": "搜索二维矩阵",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "各行递增，下一行首元素大于上一行末元素。判断非空矩阵是否含 target。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean searchMatrix(int[][] matrix, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean searchMatrix(int[][] matrix, int target) {\n    int i=0,j=matrix[0].length-1;while(i<matrix.length&&j>=0){if(matrix[i][j]==target)return true;if(matrix[i][j]>target)j--;else i++;}return false;\n  }\n}",
+    "explanation": "从右上角出发，每次排除一行或一列。时间 O(m+n)。74 也可将矩阵视为有序数组进行二分。",
+    "samples": [
+      {
+        "input": "[[[1,3],[5,7]],5]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[1,3],[5,7]],4]",
+        "output": "false"
+      },
+      {
+        "input": "[[[2]],2]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/search-a-2d-matrix/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] matrix=matrix(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().searchMatrix(matrix,target));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-34",
+    "number": 34,
+    "order": 65,
+    "title": "在排序数组中查找元素的第一个和最后一个位置",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "在非递减数组中返回 target 的首尾下标，不存在时为 [-1,-1]。允许空数组，时间 O(log n)。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] searchRange(int[] nums, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] searchRange(int[] nums, int target) {\n    return new int[]{bound(nums,target,false),bound(nums,target,true)};}int bound(int[]a,int t,boolean last){int l=0,r=a.length;while(l<r){int m=(l+r)>>>1;if(a[m]<t||(last&&a[m]==t))l=m+1;else r=m;}int i=last?l-1:l;return i>=0&&i<a.length&&a[i]==t?i:-1;\n  }\n}",
+    "explanation": "分别二分寻找左边界与右边界。",
+    "samples": [
+      {
+        "input": "[[1,2,2,2,4],2]",
+        "output": "[1,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[],1]",
+        "output": "[-1,-1]"
+      },
+      {
+        "input": "[[1],1]",
+        "output": "[0,0]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().searchRange(nums,target));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-33",
+    "number": 33,
+    "order": 66,
+    "title": "搜索旋转排序数组",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "互异递增数组经过一次循环旋转。返回 target 的下标，不存在返回 -1。要求 O(log n)。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int search(int[] nums, int target) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int search(int[] nums, int target) {\n    int l=0,r=nums.length-1;while(l<=r){int m=(l+r)>>>1;if(nums[m]==target)return m;if(nums[l]<=nums[m]){if(nums[l]<=target&&target<nums[m])r=m-1;else l=m+1;}else{if(nums[m]<target&&target<=nums[r])l=m+1;else r=m-1;}}return -1;\n  }\n}",
+    "explanation": "每轮至少一半有序，据目标是否在该段范围决定搜索方向。",
+    "samples": [
+      {
+        "input": "[[4,5,1,2,3],2]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1],0]",
+        "output": "-1"
+      },
+      {
+        "input": "[[1,2,3],1]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/search-in-rotated-sorted-array/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int target=num(a.get(1)); return nodeResult(new Solution().search(nums,target));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-153",
+    "number": 153,
+    "order": 67,
+    "title": "寻找旋转排序数组中的最小值",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "非空互异递增数组经过循环旋转，返回最小值。要求 O(log n)。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int findMin(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int findMin(int[] nums) {\n    int l=0,r=nums.length-1;while(l<r){int m=(l+r)>>>1;if(nums[m]>nums[r])l=m+1;else r=m;}return nums[l];\n  }\n}",
+    "explanation": "中点大于右端说明最小值在右半，否则在包含中点的左半。",
+    "samples": [
+      {
+        "input": "[[4,5,1,2,3]]",
+        "output": "1"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[2]]",
+        "output": "2"
+      },
+      {
+        "input": "[[1,2,3]]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().findMin(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-4",
+    "number": 4,
+    "order": 68,
+    "title": "寻找两个正序数组的中位数",
+    "difficulty": "HARD",
+    "tags": "Hot100,二分查找",
+    "category": "二分查找",
+    "description": "求两个非递减数组合并后的中位数，至少一个非空。要求 O(log(m+n))，不能只取整。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n    if(nums1.length>nums2.length)return findMedianSortedArrays(nums2,nums1);int m=nums1.length,n=nums2.length,l=0,r=m;while(l<=r){int i=(l+r)/2,j=(m+n+1)/2-i;long a=i==0?Long.MIN_VALUE:nums1[i-1],b=i==m?Long.MAX_VALUE:nums1[i],c=j==0?Long.MIN_VALUE:nums2[j-1],d=j==n?Long.MAX_VALUE:nums2[j];if(a<=d&&c<=b)return (m+n)%2==1?Math.max(a,c):((double)Math.max(a,c)+Math.min(b,d))/2;if(a>d)r=i-1;else l=i+1;}return 0;\n  }\n}",
+    "explanation": "在较短数组上二分分割点，保证两边数量与大小关系均正确。",
+    "samples": [
+      {
+        "input": "[[1,3],[2]]",
+        "output": "2.0"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[],[2,4]]",
+        "output": "3.0"
+      },
+      {
+        "input": "[[2147483647],[2147483647]]",
+        "output": "2147483647.0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/median-of-two-sorted-arrays/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums1=ints(a.get(0)); int[] nums2=ints(a.get(1)); return nodeResult(new Solution().findMedianSortedArrays(nums1,nums2));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-20",
+    "number": 20,
+    "order": 69,
+    "title": "有效的括号",
+    "difficulty": "EASY",
+    "tags": "Hot100,栈",
+    "category": "栈",
+    "description": "输入仅含 ()[]{}，判断括号是否按正确类型和嵌套次序闭合。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean isValid(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean isValid(String s) {\n    Deque<Character>d=new ArrayDeque<>();for(char c:s.toCharArray()){if(c=='('||c=='['||c=='{')d.push(c);else{if(d.isEmpty())return false;char p=d.pop();if(c==')'&&p!='('||c==']'&&p!='['||c=='}'&&p!='{')return false;}}return d.isEmpty();\n  }\n}",
+    "explanation": "栈保存未闭合左括号，右括号必须匹配栈顶。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[\"([]){}\"]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"([)]\"]",
+        "output": "false"
+      },
+      {
+        "input": "[\"]\"]",
+        "output": "false"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/valid-parentheses/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().isValid(s));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-155",
+    "number": 155,
+    "order": 70,
+    "title": "最小栈",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,栈",
+    "category": "栈",
+    "description": "实现支持 push、pop、top、getMin 的栈，每种操作均为 O(1)。保证读取与弹出时非空。输入 [操作数组,参数数组]，首项为构造器，void 输出 null。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class MinStack {\n  public MinStack() { }\n  public void push(int val) { }\n  public void pop() { }\n  public int top() { return 0; }\n  public int getMin() { return 0; }\n}",
+    "referenceCode": "class MinStack {\n Deque<int[]>s=new ArrayDeque<>();\n public MinStack(){}\n public void push(int val){s.push(new int[]{val,s.isEmpty()?val:Math.min(val,s.peek()[1])});}\n public void pop(){s.pop();}\n public int top(){return s.peek()[0];}\n public int getMin(){return s.peek()[1];}\n}",
+    "explanation": "每个栈项同时保存该值与入栈时的历史最小值。",
+    "samples": [
+      {
+        "input": "[[\"MinStack\",\"push\",\"push\",\"getMin\",\"pop\",\"top\"],[[],[3],[-2],[],[],[]]]",
+        "output": "[null,null,null,-2,null,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[\"MinStack\",\"push\",\"push\",\"pop\",\"getMin\"],[[],[1],[1],[],[]]]",
+        "output": "[null,null,null,null,1]"
+      },
+      {
+        "input": "[[\"MinStack\",\"push\",\"top\"],[[],[-2147483648],[]]]",
+        "output": "[null,null,-2147483648]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/min-stack/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "return design(a);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-394",
+    "number": 394,
+    "order": 71,
+    "title": "字符串解码",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,栈",
+    "category": "栈",
+    "description": "展开合法编码串：k[片段] 表示重复 k 次，允许嵌套，数字仅作为重复次数。输出长度保证有限。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public String decodeString(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public String decodeString(String s) {\n    Deque<Integer>counts=new ArrayDeque<>();Deque<StringBuilder>stack=new ArrayDeque<>();StringBuilder cur=new StringBuilder();int k=0;for(char c:s.toCharArray()){if(Character.isDigit(c))k=k*10+c-'0';else if(c=='['){counts.push(k);stack.push(cur);cur=new StringBuilder();k=0;}else if(c==']'){String part=cur.toString();cur=stack.pop();cur.append(part.repeat(counts.pop()));}else cur.append(c);}return cur.toString();\n  }\n}",
+    "explanation": "栈保存外层文本与重复次数，闭括号时完成一层展开。",
+    "samples": [
+      {
+        "input": "[\"2[a3[b]]\"]",
+        "output": "\"abbbabbb\""
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"10[x]\"]",
+        "output": "\"xxxxxxxxxx\""
+      },
+      {
+        "input": "[\"abc\"]",
+        "output": "\"abc\""
+      }
+    ],
+    "source": "https://leetcode.cn/problems/decode-string/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().decodeString(s));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-739",
+    "number": 739,
+    "order": 72,
+    "title": "每日温度",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,栈",
+    "category": "栈",
+    "description": "对每天返回还要等几天才能遇到严格更高温度，之后不存在时为 0。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] dailyTemperatures(int[] temperatures) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] dailyTemperatures(int[] temperatures) {\n    int[]r=new int[temperatures.length];Deque<Integer>s=new ArrayDeque<>();for(int i=0;i<temperatures.length;i++){while(!s.isEmpty()&&temperatures[i]>temperatures[s.peek()]){int j=s.pop();r[j]=i-j;}s.push(i);}return r;\n  }\n}",
+    "explanation": "单调栈保存等待更高温度的位置，新温度为所有较低栈顶结算答案。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[30,40,40,50]]",
+        "output": "[1,2,1,0]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[50,40]]",
+        "output": "[0,0]"
+      },
+      {
+        "input": "[[30]]",
+        "output": "[0]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/daily-temperatures/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] temperatures=ints(a.get(0)); return nodeResult(new Solution().dailyTemperatures(temperatures));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-84",
+    "number": 84,
+    "order": 73,
+    "title": "柱状图中最大的矩形",
+    "difficulty": "HARD",
+    "tags": "Hot100,栈",
+    "category": "栈",
+    "description": "单位宽度柱状图给出非负高度，返回完全位于柱形内的最大矩形面积。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int largestRectangleArea(int[] heights) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int largestRectangleArea(int[] heights) {\n    Deque<Integer>s=new ArrayDeque<>();int best=0;for(int i=0;i<=heights.length;i++){int h=i==heights.length?0:heights[i];while(!s.isEmpty()&&heights[s.peek()]>h){int x=s.pop(),l=s.isEmpty()?-1:s.peek();best=Math.max(best,heights[x]*(i-l-1));}s.push(i);}return best;\n  }\n}",
+    "explanation": "递增单调栈在遇到较矮柱子时确定被弹出高度的最大宽度。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,1,4,5,1]]",
+        "output": "8"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0,0]]",
+        "output": "0"
+      },
+      {
+        "input": "[[2,2]]",
+        "output": "4"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/largest-rectangle-in-histogram/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] heights=ints(a.get(0)); return nodeResult(new Solution().largestRectangleArea(heights));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-215",
+    "number": 215,
+    "order": 74,
+    "title": "数组中的第K个最大元素",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,堆",
+    "category": "堆",
+    "description": "返回数组按降序排列后的第 k 个元素，重复值分别计数，k 合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int findKthLargest(int[] nums, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int findKthLargest(int[] nums, int k) {\n    PriorityQueue<Integer>q=new PriorityQueue<>();for(int x:nums){q.add(x);if(q.size()>k)q.poll();}return q.peek();\n  }\n}",
+    "explanation": "维护大小为 k 的最小堆，堆顶即第 k 大。时间 O(n log k)。",
+    "samples": [
+      {
+        "input": "[[3,1,3,2],2]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[-3,-1],2]",
+        "output": "-3"
+      },
+      {
+        "input": "[[7],1]",
+        "output": "7"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/kth-largest-element-in-an-array/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().findKthLargest(nums,k));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-347",
+    "number": 347,
+    "order": 75,
+    "title": "前 K 个高频元素",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,堆",
+    "category": "堆",
+    "description": "返回出现频率最高的 k 个不同元素，顺序不限。保证前 k 名集合唯一，k 合法。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int[] topKFrequent(int[] nums, int k) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int[] topKFrequent(int[] nums, int k) {\n    Map<Integer,Integer>m=new HashMap<>();for(int x:nums)m.merge(x,1,Integer::sum);PriorityQueue<Integer>q=new PriorityQueue<>((a,b)->Integer.compare(m.get(a),m.get(b)));for(int x:m.keySet()){q.add(x);if(q.size()>k)q.poll();}int[]r=new int[k];for(int i=0;i<k;i++)r[i]=q.poll();return r;\n  }\n}",
+    "explanation": "哈希表计数，再用大小为 k 的最小堆筛选。时间 O(n log k)。",
+    "samples": [
+      {
+        "input": "[[1,1,1,2,2,3],2]",
+        "output": "[1,2]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0],1]",
+        "output": "[0]"
+      },
+      {
+        "input": "[[-1,-1,2],1]",
+        "output": "[-1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/top-k-frequent-elements/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); int k=num(a.get(1)); return nodeResult(new Solution().topKFrequent(nums,k));",
+    "checker": "UNORDERED"
+  },
+  {
+    "id": "lc-295",
+    "number": 295,
+    "order": 76,
+    "title": "数据流的中位数",
+    "difficulty": "HARD",
+    "tags": "Hot100,堆",
+    "category": "堆",
+    "description": "数据流支持 addNum 和 findMedian。查询时保证已有数据，偶数个元素取中间两个数的平均值。输入 [操作数组,参数数组]，首项为构造器，void 输出 null。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class MedianFinder {\n  public MedianFinder() { }\n  public void addNum(int num) { }\n  public double findMedian() { return 0; }\n}",
+    "referenceCode": "class MedianFinder {\n PriorityQueue<Integer>lo=new PriorityQueue<>(Comparator.reverseOrder()),hi=new PriorityQueue<>();\n public MedianFinder(){}\n public void addNum(int num){lo.add(num);hi.add(lo.poll());if(hi.size()>lo.size())lo.add(hi.poll());}\n public double findMedian(){return lo.size()>hi.size()?lo.peek():((double)lo.peek()+hi.peek())/2;}\n}",
+    "explanation": "大顶堆存较小一半，小顶堆存较大一半，维持大小差不超过一。插入 O(log n)，查询 O(1)。",
+    "samples": [
+      {
+        "input": "[[\"MedianFinder\",\"addNum\",\"addNum\",\"findMedian\",\"addNum\",\"findMedian\"],[[],[1],[4],[],[2],[]]]",
+        "output": "[null,null,null,2.5,null,2.0]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[\"MedianFinder\",\"addNum\",\"findMedian\"],[[],[-2],[]]]",
+        "output": "[null,null,-2.0]"
+      },
+      {
+        "input": "[[\"MedianFinder\",\"addNum\",\"addNum\",\"findMedian\"],[[],[2147483647],[2147483647],[]]]",
+        "output": "[null,null,null,2147483647.0]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/find-median-from-data-stream/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "return design(a);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-121",
+    "number": 121,
+    "order": 77,
+    "title": "买卖股票的最佳时机",
+    "difficulty": "EASY",
+    "tags": "Hot100,贪心算法",
+    "category": "贪心算法",
+    "description": "只能先买入一次再在之后卖出一次，求最大收益。可以不交易，此时收益为 0。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxProfit(int[] prices) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxProfit(int[] prices) {\n    int min=Integer.MAX_VALUE,b=0;for(int p:prices){min=Math.min(min,p);b=Math.max(b,p-min);}return b;\n  }\n}",
+    "explanation": "遍历维护历史最低价格和最佳价差。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[6,2,5,1,7]]",
+        "output": "6"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[5,4,3]]",
+        "output": "0"
+      },
+      {
+        "input": "[[1]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/best-time-to-buy-and-sell-stock/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] prices=ints(a.get(0)); return nodeResult(new Solution().maxProfit(prices));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-55",
+    "number": 55,
+    "order": 78,
+    "title": "跳跃游戏",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,贪心算法",
+    "category": "贪心算法",
+    "description": "从非空数组首位出发，每个非负数表示该位置允许的最大向前跳跃距离，判断能否到达末位。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean canJump(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean canJump(int[] nums) {\n    int reach=0;for(int i=0;i<nums.length;i++){if(i>reach)return false;reach=Math.max(reach,i+nums[i]);}return true;\n  }\n}",
+    "explanation": "维护已可达范围的最远位置，遇到范围外下标则失败。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,0,1]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,0,1]]",
+        "output": "false"
+      },
+      {
+        "input": "[[0]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/jump-game/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().canJump(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-45",
+    "number": 45,
+    "order": 79,
+    "title": "跳跃游戏 II",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,贪心算法",
+    "category": "贪心算法",
+    "description": "跳跃规则同跳跃游戏，保证末位可达，求到达末位的最少跳跃次数。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int jump(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int jump(int[] nums) {\n    int steps=0,end=0,far=0;for(int i=0;i<nums.length-1;i++){far=Math.max(far,i+nums[i]);if(i==end){steps++;end=far;}}return steps;\n  }\n}",
+    "explanation": "将当前可达范围视为 BFS 一层，走到层边界时更新最远下一层。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[2,3,1,1,4]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[0]]",
+        "output": "0"
+      },
+      {
+        "input": "[[1,1,1]]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/jump-game-ii/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().jump(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-763",
+    "number": 763,
+    "order": 80,
+    "title": "划分字母区间",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,贪心算法",
+    "category": "贪心算法",
+    "description": "把小写字符串切为尽可能多的连续片段，使同一个字母只出现在一个片段中，返回各段长度。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<Integer> partitionLabels(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<Integer> partitionLabels(String s) {\n    int[]last=new int[26];for(int i=0;i<s.length();i++)last[s.charAt(i)-'a']=i;List<Integer>r=new ArrayList<>();int start=0,end=0;for(int i=0;i<s.length();i++){end=Math.max(end,last[s.charAt(i)-'a']);if(i==end){r.add(i-start+1);start=i+1;}}return r;\n  }\n}",
+    "explanation": "片段终点必须覆盖其中所有字母的最后出现位置。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[\"abaccd\"]",
+        "output": "[3,2,1]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"aaaa\"]",
+        "output": "[4]"
+      },
+      {
+        "input": "[\"abc\"]",
+        "output": "[1,1,1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/partition-labels/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().partitionLabels(s));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-70",
+    "number": 70,
+    "order": 81,
+    "title": "爬楼梯",
+    "difficulty": "EASY",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "每次可上 1 或 2 级台阶，求到达第 n 级的方法数，1≤n≤45。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int climbStairs(int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int climbStairs(int n) {\n    int a=1,b=1;for(int i=2;i<=n;i++){int t=a+b;a=b;b=t;}return b;\n  }\n}",
+    "explanation": "最后一步来自 n-1 或 n-2，滚动保存两个状态。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[1]",
+        "output": "1"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[4]",
+        "output": "5"
+      },
+      {
+        "input": "[10]",
+        "output": "89"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/climbing-stairs/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int n=num(a.get(0)); return nodeResult(new Solution().climbStairs(n));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-118",
+    "number": 118,
+    "order": 82,
+    "title": "杨辉三角",
+    "difficulty": "EASY",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "返回杨辉三角前 numRows 行，1≤numRows≤30，两边为 1，内部为上方相邻两个数之和。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public List<List<Integer>> generate(int numRows) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public List<List<Integer>> generate(int numRows) {\n    List<List<Integer>>r=new ArrayList<>();for(int i=0;i<numRows;i++){List<Integer>a=new ArrayList<>();for(int j=0;j<=i;j++)a.add(j==0||j==i?1:r.get(i-1).get(j-1)+r.get(i-1).get(j));r.add(a);}return r;\n  }\n}",
+    "explanation": "逐行构造，上一行提供转移。时间 O(n²)。",
+    "samples": [
+      {
+        "input": "[1]",
+        "output": "[[1]]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[3]",
+        "output": "[[1],[1,1],[1,2,1]]"
+      },
+      {
+        "input": "[4]",
+        "output": "[[1],[1,1],[1,2,1],[1,3,3,1]]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/pascals-triangle/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int numRows=num(a.get(0)); return nodeResult(new Solution().generate(numRows));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-198",
+    "number": 198,
+    "order": 83,
+    "title": "打家劫舍",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "一排房屋各存非负金额，不能选择相邻房屋，求可取得的最大总金额。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int rob(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int rob(int[] nums) {\n    int a=0,b=0;for(int x:nums){int t=Math.max(b,a+x);a=b;b=t;}return b;\n  }\n}",
+    "explanation": "每个位置比较跳过与选取两种状态，滚动数组。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[2,7,3,9]]",
+        "output": "16"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[2,1,1,2]]",
+        "output": "4"
+      },
+      {
+        "input": "[[0]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/house-robber/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().rob(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-279",
+    "number": 279,
+    "order": 84,
+    "title": "完全平方数",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "求正整数 n 最少能写成几个完全平方数之和，平方数允许重复。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int numSquares(int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int numSquares(int n) {\n    int[]d=new int[n+1];Arrays.fill(d,n+1);d[0]=0;for(int i=1;i<=n;i++)for(int j=1;j*j<=i;j++)d[i]=Math.min(d[i],d[i-j*j]+1);return d[n];\n  }\n}",
+    "explanation": "完全背包动态规划，枚举最后使用的平方数。时间 O(n√n)。",
+    "samples": [
+      {
+        "input": "[12]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[13]",
+        "output": "2"
+      },
+      {
+        "input": "[1]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/perfect-squares/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int n=num(a.get(0)); return nodeResult(new Solution().numSquares(n));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-322",
+    "number": 322,
+    "order": 85,
+    "title": "零钱兑换",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "正整数硬币面额可无限使用，求凑出非负 amount 的最少枚数，无解返回 -1。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int coinChange(int[] coins, int amount) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int coinChange(int[] coins, int amount) {\n    int[]d=new int[amount+1];Arrays.fill(d,amount+1);d[0]=0;for(int i=1;i<=amount;i++)for(int c:coins)if(c<=i)d[i]=Math.min(d[i],d[i-c]+1);return d[amount]>amount?-1:d[amount];\n  }\n}",
+    "explanation": "动态规划枚举最后一枚硬币，零金额需要零枚。时间 O(amount·面额数)。",
+    "samples": [
+      {
+        "input": "[[1,3,4],6]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[2],3]",
+        "output": "-1"
+      },
+      {
+        "input": "[[2],0]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/coin-change/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] coins=ints(a.get(0)); int amount=num(a.get(1)); return nodeResult(new Solution().coinChange(coins,amount));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-139",
+    "number": 139,
+    "order": 86,
+    "title": "单词拆分",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "判断字符串是否可拼接为词典中一个或多个单词，词典单词可重复使用。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean wordBreak(String s, List<String> wordDict) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean wordBreak(String s, List<String> wordDict) {\n    Set<String>w=new HashSet<>(wordDict);boolean[]d=new boolean[s.length()+1];d[0]=true;for(int i=1;i<=s.length();i++)for(int j=0;j<i;j++)if(d[j]&&w.contains(s.substring(j,i))){d[i]=true;break;}return d[s.length()];\n  }\n}",
+    "explanation": "dp[i] 表示前 i 个字符可拆分，尝试最后一个单词的起点。",
+    "samples": [
+      {
+        "input": "[\"applepenapple\",[\"apple\",\"pen\"]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"catsandog\",[\"cat\",\"cats\",\"sand\",\"dog\"]]",
+        "output": "false"
+      },
+      {
+        "input": "[\"a\",[\"a\"]]",
+        "output": "true"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/word-break/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); List<String> wordDict=stringList(a.get(1)); return nodeResult(new Solution().wordBreak(s,wordDict));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-300",
+    "number": 300,
+    "order": 87,
+    "title": "最长递增子序列",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "求最长严格递增子序列长度，所选元素不必连续，相等元素不能递增。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int lengthOfLIS(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int lengthOfLIS(int[] nums) {\n    int[]tail=new int[nums.length];int size=0;for(int x:nums){int l=0,r=size;while(l<r){int m=(l+r)/2;if(tail[m]<x)l=m+1;else r=m;}tail[l]=x;if(l==size)size++;}return size;\n  }\n}",
+    "explanation": "维护每种长度的最小尾值，用二分定位替换。时间 O(n log n)。",
+    "samples": [
+      {
+        "input": "[[3,1,2,5,4]]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[2,2,2]]",
+        "output": "1"
+      },
+      {
+        "input": "[[-2,-1,0]]",
+        "output": "3"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-increasing-subsequence/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().lengthOfLIS(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-152",
+    "number": 152,
+    "order": 88,
+    "title": "乘积最大子数组",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "求非空整数数组中非空连续子数组的最大乘积。所有连续子数组乘积保证在 int 范围内。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int maxProduct(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int maxProduct(int[] nums) {\n    int hi=nums[0],lo=hi,b=hi;for(int i=1;i<nums.length;i++){int x=nums[i],a=hi*x,c=lo*x;hi=Math.max(x,Math.max(a,c));lo=Math.min(x,Math.min(a,c));b=Math.max(b,hi);}return b;\n  }\n}",
+    "explanation": "同时维护最大最小结尾乘积，负数可将最小值翻为最大值。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[-2,3,-4]]",
+        "output": "24"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[-2,0,-1]]",
+        "output": "0"
+      },
+      {
+        "input": "[[-2]]",
+        "output": "-2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/maximum-product-subarray/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().maxProduct(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-416",
+    "number": 416,
+    "order": 89,
+    "title": "分割等和子集",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "判断正整数数组能否分成两组，使两组总和相同，每个元素恰好使用一次。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public boolean canPartition(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public boolean canPartition(int[] nums) {\n    int sum=0;for(int x:nums)sum+=x;if(sum%2!=0)return false;boolean[]d=new boolean[sum/2+1];d[0]=true;for(int x:nums)for(int j=sum/2;j>=x;j--)d[j]|=d[j-x];return d[sum/2];\n  }\n}",
+    "explanation": "总和必须为偶数，再进行目标为一半总和的 0/1 背包。逆序转移避免重复使用。",
+    "samples": [
+      {
+        "input": "[[1,5,11,5]]",
+        "output": "true"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1,2,5]]",
+        "output": "false"
+      },
+      {
+        "input": "[[1,2]]",
+        "output": "false"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/partition-equal-subset-sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().canPartition(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-32",
+    "number": 32,
+    "order": 90,
+    "title": "最长有效括号",
+    "difficulty": "HARD",
+    "tags": "Hot100,动态规划",
+    "category": "动态规划",
+    "description": "输入仅含圆括号，返回最长连续合法括号片段的长度。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int longestValidParentheses(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int longestValidParentheses(String s) {\n    Deque<Integer>st=new ArrayDeque<>();st.push(-1);int b=0;for(int i=0;i<s.length();i++){if(s.charAt(i)=='(')st.push(i);else{st.pop();if(st.isEmpty())st.push(i);else b=Math.max(b,i-st.peek());}}return b;\n  }\n}",
+    "explanation": "栈保存未匹配左括号位置及最后一个不可用边界。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[\")()())\"]",
+        "output": "4"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"\"]",
+        "output": "0"
+      },
+      {
+        "input": "[\"(()\"]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-valid-parentheses/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().longestValidParentheses(s));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-62",
+    "number": 62,
+    "order": 91,
+    "title": "不同路径",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,多维动态规划",
+    "category": "多维动态规划",
+    "description": "在 m×n 网格从左上到右下，每步只向右或向下，计算路径数量。m,n≥1，答案保证在 int 范围内。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int uniquePaths(int m, int n) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int uniquePaths(int m, int n) {\n    int[]d=new int[n];Arrays.fill(d,1);for(int i=1;i<m;i++)for(int j=1;j<n;j++)d[j]+=d[j-1];return d[n-1];\n  }\n}",
+    "explanation": "每格路径数为上方与左方之和，用一维数组压缩。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[3,4]",
+        "output": "10"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[1,5]",
+        "output": "1"
+      },
+      {
+        "input": "[2,2]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/unique-paths/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int m=num(a.get(0)); int n=num(a.get(1)); return nodeResult(new Solution().uniquePaths(m,n));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-64",
+    "number": 64,
+    "order": 92,
+    "title": "最小路径和",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,多维动态规划",
+    "category": "多维动态规划",
+    "description": "非空非负矩阵中从左上走到右下，每步向右或向下，求经过格子数值总和的最小值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int minPathSum(int[][] grid) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int minPathSum(int[][] grid) {\n    int n=grid[0].length;int[]d=new int[n];Arrays.fill(d,Integer.MAX_VALUE);d[0]=0;for(int[]row:grid)for(int j=0;j<n;j++)d[j]=(j==0?d[j]:Math.min(d[j],d[j-1]))+row[j];return d[n-1];\n  }\n}",
+    "explanation": "每格从上方或左方的较小路径转移，滚动数组。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[[[1,3,1],[1,5,1],[4,2,1]]]",
+        "output": "7"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[[0]]]",
+        "output": "0"
+      },
+      {
+        "input": "[[[1,2,3]]]",
+        "output": "6"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/minimum-path-sum/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[][] grid=matrix(a.get(0)); return nodeResult(new Solution().minPathSum(grid));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-5",
+    "number": 5,
+    "order": 93,
+    "title": "最长回文子串",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,多维动态规划",
+    "category": "多维动态规划",
+    "description": "返回非空字符串中最长的连续回文片段，多解时任意一个都可。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public String longestPalindrome(String s) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public String longestPalindrome(String s) {\n    int start=0,best=0;for(int c=0;c<s.length();c++)for(int k=0;k<2;k++){int l=c,r=c+k;while(l>=0&&r<s.length()&&s.charAt(l)==s.charAt(r)){if(r-l+1>best){start=l;best=r-l+1;}l--;r++;}}return s.substring(start,start+best);\n  }\n}",
+    "explanation": "分别枚举奇数和偶数长度的中心，向两边扩展。时间 O(n²)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[\"babad\"]",
+        "output": "\"bab\""
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"cbbd\"]",
+        "output": "\"bb\""
+      },
+      {
+        "input": "[\"a\"]",
+        "output": "\"a\""
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-palindromic-substring/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String s=str(a.get(0)); return nodeResult(new Solution().longestPalindrome(s));",
+    "checker": "PALINDROME"
+  },
+  {
+    "id": "lc-1143",
+    "number": 1143,
+    "order": 94,
+    "title": "最长公共子序列",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,多维动态规划",
+    "category": "多维动态规划",
+    "description": "返回两个字符串的最长公共子序列长度，子序列保留相对次序但不要求连续。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int longestCommonSubsequence(String text1, String text2) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int longestCommonSubsequence(String text1, String text2) {\n    int[]d=new int[text2.length()+1];for(int i=1;i<=text1.length();i++){int diag=0;for(int j=1;j<=text2.length();j++){int old=d[j];d[j]=text1.charAt(i-1)==text2.charAt(j-1)?diag+1:Math.max(d[j],d[j-1]);diag=old;}}return d[text2.length()];\n  }\n}",
+    "explanation": "末尾相同则接在对角状态后，否则取删去任一末尾的较大值。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[\"abcde\",\"ace\"]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"abc\",\"xyz\"]",
+        "output": "0"
+      },
+      {
+        "input": "[\"aa\",\"a\"]",
+        "output": "1"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/longest-common-subsequence/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String text1=str(a.get(0)); String text2=str(a.get(1)); return nodeResult(new Solution().longestCommonSubsequence(text1,text2));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-72",
+    "number": 72,
+    "order": 95,
+    "title": "编辑距离",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,多维动态规划",
+    "category": "多维动态规划",
+    "description": "每步可插入、删除或替换一个字符，求把 word1 变成 word2 的最少步骤，允许空串。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int minDistance(String word1, String word2) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int minDistance(String word1, String word2) {\n    int[]d=new int[word2.length()+1];for(int j=0;j<d.length;j++)d[j]=j;for(int i=1;i<=word1.length();i++){int diag=d[0];d[0]=i;for(int j=1;j<d.length;j++){int old=d[j];d[j]=word1.charAt(i-1)==word2.charAt(j-1)?diag:1+Math.min(diag,Math.min(d[j],d[j-1]));diag=old;}}return d[word2.length()];\n  }\n}",
+    "explanation": "前缀动态规划比较三种编辑操作，滚动保存上一行与对角值。时间 O(mn)。",
+    "samples": [
+      {
+        "input": "[\"horse\",\"ros\"]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[\"\",\"abc\"]",
+        "output": "3"
+      },
+      {
+        "input": "[\"same\",\"same\"]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/edit-distance/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "String word1=str(a.get(0)); String word2=str(a.get(1)); return nodeResult(new Solution().minDistance(word1,word2));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-136",
+    "number": 136,
+    "order": 96,
+    "title": "只出现一次的数字",
+    "difficulty": "EASY",
+    "tags": "Hot100,技巧",
+    "category": "技巧",
+    "description": "非空数组中一个元素只出现一次，其余每个元素恰出现两次，找出单独元素。要求线性时间、常量额外空间。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int singleNumber(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int singleNumber(int[] nums) {\n    int r=0;for(int x:nums)r^=x;return r;\n  }\n}",
+    "explanation": "异或满足交换律，成对相同元素抵消。",
+    "samples": [
+      {
+        "input": "[[2,1,2]]",
+        "output": "1"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[-1,3,3]]",
+        "output": "-1"
+      },
+      {
+        "input": "[[0]]",
+        "output": "0"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/single-number/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().singleNumber(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-169",
+    "number": 169,
+    "order": 97,
+    "title": "多数元素",
+    "difficulty": "EASY",
+    "tags": "Hot100,技巧",
+    "category": "技巧",
+    "description": "非空数组保证有一个值出现次数严格超过一半，返回该值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int majorityElement(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int majorityElement(int[] nums) {\n    int v=0,c=0;for(int x:nums){if(c==0)v=x;c+=x==v?1:-1;}return v;\n  }\n}",
+    "explanation": "Boyer–Moore 投票法将不同元素成对抵消。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[3,2,3]]",
+        "output": "3"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1]]",
+        "output": "1"
+      },
+      {
+        "input": "[[2,2,1,1,2]]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/majority-element/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().majorityElement(nums));",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-75",
+    "number": 75,
+    "order": 98,
+    "title": "颜色分类",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,技巧",
+    "category": "技巧",
+    "description": "数组只含 0、1、2，原地排列成所有 0 在前、1 居中、2 在后。不可调用排序库。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void sortColors(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void sortColors(int[] nums) {\n    int l=0,i=0,r=nums.length-1;while(i<=r){if(nums[i]==0){int t=nums[l];nums[l++]=nums[i];nums[i++]=t;}else if(nums[i]==2){int t=nums[r];nums[r--]=nums[i];nums[i]=t;}else i++;}\n  }\n}",
+    "explanation": "荷兰国旗三指针，维护已处理的零区、一块与二区。时间 O(n)，空间 O(1)。",
+    "samples": [
+      {
+        "input": "[[2,0,1,2,0]]",
+        "output": "[0,0,1,2,2]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[1]]",
+        "output": "[1]"
+      },
+      {
+        "input": "[[2,2,0]]",
+        "output": "[0,2,2]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/sort-colors/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); new Solution().sortColors(nums); return nodeResult(nums);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-31",
+    "number": 31,
+    "order": 99,
+    "title": "下一个排列",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,技巧",
+    "category": "技巧",
+    "description": "将整数数组原地改为字典序紧邻的下一排列。已为最大排列时改为最小排列，允许重复值。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public void nextPermutation(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public void nextPermutation(int[] nums) {\n    int i=nums.length-2;while(i>=0&&nums[i]>=nums[i+1])i--;if(i>=0){int j=nums.length-1;while(nums[j]<=nums[i])j--;int t=nums[i];nums[i]=nums[j];nums[j]=t;}for(int l=i+1,r=nums.length-1;l<r;l++,r--){int t=nums[l];nums[l]=nums[r];nums[r]=t;}\n  }\n}",
+    "explanation": "从右寻找首个上升位置，与右侧刚好更大的值交换，再反转递减后缀。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,3,2]]",
+        "output": "[2,1,3]"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[3,2,1]]",
+        "output": "[1,2,3]"
+      },
+      {
+        "input": "[[1,1,5]]",
+        "output": "[1,5,1]"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/next-permutation/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); new Solution().nextPermutation(nums); return nodeResult(nums);",
+    "checker": "JSON"
+  },
+  {
+    "id": "lc-287",
+    "number": 287,
+    "order": 100,
+    "title": "寻找重复数",
+    "difficulty": "MEDIUM",
+    "tags": "Hot100,技巧",
+    "category": "技巧",
+    "description": "长度 n+1 的数组每个值在 1..n，仅一个数重复但可重复多次。不可修改数组，使用常量额外空间，返回重复数。\n\n输入格式：JSON 参数数组，参数顺序见方法签名。链表用数值数组，二叉树用层序数组（null 表示空节点）。\n本地测试使用符合题意且结果在 Java 返回类型范围内的数据；完整原始约束见来源链接。",
+    "starter": "class Solution {\n  public int findDuplicate(int[] nums) {\n    // 在此编写解法\n    throw new UnsupportedOperationException(\"待实现\");\n  }\n}",
+    "referenceCode": "class Solution {\n  public int findDuplicate(int[] nums) {\n    int s=nums[0],f=nums[nums[0]];while(s!=f){s=nums[s];f=nums[nums[f]];}s=0;while(s!=f){s=nums[s];f=nums[f];}return s;\n  }\n}",
+    "explanation": "将值视为下一下标，重复数对应功能图的环入口，用快慢指针定位。时间 O(n)。",
+    "samples": [
+      {
+        "input": "[[1,3,4,2,2]]",
+        "output": "2"
+      }
+    ],
+    "tests": [
+      {
+        "input": "[[3,1,3,4,2]]",
+        "output": "3"
+      },
+      {
+        "input": "[[2,2,2,2,2]]",
+        "output": "2"
+      }
+    ],
+    "source": "https://leetcode.cn/problems/find-the-duplicate-number/",
+    "license": "题意改写、参考实现与测试用例由本项目编写；原题权利归原作者",
+    "driver": "int[] nums=ints(a.get(0)); return nodeResult(new Solution().findDuplicate(nums));",
+    "checker": "JSON"
+  }
+]
