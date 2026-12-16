@@ -14,6 +14,7 @@ import interview.guide.modules.resume.model.ResumeDraftRequest;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeRevisionEntity;
 import interview.guide.modules.resume.model.ResumeWorkbenchResponse.RewriteSuggestionDTO;
+import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import interview.guide.modules.resume.repository.ResumeRevisionRepository;
 import java.time.LocalDateTime;
@@ -132,5 +133,51 @@ class ResumeRevisionStoreTest {
         "patch", "documentText", "问题", "原文", "新内容", "建议", 0);
     store.finishRewrite(new ResumeRevisionStore.RewriteJobDTO(5L, "token", 0), suggestion, null);
     assertThat(row.getRewriteStatus()).isEqualTo("COMPLETED"); assertThat(row.getSuggestionsJson()).contains("patch", "suggestionIndex");
+  }
+  @Test @DisplayName("历史报告可对连续保存的新版本生成改写，不要求再次分析")
+  void rewriteLatestContentUsingEarlierReport() {
+    try (var ignored = user()) {
+      var mapper = JsonMapper.builder().build();
+      var analysis = new ResumeAnalysisResponse(60, null, "报告", List.of(),
+          List.of(new ResumeAnalysisResponse.Suggestion("技能", "高", "规范名称", "统一命名")), "原文");
+      var report = new ResumeRevisionEntity(); report.setId(10L); report.setResumeId(1L);
+      report.setRevision(1); report.setStatus("PROCESSING");
+      report.setAnalysisJson(mapper.writeValueAsString(analysis));
+      var current = new ResumeRevisionEntity(); current.setId(30L); current.setResumeId(1L);
+      current.setRevision(3); current.setStatus("IDLE");
+      current.setContentJson(mapper.writeValueAsString(ResumeContentDTO.fromOriginal("保留第一次修改后的最新文本")));
+      when(resumes.findById(1L)).thenReturn(Optional.of(owned()));
+      when(revisions.findByResumeIdAndRevision(1L, 1)).thenReturn(Optional.of(report));
+      when(revisions.findByResumeIdAndRevision(1L, 3)).thenReturn(Optional.of(current));
+      when(revisions.lockById(10L)).thenReturn(Optional.of(report));
+      assertThatThrownBy(() -> store.prepareRewrite(1L, 1, 0, 3,
+          new ResumeAnalysisResponse.Suggestion("技能", "高", "旧报告的另一条建议", "内容已更新")))
+          .isInstanceOf(BusinessException.class).hasMessageContaining("分析建议已更新");
+      var task = store.prepareRewrite(1L, 1, 0, 3, analysis.suggestions().getFirst());
+      assertThat(task.contentId()).isEqualTo(30L);
+      when(revisions.findById(10L)).thenReturn(Optional.of(report));
+      when(revisions.findById(30L)).thenReturn(Optional.of(current));
+      when(resumes.existsById(1L)).thenReturn(true);
+      var input = store.rewriteInput(task).orElseThrow();
+      assertThat(input.content().text()).isEqualTo("保留第一次修改后的最新文本");
+      assertThat(input.analysis()).isEqualTo(analysis);
+      store.finishRewrite(task, new RewriteSuggestionDTO("patch", "documentText", "规范名称", "最新文本", "改进文本", "", 0), null);
+      assertThat(current.getStatus()).isEqualTo("IDLE");
+      assertThat(current.getAnalysisJson()).isNull();
+      assertThat(report.getRewriteStatus()).isEqualTo("COMPLETED");
+      assertThat(store.prepareRewrite(1L, 1, 0, 3, analysis.suggestions().getFirst()).token()).isNotEqualTo(task.token());
+    }
+  }
+  @Test @DisplayName("新报告完成后旧改写不能混入新建议集合")
+  void newAnalysisFencesOldRewrite() {
+    var row = new ResumeRevisionEntity(); row.setAttemptId("analysis-token");
+    row.setRewriteStatus("PROCESSING"); row.setRewriteToken("old-rewrite");
+    when(revisions.lockById(5L)).thenReturn(Optional.of(row));
+    var analysis = new ResumeAnalysisResponse(80, null, "新报告", List.of(), List.of(), "当前文本");
+    assertThat(store.finish(5L, "analysis-token", "COMPLETED", analysis, List.of(), null)).isTrue();
+    store.finishRewrite(new ResumeRevisionStore.RewriteJobDTO(5L, "old-rewrite", 0),
+        new RewriteSuggestionDTO("old", "documentText", "旧建议", "前", "后", "", 0), null);
+    assertThat(row.getSuggestionsJson()).isEqualTo("[]");
+    assertThat(row.getRewriteStatus()).isEqualTo("IDLE");
   }
 }

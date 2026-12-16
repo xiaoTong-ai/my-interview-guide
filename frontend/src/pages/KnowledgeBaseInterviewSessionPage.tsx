@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ROUTES } from '../constants/routes';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { historyApi } from '../api/history';
 import { interviewApi } from '../api/interview';
@@ -14,6 +15,8 @@ export default function KnowledgeBaseInterviewSessionPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const spaceId = Number(searchParams.get('space')) || undefined;
   const stateKbId = (location.state as SessionLocationState | undefined)?.knowledgeBaseId;
   const [kbId, setKbId] = useState<number | undefined>(stateKbId);
   const [awaitingEvaluation, setAwaitingEvaluation] = useState(false);
@@ -58,7 +61,7 @@ export default function KnowledgeBaseInterviewSessionPage() {
           sessionId,
         );
         if (completion.kind === 'completed') {
-          navigate(completion.path, { replace: true });
+          navigate(completion.path + (spaceId ? '?space=' + spaceId : ''), { replace: true });
           return;
         }
         if (completion.kind === 'failed') {
@@ -81,13 +84,13 @@ export default function KnowledgeBaseInterviewSessionPage() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [awaitingEvaluation, kbId, navigate, sessionId]);
+  }, [awaitingEvaluation, kbId, navigate, sessionId, spaceId]);
 
   if (!sessionId) {
     return <Navigate to="/knowledgebase-interview" replace />;
   }
 
-  const backTarget = kbId
+  const backTarget = spaceId ? ROUTES.knowledgeSpace(spaceId, 'practice') : kbId
     ? `/knowledgebase-interview/${kbId}/questions`
     : '/knowledgebase-interview';
 

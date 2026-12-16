@@ -270,6 +270,33 @@ class KnowledgeBaseInterviewServiceTest {
     );
   }
 
+  @Test
+  @DisplayName("跨资料组卷优先覆盖各来源并保留参考依据")
+  @SuppressWarnings("unchecked")
+  void workspaceSessionCoversDocuments() throws Exception {
+    var firstDocument = new KnowledgeBaseEntity();
+    firstDocument.setId(1L);
+    var secondDocument = new KnowledgeBaseEntity();
+    secondDocument.setId(2L);
+    var first = questionWithFollowUp();
+    first.setKnowledgeBase(firstDocument);
+    first.setQuestion("资料一的问题");
+    var second = questionWithFollowUp();
+    second.setKnowledgeBase(secondDocument);
+    second.setQuestion("资料二的问题");
+    when(questionRepository.findByKnowledgeBase_IdInAndDifficultyAndStatusOrderByUpdatedAtDesc(
+        List.of(1L, 2L), "mid", KnowledgeBaseQuestionStatus.ACTIVE))
+        .thenReturn(List.of(first, second));
+    newService().createWorkspaceSession(List.of(1L, 2L), "mid", 2);
+    ArgumentCaptor<List<InterviewQuestionDTO>> captor = ArgumentCaptor.forClass(List.class);
+    verify(interviewSessionService).createSessionFromQuestions(
+        captor.capture(), eq(null), eq(KnowledgeBaseQuestionEntity.DEFAULT_SKILL_ID),
+        eq("mid"), eq(1L), eq(null));
+    assertThat(captor.getValue()).extracting(InterviewQuestionDTO::question)
+        .containsExactlyInAnyOrder("资料一的问题", "资料二的问题");
+    assertThat(captor.getValue()).allSatisfy(q -> assertThat(q.referenceAnswer()).isEqualTo("参考答案"));
+  }
+
   private KnowledgeBaseQuestionEntity questionWithFollowUp() throws Exception {
     KnowledgeBaseQuestionEntity entity = new KnowledgeBaseQuestionEntity();
     entity.setQuestion("主问题");

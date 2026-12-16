@@ -77,9 +77,24 @@ PY
     export OPENTALKING_INFERENCE_MOCK=0
     export PYTHONFAULTHANDLER=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
     cd "$source_dir"
-    nohup .venv/bin/opentalking-unified --host 127.0.0.1 --port "$port" >"$log_file" 2>&1 &
+    nohup .venv/bin/opentalking-unified --host 127.0.0.1 --port "$port" </dev/null >"$log_file" 2>&1 &
     echo "$!" >"$pid_file"
-    echo "Started PID $(cat "$pid_file"); health: http://127.0.0.1:$port/health; log: $log_file"
+    pid="$(cat "$pid_file")"
+    for _ in {1..60}; do
+      if ! kill -0 "$pid" 2>/dev/null; then
+        echo "OpenTalking exited during startup; log: $log_file" >&2
+        tail -n 60 "$log_file" >&2
+        exit 1
+      fi
+      if curl --fail --silent --max-time 1 "http://127.0.0.1:$port/health" >/dev/null; then
+        echo "Ready PID $pid; health: http://127.0.0.1:$port/health; log: $log_file"
+        exit 0
+      fi
+      sleep 0.5
+    done
+    echo "OpenTalking is still initializing; check status again. PID: $pid; log: $log_file" >&2
+    tail -n 20 "$log_file" >&2
+    exit 1
     ;;
   status)
     if [ -f "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then

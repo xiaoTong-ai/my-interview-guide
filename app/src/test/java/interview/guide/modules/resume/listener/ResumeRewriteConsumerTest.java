@@ -33,12 +33,29 @@ import org.slf4j.LoggerFactory;
 
 @DisplayName("异步改写失败与超时恢复")
 class ResumeRewriteConsumerTest {
+  @Test @DisplayName("队列往返保留报告快照和最新编辑版本，消费者使用新内容")
+  void roundTripLatestContent() {
+    var store = mock(ResumeRevisionStore.class); var ai = mock(ResumeWorkbenchAiService.class);
+    var redis = mock(RedisService.class);
+    var task = new ResumeRevisionStore.RewriteJobDTO(1L, "token", 1, 9L, "frozen-analysis");
+    var producer = new ResumeRewriteProducer(redis, store);
+    var consumer = new ResumeRewriteConsumer(redis, store, ai, new ResumeRewriteProperties());
+    var content = ResumeContentDTO.fromOriginal("已连续修改两处的最新内容");
+    var analysis = new ResumeAnalysisResponse(60, null, "历史报告", List.of(), List.of(), "原内容");
+    when(store.rewriteInput(task)).thenReturn(Optional.of(new ResumeRevisionStore.RewriteInputDTO(content, analysis)));
+    try {
+      var restored = consumer.parsePayload(new StreamMessageId(1, 0), producer.buildMessage(task));
+      assertThat(restored).isEqualTo(task);
+      consumer.processBusiness(restored);
+      verify(ai).rewriteOne(content, analysis, 1);
+    } finally { consumer.closeCalls(); }
+  }
   @Test @DisplayName("缺少真实信息时保存明确失败原因，不能保持处理中")
   void meaningfulFailure() {
     var store = mock(ResumeRevisionStore.class); var ai = mock(ResumeWorkbenchAiService.class);
-    var snapshot = mock(ResumeWorkbenchResponse.class); var content = ResumeContentDTO.fromOriginal("原文");
+    var snapshot = mock(ResumeRevisionStore.RewriteInputDTO.class); var content = ResumeContentDTO.fromOriginal("原文");
     var analysis = new ResumeAnalysisResponse(60, null, "", List.of(), List.of(), "原文");
-    when(store.task(1L)).thenReturn(Optional.of(snapshot)); when(snapshot.content()).thenReturn(content); when(snapshot.analysis()).thenReturn(analysis);
+    when(store.rewriteInput(any())).thenReturn(Optional.of(snapshot)); when(snapshot.content()).thenReturn(content); when(snapshot.analysis()).thenReturn(analysis);
     when(ai.rewriteOne(content, analysis, 0)).thenThrow(new BusinessException(ErrorCode.BAD_REQUEST, "需要补充真实压测记录"));
     var consumer = new ResumeRewriteConsumer(mock(RedisService.class), store, ai, new ResumeRewriteProperties());
     var task = new ResumeRevisionStore.RewriteJobDTO(1L, "token", 0);
@@ -48,7 +65,7 @@ class ResumeRewriteConsumerTest {
   @Test @DisplayName("模型不返回时取消调用并保存可重试的超时原因")
   void timeout() {
     var store = mock(ResumeRevisionStore.class); var ai = mock(ResumeWorkbenchAiService.class);
-    var snapshot = mock(ResumeWorkbenchResponse.class); when(store.task(1L)).thenReturn(Optional.of(snapshot));
+    var snapshot = mock(ResumeRevisionStore.RewriteInputDTO.class); when(store.rewriteInput(any())).thenReturn(Optional.of(snapshot));
     when(snapshot.content()).thenReturn(ResumeContentDTO.fromOriginal("原文"));
     when(ai.rewriteOne(any(), any(), eq(0))).thenAnswer(call -> { Thread.sleep(30000); return null; });
     var properties = new ResumeRewriteProperties(); properties.setTimeoutSeconds(10);
@@ -59,9 +76,10 @@ class ResumeRewriteConsumerTest {
   }  @Test @DisplayName("业务失败后只记录消息已处理并正常 ACK；原因码可诊断但不泄露简历与模型解释")
   void failedBusinessIsNotLoggedAsCompleted() throws Exception {
     var redis = mock(RedisService.class); var store = mock(ResumeRevisionStore.class); var ai = mock(ResumeWorkbenchAiService.class);
-    var snapshot = mock(ResumeWorkbenchResponse.class);
-    when(store.task(1L)).thenReturn(Optional.of(snapshot));
+    var snapshot = mock(ResumeRevisionStore.RewriteInputDTO.class);
+    when(store.rewriteInput(any())).thenReturn(Optional.of(snapshot));
     when(store.claimRewrite(any())).thenReturn(true);
+    when(store.task(1L)).thenReturn(Optional.of(mock(ResumeWorkbenchResponse.class)));
     when(ai.rewriteOne(any(), any(), eq(0))).thenThrow(new ResumeRewriteException(
         ResumeRewriteException.Reason.NEEDS_INPUT, "private-resume-and-model-reason"));
     var consumer = new ResumeRewriteConsumer(redis, store, ai, new ResumeRewriteProperties());

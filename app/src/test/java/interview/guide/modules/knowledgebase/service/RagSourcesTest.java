@@ -19,6 +19,7 @@ class RagSourcesTest {
     assertThat(RagSources.context(docs)).containsSubsequence("[S1]", "第一份正文", "[S2]", "第二份正文");
     assertThat(RagSources.footer(docs)).containsSubsequence("[S1]", "知识库 2", "第 4/20", "[S2]", "知识库 1")
         .doesNotContain("页", "[S3]");
+    assertThat(RagSources.footer(docs)).contains("> 第一份正文", "> 第二份正文");
   }
 
   @Test

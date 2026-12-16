@@ -123,7 +123,12 @@ public class ResumeRevisionStore {
     if (!Objects.equals(entity.getAttemptId(), token)) return false;
     entity.setStatus(status); entity.setAttemptId(null); entity.setError(error);
     entity.setTaskUpdatedAt(LocalDateTime.now());
-    if (analysis != null) entity.setAnalysisJson(mapper.writeValueAsString(analysis));
+    if (analysis != null) {
+      entity.setAnalysisJson(mapper.writeValueAsString(analysis));
+      // 新报告具有新的建议集合，不能混入旧报告尚在生成的候选。
+      entity.setRewriteToken(null); entity.setRewriteStatus("IDLE");
+      entity.setRewriteIndex(null); entity.setRewriteError(null);
+    }
     if (suggestions != null) entity.setSuggestionsJson(mapper.writeValueAsString(suggestions));
     return true;
   }
@@ -170,25 +175,45 @@ public class ResumeRevisionStore {
     return response(entity);
   }
 
-  public record RewriteJobDTO(Long id, String token, int index) {}
+  public record RewriteJobDTO(Long id, String token, int index, Long contentId, String analysisJson) {
+    public RewriteJobDTO(Long id, String token, int index) { this(id, token, index, null, null); }
+  }
+  public record RewriteInputDTO(ResumeContentDTO content, ResumeAnalysisResponse analysis) {}
+  @Transactional(readOnly = true)
+  public Optional<RewriteInputDTO> rewriteInput(RewriteJobDTO task) {
+    var source = revisions.findById(task.id());
+    var target = task.contentId() == null ? source : revisions.findById(task.contentId());
+    if (source.isEmpty() || target.isEmpty()
+        || !Objects.equals(source.get().getResumeId(), target.get().getResumeId())
+        || !resumes.existsById(source.get().getResumeId())) return Optional.empty();
+    String analysis = task.analysisJson() == null ? source.get().getAnalysisJson() : task.analysisJson();
+    return Optional.of(new RewriteInputDTO(mapper.readValue(target.get().getContentJson(), ResumeContentDTO.class),
+        mapper.readValue(analysis, ResumeAnalysisResponse.class)));
+  }
   @Transactional
-  public RewriteJobDTO prepareRewrite(Long id, int revision, int index) {
+  public RewriteJobDTO prepareRewrite(Long id, int revision, int index, int contentRevision,
+      ResumeAnalysisResponse.Suggestion expectedAdvice) {
     requireOwner(id);
     var found = revisions.findByResumeIdAndRevision(id, revision)
         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "版本不存在"));
     var row = revisions.lockById(found.getId()).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-    if (row.getAnalysisJson() == null || !row.getStatus().equals("COMPLETED")) {
-      throw new BusinessException(ErrorCode.BAD_REQUEST, "请先完成当前版本的分析");
+    if (row.getAnalysisJson() == null) {
+      throw new BusinessException(ErrorCode.BAD_REQUEST, "请先完成一次简历分析");
     }
+    var target = revisions.findByResumeIdAndRevision(id, contentRevision)
+        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "编辑版本不存在"));
     var analysis = mapper.readValue(row.getAnalysisJson(), ResumeAnalysisResponse.class);
     if (index < 0 || analysis.suggestions() == null || index >= analysis.suggestions().size()) {
       throw new BusinessException(ErrorCode.BAD_REQUEST, "该建议不存在");
+    }
+    if (expectedAdvice != null && !expectedAdvice.equals(analysis.suggestions().get(index))) {
+      throw new BusinessException(ErrorCode.BAD_REQUEST, "分析建议已更新，请确认新的建议后生成改写，无需再次分析");
     }
     if (rewriteActive(row)) throw new BusinessException(ErrorCode.BAD_REQUEST, "已有改写任务正在生成，请稍后查看");
     String token = UUID.randomUUID().toString();
     row.setRewriteStatus("PENDING"); row.setRewriteIndex(index); row.setRewriteToken(token);
     row.setRewriteStartedAt(LocalDateTime.now()); row.setRewriteError(null);
-    return new RewriteJobDTO(row.getId(), token, index);
+    return new RewriteJobDTO(row.getId(), token, index, target.getId(), row.getAnalysisJson());
   }
   @Transactional
   public boolean claimRewrite(RewriteJobDTO task) {
@@ -205,6 +230,7 @@ public class ResumeRevisionStore {
     if (found.isEmpty()) return;
     var row = found.get();
     if (!Objects.equals(task.token(), row.getRewriteToken())) return;
+    if (task.analysisJson() != null && !task.analysisJson().equals(row.getAnalysisJson())) return;
     if (error != null || !rewriteActive(row)) {
       row.setRewriteStatus("FAILED");
       String message = error == null ? "生成超时，请重试或自行编辑" : error;

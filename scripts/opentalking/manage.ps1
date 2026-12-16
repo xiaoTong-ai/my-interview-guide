@@ -8,6 +8,13 @@ param(
   [ValidateRange(256, 1024)][int]$MaxLongEdge = 512
 )
 $ErrorActionPreference = 'Stop'
+# WSL writes UTF-8 paths. Windows PowerShell may otherwise decode them using
+# the system code page, corrupting Chinese directory names before invoking bash.
+$previousConsoleOutputEncoding = [Console]::OutputEncoding
+$previousOutputEncoding = $OutputEncoding
+try {
+  [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+  $OutputEncoding = [Console]::OutputEncoding
 if ($Action -eq 'install') {
   $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
     Get-ItemProperty | Where-Object DistributionName -eq $Distribution
@@ -39,3 +46,7 @@ if ($ModelDirectory) {
 }
 & wsl.exe -d $Distribution -- env @runtimeEnv bash $linuxPath $Action
 if ($LASTEXITCODE -ne 0) { throw "OpenTalking $Action failed (exit $LASTEXITCODE)." }
+} finally {
+  [Console]::OutputEncoding = $previousConsoleOutputEncoding
+  $OutputEncoding = $previousOutputEncoding
+}

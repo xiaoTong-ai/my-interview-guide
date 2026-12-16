@@ -10,6 +10,12 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface KnowledgeBaseQuestionRepository extends JpaRepository<KnowledgeBaseQuestionEntity, Long> {
+  @Query("select q from KnowledgeBaseQuestionEntity q join fetch q.knowledgeBase "
+      + "where q.knowledgeBase.id in :ids and q.status = :status order by q.updatedAt desc")
+  List<KnowledgeBaseQuestionEntity> findWorkspaceQuestions(
+      @Param("ids") List<Long> ids, @Param("status") KnowledgeBaseQuestionStatus status);
+  List<KnowledgeBaseQuestionEntity> findByKnowledgeBase_IdInAndDifficultyAndStatusOrderByUpdatedAtDesc(
+      List<Long> ids, String difficulty, KnowledgeBaseQuestionStatus status);
 
   List<KnowledgeBaseQuestionEntity> findByKnowledgeBase_IdOrderByUpdatedAtDesc(Long knowledgeBaseId);
 

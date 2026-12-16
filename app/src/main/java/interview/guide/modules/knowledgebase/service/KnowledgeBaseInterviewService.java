@@ -54,6 +54,34 @@ public class KnowledgeBaseInterviewService {
                                 List<KnowledgeBaseQuestionFollowUpDTO> followUps) {
   }
 
+  public InterviewSessionDTO createWorkspaceSession(List<Long> documentIds,
+      String difficulty, int count) {
+    var candidates = new ArrayList<>(toQuestionSources(
+        questionRepository.findByKnowledgeBase_IdInAndDifficultyAndStatusOrderByUpdatedAtDesc(
+            documentIds, normalizeDifficulty(difficulty), KnowledgeBaseQuestionStatus.ACTIVE)));
+    if (candidates.size() < count) {
+      throw new BusinessException(ErrorCode.INTERVIEW_QUESTION_INSUFFICIENT,
+          "当前范围仅有 " + candidates.size() + " 道符合难度的启用题目，请减少题量或补充题目");
+    }
+    Collections.shuffle(candidates);
+    // 优先覆盖不同资料，剩余名额再从打乱的候选池补充。
+    var selected = new ArrayList<QuestionSource>();
+    for (Long documentId : documentIds) {
+      if (selected.size() == count) break;
+      candidates.stream()
+          .filter(source -> documentId.equals(source.question().getKnowledgeBase().getId()))
+          .findFirst().ifPresent(selected::add);
+    }
+    for (QuestionSource candidate : candidates) {
+      if (selected.size() == count) break;
+      if (!selected.contains(candidate)) selected.add(candidate);
+    }
+    return interviewSessionService.createSessionFromQuestions(
+        buildQuestions(selected, 0), null,
+        KnowledgeBaseQuestionEntity.DEFAULT_SKILL_ID, normalizeDifficulty(difficulty),
+        documentIds.getFirst(), null);
+  }
+
   public InterviewSessionDTO createSession(CreateKnowledgeBaseInterviewRequest request) {
     knowledgeBaseRepository.findById(request.knowledgeBaseId())
         .orElseThrow(() -> new BusinessException(ErrorCode.KNOWLEDGE_BASE_NOT_FOUND));

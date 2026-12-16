@@ -28,7 +28,8 @@ final class RagSources {
     StringBuilder result = new StringBuilder("\n\n---\n\n参考片段（本次检索提供）：\n\n");
     for (int i = 0; i < documents.size(); i++) {
       result.append("- [S").append(i + 1).append("] ")
-          .append(description(documents.get(i))).append("\n");
+          .append(description(documents.get(i))).append("\n\n> ")
+          .append(text(documents.get(i).getText())).append("\n\n");
     }
     return result.toString();
   }

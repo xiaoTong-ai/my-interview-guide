@@ -1,5 +1,5 @@
 import RouteTitle from './components/RouteTitle';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { RequireAuth, RequireAdmin } from './contexts/AuthContext';
 import { useEffect, useState, Suspense, lazy } from 'react';
@@ -25,6 +25,7 @@ const InterviewHistoryPage = lazy(() => import('./pages/InterviewHistoryPage'));
 const KnowledgeBaseQueryPage = lazy(() => import('./pages/KnowledgeBaseQueryPage'));
 const KnowledgeBaseUploadPage = lazy(() => import('./pages/KnowledgeBaseUploadPage'));
 const KnowledgeBaseManagePage = lazy(() => import('./pages/KnowledgeBaseManagePage'));
+const KnowledgeWorkspacePage = lazy(() => import('./pages/KnowledgeWorkspacePage'));
 const KnowledgeBaseInterviewPage = lazy(() => import('./pages/KnowledgeBaseInterviewLandingPage'));
 const KnowledgeBaseInterviewQuestionsPage = lazy(() => import('./pages/KnowledgeBaseInterviewQuestionsPage'));
 const KnowledgeBaseInterviewSessionPage = lazy(() => import('./pages/KnowledgeBaseInterviewSessionPage'));
@@ -267,10 +268,13 @@ function App() {
             <Route path={ROUTE_PATTERNS.questionBookEntry} element={<QuestionPracticePage />} />
 
             {/* 知识库管理 */}
-            <Route path="knowledgebase" element={<KnowledgeBaseManagePageWrapper />} />
+            <Route path="knowledgebase" element={<KnowledgeWorkspacePage />} />
+            <Route path="knowledgebase/files" element={<KnowledgeBaseManagePageWrapper />} />
+            <Route path="knowledgebase/legacy-chat" element={<KnowledgeBaseQueryPageWrapper />} />
 
             {/* 知识库面试 */}
-            <Route path="knowledgebase-interview" element={<KnowledgeBaseInterviewPage />} />
+            <Route path="knowledgebase-interview" element={<KnowledgeWorkspacePage />} />
+            <Route path="knowledgebase-interview/files" element={<KnowledgeBaseInterviewPage />} />
             <Route path="knowledgebase-interview/:knowledgeBaseId/questions" element={<KnowledgeBaseInterviewQuestionsPage />} />
             <Route path="knowledgebase-interview/:knowledgeBaseId/interviews" element={<KnowledgeBaseInterviewHistoryWrapper />} />
             <Route path="knowledgebase-interview/:knowledgeBaseId/interviews/:sessionId" element={<InterviewDetailPageWrapper />} />
@@ -286,7 +290,7 @@ function App() {
             <Route path="settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
 
             {/* 问答助手（知识库聊天） */}
-            <Route path="knowledgebase/chat" element={<KnowledgeBaseQueryPageWrapper />} />
+            <Route path="knowledgebase/chat" element={<KnowledgeWorkspacePage />} />
           </Route>
 
         </Routes>
@@ -356,13 +360,15 @@ function InterviewDetailPageWrapper() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { knowledgeBaseId } = useParams<{ knowledgeBaseId?: string }>();
   const navigate = useNavigate();
+  const [reviewParams] = useSearchParams();
+  const spaceId = Number(reviewParams.get('space')) || undefined;
   const [interview, setInterview] = useState<InterviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
-  const backTarget = knowledgeBaseId
+  const backTarget = spaceId ? ROUTES.knowledgeSpace(spaceId, 'practice') : knowledgeBaseId
     ? `/knowledgebase-interview/${knowledgeBaseId}/interviews`
     : '/interviews';
 

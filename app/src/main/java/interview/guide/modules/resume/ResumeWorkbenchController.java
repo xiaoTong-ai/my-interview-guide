@@ -5,6 +5,7 @@ import interview.guide.common.result.Result;
 import interview.guide.modules.resume.model.ResumeDraftRequest;
 import interview.guide.modules.resume.model.ResumeContentDTO;
 import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
+import interview.guide.modules.resume.model.ResumeRewriteRequest;
 import interview.guide.modules.resume.service.ResumeRevisionStore;
 import interview.guide.modules.resume.service.ResumeWorkbenchService;
 import jakarta.validation.Valid;
@@ -65,8 +66,11 @@ public class ResumeWorkbenchController {
   }
   @PostMapping("/versions/{revision}/rewrite")
   @RateLimit(dimension = RateLimit.Dimension.USER, count = 3)
-  public Result<ResumeWorkbenchResponse> rewrite(@PathVariable Long id, @PathVariable int revision, @RequestParam(defaultValue = "0") int suggestionIndex) {
-    return Result.success(service.rewrite(id, revision, suggestionIndex));
+  public Result<ResumeWorkbenchResponse> rewrite(@PathVariable Long id, @PathVariable int revision,
+      @RequestParam(defaultValue = "0") int suggestionIndex, @RequestParam(required = false) Integer contentRevision,
+      @RequestBody(required = false) ResumeRewriteRequest request) {
+    return Result.success(service.rewrite(id, revision, suggestionIndex, contentRevision == null ? revision : contentRevision,
+        request == null ? null : request.expectedAdvice()));
   }
   @GetMapping("/original")
   public ResponseEntity<byte[]> original(@PathVariable Long id) {

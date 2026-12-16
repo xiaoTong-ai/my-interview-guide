@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
+import { ROUTES } from '../constants/routes';
 import {
   Archive,
   ArrowLeft,
@@ -73,6 +74,9 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
   const { knowledgeBaseId } = useParams<{ knowledgeBaseId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const spaceId = Number(searchParams.get('space')) || undefined;
+  const workspaceBack = spaceId ? ROUTES.knowledgeSpace(spaceId, 'practice') : ROUTES.knowledgebaseInterview;
   const routeState = location.state as LocationState | undefined;
   const initialHighlight = routeState?.highlightStatus;
 
@@ -423,7 +427,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
       <div className="max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[320px] gap-4 text-center">
         <p className="text-slate-500 dark:text-slate-400">知识库不存在或已被删除</p>
         <button
-          onClick={() => navigate('/knowledgebase-interview')}
+          onClick={() => navigate(workspaceBack)}
           className="px-4 py-2 rounded-full bg-primary-600 text-white text-sm font-medium hover:bg-primary-600"
         >
           返回首页
@@ -437,7 +441,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-6">
         <div className="min-w-0">
           <button
-            onClick={() => navigate('/knowledgebase-interview')}
+            onClick={() => navigate(workspaceBack)}
             className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-500 mb-2"
           >
             <ArrowLeft className="w-4 h-4" />

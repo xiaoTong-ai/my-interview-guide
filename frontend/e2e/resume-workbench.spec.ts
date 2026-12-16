@@ -8,10 +8,12 @@ const fixture = (): ResumeRevision => ({
   analysis:{overallScore:62,summary:'建议突出个人贡献',strengths:[],suggestions:[{category:'项目',priority:'高',issue:'明确个人贡献',recommendation:'说明本人负责的接口与业务链路。'}]},
   suggestions:[],rewriteTask:{status:'IDLE',suggestionIndex:null,error:null,startedAt:null},
 });
-async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|'enqueue-failure'='success', text=originalText) {
+async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|'enqueue-failure'|'continuous'|'slow-analysis'='success', text=originalText) {
   await mockAuthenticatedUser(page);
   const initial=fixture();initial.content.documentText=text;
-  let rows: ResumeRevision[]= mode === 'empty' ? [] : [initial]; let jobs=0;let polls=0;
+  if(mode==='continuous')initial.analysis!.suggestions!.push({category:'技能',priority:'中',issue:'改善技能表达',recommendation:'改善 Java 表达'});
+  let rows: ResumeRevision[]= mode === 'empty' ? [] : [initial]; let jobs=0;let polls=0;let analysisPolls=0;
+  let target=initial; const rewriteTargets:number[]=[];
   await page.route('**/api/resumes/42/detail',r=>r.fulfill({json:{code:200,message:'success',data:{id:42,filename:'原稿.pdf',resumeText:text,analyses:[],interviews:[]}}}));
   await page.route('**/api/resumes/42/workbench**',async route=>{
     const url=new URL(route.request().url());const method=route.request().method();
@@ -20,17 +22,35 @@ async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|
     if(url.pathname.endsWith('/preview'))return route.fulfill({body:Buffer.from('%PDF-1.4\n%%EOF'),contentType:'application/pdf'});
     if(url.pathname.endsWith('/export'))return route.fulfill({body:Buffer.from('saved document'),contentType:'application/pdf'});
     if(url.pathname.endsWith('/rewrite')){
-      expect(url.searchParams.get('suggestionIndex')).toBe('0');jobs++;polls=0;
+      const index=Number(url.searchParams.get('suggestionIndex'));jobs++;polls=0;
+      const source=rows.find(row=>row.revision===Number(url.pathname.split('/').at(-2)))!;
+      expect(route.request().postDataJSON().expectedAdvice).toEqual(source.analysis!.suggestions![index]);
+      target=rows.find(row=>row.revision===Number(url.searchParams.get('contentRevision')))!;
+      expect(target).toBeTruthy();rewriteTargets.push(target.revision);
       if(mode==='enqueue-failure')return route.fulfill({json:{code:2007,message:'改写任务入队失败，请稍后重试',data:null}});
-      rows[0]={...rows[0],rewriteTask:{status:'PENDING',suggestionIndex:0,error:null,startedAt:new Date().toISOString()}};
-      return success(rows[0]);
+      source.rewriteTask={status:'PENDING',suggestionIndex:index,error:null,startedAt:new Date().toISOString()};
+      return success(source);
+    }
+    if(url.pathname.endsWith('/analyze')){
+      const row=rows.find(row=>row.revision===Number(url.pathname.split('/').at(-2)))!;
+      row.status='PENDING';analysisPolls=0;return success(null);
     }
     if(/\/versions\/\d+$/.test(url.pathname)){
       const version=Number(url.pathname.split('/').at(-1));const row=rows.find(r=>r.revision===version)!;
+      if(row.status==='PENDING'||row.status==='PROCESSING'){
+        analysisPolls++;
+        if(analysisPolls>=2){row.status='COMPLETED';row.analysis={...initial.analysis!,overallScore:88,summary:'新版本分析完成'};}
+      }
       if(['PENDING','PROCESSING'].includes(row.rewriteTask?.status??'')){
         polls++;
         if(mode==='fail-once'&&jobs===1)row.rewriteTask={...row.rewriteTask!,status:'FAILED',error:'生成超时，请重试或自行编辑'};
-        else if(polls>=2){row.rewriteTask={...row.rewriteTask!,status:'COMPLETED'};row.suggestions=[{id:'patch-1',suggestionIndex:0,field:'documentText',issue:'明确个人贡献',before:'负责库存模块',after:'负责库存模块的接口设计与开发',missingInformation:'说明本人负责的接口与业务链路。'}];}
+        else if(polls>=2){
+          const index=row.rewriteTask!.suggestionIndex!;
+          row.rewriteTask={...row.rewriteTask!,status:'COMPLETED'};
+          const before=index===1?'熟悉 Java':target.content.documentText!.includes('负责库存模块的接口设计与开发')?'负责库存模块的接口设计与开发':'负责库存模块';
+          const after=index===1?'掌握 Java 基础':before==='负责库存模块'?'负责库存模块的接口设计与开发':'负责库存接口设计、开发与维护';
+          row.suggestions=[...row.suggestions.filter(item=>item.suggestionIndex!==index),{id:`patch-${jobs}`,suggestionIndex:index,field:'documentText',issue:initial.analysis!.suggestions![index].issue,before,after,missingInformation:'说明本人负责的接口与业务链路。'}];
+        }
         else row.rewriteTask={...row.rewriteTask!,status:'PROCESSING'};
       }
       return success(row);
@@ -46,7 +66,7 @@ async function setup(page: Page, mode: 'success'|'fail-once'|'conflict'|'empty'|
     return success(rows[0]);
   });
   await page.goto('/history/42/edit');
-  return { rows:()=>rows,jobs:()=>jobs };
+  return { rows:()=>rows,jobs:()=>jobs,rewriteTargets:()=>rewriteTargets };
 }
 async function generate(page: Page){
   await page.getByRole('button',{name:'AI 优化建议',exact:true}).click();
@@ -225,4 +245,76 @@ test('自动保存后仍可确认保存，并可下载 Word 文档',async({page}
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'下载可编辑 Word 文档 (.docx)',exact:true}).click();
   expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+});
+
+test('连续采纳不同建议与再次改写同一段均无需重新分析',async({page})=>{
+  const server=await setup(page,'continuous');
+  let analyses=0;page.on('request',request=>{if(request.url().endsWith('/analyze'))analyses++;});
+  await generate(page);
+  const adopt=page.getByRole('button',{name:'采纳此建议',exact:true});
+  await expect(adopt).toBeEnabled({timeout:15000});await adopt.click();
+  await expect.poll(()=>server.rows()[0].revision).toBe(2);
+  await page.locator('.rw-suggestions button').nth(1).click();
+  await expect(page.getByRole('button',{name:'生成当前建议的改写',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'生成当前建议的改写',exact:true}).click();
+  await expect(adopt).toBeEnabled({timeout:15000});await adopt.click();
+  await expect.poll(()=>server.rows()[0].revision).toBe(3);
+  expect(server.rows()[0].content.documentText).toContain('负责库存模块的接口设计与开发');
+  expect(server.rows()[0].content.documentText).toContain('掌握 Java 基础');
+  await page.locator('.rw-suggestions button').nth(0).click();
+  await page.getByRole('button',{name:'重新生成当前改写',exact:true}).click();
+  await expect(adopt).toBeEnabled({timeout:15000});await adopt.click();
+  await expect.poll(()=>server.rows()[0].revision).toBe(4);
+  expect(server.rows()[0].content.documentText).toContain('负责库存接口设计、开发与维护');
+  expect(server.rows()[0].content.documentText).toContain('掌握 Java 基础');
+  expect(server.rewriteTargets()).toEqual([1,2,3]);expect(analyses).toBe(0);
+});
+
+test('未保存的手动输入在生成前自动保存，继续沿用旧报告',async({page})=>{
+  const server=await setup(page);
+  await page.getByLabel('姓名',{exact:true}).fill('连续编辑姓名');
+  await generate(page);
+  expect(server.rewriteTargets()).toEqual([2]);
+  expect(server.rows()[0].content.documentText).toContain('连续编辑姓名');
+  await expect(page.getByRole('button',{name:'采纳此建议',exact:true})).toBeEnabled({timeout:15000});
+});
+
+test('分析期间继续编辑保存，返回报告标明旧版本且不能覆盖新内容',async({page})=>{
+  const server=await setup(page,'slow-analysis');
+  await page.getByLabel('姓名',{exact:true}).fill('待分析姓名');
+  await page.getByRole('button',{name:'重新分析',exact:true}).click();
+  await expect(page.locator('.rw-context')).toContainText('版本 2 正在分析');
+  await expect(page.getByRole('button',{name:'正在分析',exact:true})).toBeDisabled();
+  await page.getByRole('button',{name:'编辑内容',exact:true}).click();
+  await page.getByLabel('姓名',{exact:true}).fill('分析期间新姓名');
+  await expect.poll(()=>server.rows()[0].revision).toBe(3);
+  await expect(page.getByRole('button',{name:'重新分析',exact:true})).toBeEnabled();
+  await expect(page.locator('.rw-context')).toContainText('当前建议来自版本 2',{timeout:15000});
+  await expect(page.locator('.rw-context')).toContainText('历史评分');
+  await expect(page.getByLabel('姓名',{exact:true})).toHaveValue('分析期间新姓名');
+  await expect(page.locator('.rw-heading')).toContainText('版本 3');
+  await generate(page);
+  expect(server.rewriteTargets()).toEqual([3]);
+  await expect(page.getByRole('button',{name:'采纳此建议',exact:true})).toBeEnabled({timeout:15000});
+});
+
+test('保存请求进行期间新增输入会继续保存，改写读取最终版本',async({page})=>{
+  const server=await setup(page);
+  let release:()=>void=()=>{};
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  let entered:()=>void=()=>{};
+  const started=new Promise<void>(resolve=>{entered=resolve;});
+  await page.route('**/api/resumes/42/workbench',async route=>{
+    if(route.request().method()==='PUT'){entered();await gate;}
+    await route.fallback();
+  });
+  await page.getByLabel('姓名',{exact:true}).fill('第一次输入');
+  await started;
+  await page.getByLabel('姓名',{exact:true}).fill('保存中新增输入');
+  await page.getByRole('button',{name:'AI 优化建议',exact:true}).click();
+  await page.getByRole('button',{name:'生成当前建议的改写',exact:true}).click();
+  release();
+  await expect.poll(()=>server.rewriteTargets().length).toBe(1);
+  expect(server.rows()[0].content.documentText).toContain('保存中新增输入');
+  expect(server.rewriteTargets()[0]).toBe(server.rows()[0].revision);
 });

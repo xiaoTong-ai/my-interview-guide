@@ -11,6 +11,7 @@ export interface RagChatSession {
 }
 
 export interface RagChatSessionListItem {
+  knowledgeBaseIds: number[];
   id: number;
   title: string;
   messageCount: number;
@@ -112,7 +113,8 @@ export const ragChatApi = {
     question: string,
     onMessage: (chunk: string) => void,
     onComplete: () => void,
-    onError: (error: Error) => void
+    onError: (error: Error) => void,
+    signal?: AbortSignal
   ): Promise<void> {
     return streamSse({
       url: `/api/rag-chat/sessions/${sessionId}/messages/stream`,
@@ -120,6 +122,7 @@ export const ragChatApi = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
+        signal,
       },
       onMessage,
       onComplete,

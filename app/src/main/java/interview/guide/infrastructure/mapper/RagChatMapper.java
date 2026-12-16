@@ -74,6 +74,7 @@ public interface RagChatMapper {
      */
     @Mapping(target = "knowledgeBaseNames", source = "session.knowledgeBases", qualifiedByName = "extractKnowledgeBaseNames")
     @Mapping(target = "isPinned", source = "session", qualifiedByName = "getIsPinnedWithDefault")
+    @Mapping(target = "knowledgeBaseIds", source = "session", qualifiedByName = "extractKnowledgeBaseIds")
     SessionListItemDTO toSessionListItemDTO(RagChatSessionEntity session);
     
     /**

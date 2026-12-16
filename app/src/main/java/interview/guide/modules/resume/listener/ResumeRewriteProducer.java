@@ -20,6 +20,8 @@ public class ResumeRewriteProducer extends AbstractStreamProducer<RewriteJobDTO>
     return Map.of(AsyncTaskStreamConstants.FIELD_REVISION_ID, task.id().toString(),
         AsyncTaskStreamConstants.FIELD_REWRITE_TOKEN, task.token(),
         AsyncTaskStreamConstants.FIELD_SUGGESTION_INDEX, Integer.toString(task.index()),
+        "contentId", task.contentId() == null ? task.id().toString() : task.contentId().toString(),
+        "analysisJson", task.analysisJson() == null ? "" : task.analysisJson(),
         AsyncTaskStreamConstants.FIELD_RETRY_COUNT, "0");
   }
   @Override protected void onSendFailed(RewriteJobDTO task, String error) { store.finishRewrite(task, null, "改写任务入队失败，请重试"); }

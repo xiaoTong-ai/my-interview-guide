@@ -39,7 +39,12 @@ export default function ResumeWorkbenchPage() {
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
+  const savePromise = useRef<Promise<ResumeRevision | null> | null>(null);
+  const draftRef = useRef({ content, template, accepted });
+  draftRef.current = { content, template, accepted };
+  const [analyzing, setAnalyzing] = useState<number[]>([]);
+  const analyzingRef = useRef<number[]>([]);
+  analyzingRef.current = analyzing;
   const [exportOpen, setExportOpen] = useState(false);
   const [restore, setRestore] = useState<ResumeRevision | null>(null);
   const mounted = useRef(true);
@@ -52,12 +57,15 @@ export default function ResumeWorkbenchPage() {
     if (!mounted.current) return;
     setVersions(rows); setReference(rows.find(row => row.analysis !== null) ?? null);
   }, [id]);
+  const reportKey = reference ? `${reference.revision}:${JSON.stringify(reference.analysis)}` : '';
+  useEffect(() => { setActive(0); }, [reportKey]);
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
       const [detail, rows] = await Promise.all([historyApi.getResumeDetail(id), api.versions(id)]);
       if (!mounted.current) return;
       setOriginal(detail); setVersions(rows); setReference(rows.find(row => row.analysis !== null) ?? null);
+      setAnalyzing(rows.filter(row => ['PENDING', 'PROCESSING'].includes(row.status)).map(row => row.revision));
       if (rows.length) {
         // 修复旧版 AI 初始化的首版草稿，旧快照保留在历史中。
         const latest = rows[0].revision === 1 && rows[0].content.documentText == null
@@ -110,16 +118,27 @@ export default function ResumeWorkbenchPage() {
     return () => { window.removeEventListener('beforeunload', handler); document.removeEventListener('click', navigation, true); };
   }, [dirty]);
   async function save(): Promise<ResumeRevision | null> {
-    if (!content || !snapshotRef.current || savingRef.current) return null;
-    if (!dirty) return snapshotRef.current;
-    savingRef.current = true; setSaving(true); setSaveError('');
+    if (savePromise.current && !await savePromise.current) return null;
+    const draft = draftRef.current;
+    const base = snapshotRef.current;
+    if (!draft.content || !base) return null;
+    if (JSON.stringify(draft.content) === JSON.stringify(base.content) && draft.template === base.template
+        && JSON.stringify(draft.accepted) === JSON.stringify(base.accepted)) return base;
+    // 多个按钮共用正在进行的保存；网络等待期间的新输入继续保存，不能覆盖或遗漏。
+    if (savePromise.current) return save();
+    setSaving(true); setSaveError('');
+    const pending = api.save(id, { baseRevision: base.revision, content: draft.content, template: draft.template, accepted: draft.accepted })
+      .then(result => {
+        if (mounted.current) { snapshotRef.current = result; setSnapshot(result); }
+        return result;
+      }).catch(e => { if (mounted.current) setSaveError(e instanceof Error ? e.message : '保存失败'); return null; });
+    savePromise.current = pending;
     try {
-      const result = await api.save(id, { baseRevision: snapshotRef.current.revision, content, template, accepted });
-      if (!mounted.current) return result;
-      snapshotRef.current = result; setSnapshot(result);
-      return result;
-    } catch (e) { if (mounted.current) setSaveError(e instanceof Error ? e.message : '保存失败'); return null; }
-    finally { savingRef.current = false; if (mounted.current) setSaving(false); }
+      const result = await pending;
+      savePromise.current = null;
+      if (!result || !mounted.current) return result;
+      return await save();
+    } finally { if (savePromise.current === pending) savePromise.current = null; if (mounted.current) setSaving(false); }
   }
   useEffect(() => {
     if (!dirty || saving || saveError || busy) return;
@@ -127,17 +146,27 @@ export default function ResumeWorkbenchPage() {
     return () => clearTimeout(timer);
   });
   useEffect(() => {
-    if (!snapshot || !['PENDING', 'PROCESSING'].includes(snapshot.status)) return;
+    if (!analyzing.length) return;
+    let cancelled = false; let inFlight = false;
     const timer = setInterval(async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const result = await api.get(id);
-        if (!mounted.current || result.revision !== snapshotRef.current?.revision) return;
-        snapshotRef.current = result; setSnapshot(result);
-        if (!['PENDING', 'PROCESSING'].includes(result.status)) await refreshHistory();
-      } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : '获取分析进度失败'); }
+        const results = await Promise.all(analyzing.map(revision => api.version(id, revision)));
+        if (cancelled) return;
+        for (const result of results) {
+          if (result.revision === snapshotRef.current?.revision) { snapshotRef.current = result; setSnapshot(result); }
+          if (!['PENDING', 'PROCESSING'].includes(result.status)) {
+            setAnalyzing(items => items.filter(revision => revision !== result.revision));
+            if (result.status === 'FAILED') setError(`版本 ${result.revision} 分析失败：${result.error || '请重试'}`);
+          }
+        }
+        if (results.some(result => !['PENDING', 'PROCESSING'].includes(result.status))) await refreshHistory();
+      } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : '获取分析进度失败'); }
+      finally { inFlight = false; }
     }, 4000);
-    return () => clearInterval(timer);
-  }, [id, snapshot?.id, snapshot?.status, refreshHistory]);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [id, analyzing, refreshHistory]);
   async function create() {
     setBusy('parse'); setError('');
     try { const result = await api.open(id); applySnapshot(result); setReference(result.analysis ? result : null); }
@@ -155,12 +184,21 @@ export default function ResumeWorkbenchPage() {
     finally { setBusy(''); }
   }
   async function rewrite(index = active) {
-    if (!reference || dirty || reference.revision !== snapshot?.revision) return;
+    const advice = reference?.analysis?.suggestions?.[index];
+    if (!reference || !advice) return;
     setBusy('rewrite'); setError(''); setPollError(''); setNotice('');
     try {
-      const result = await api.rewrite(id, reference.revision, index);
-      setReference(result); snapshotRef.current = result; setSnapshot(result);
-    } catch (e) { setError(e instanceof Error ? e.message : '提交改写失败，请重试'); }
+      const current = await save(); if (!current) return;
+      const result = await api.rewrite(id, reference.revision, index, current.revision, advice);
+      setReference(row => row && row.revision > result.revision ? row : result);
+      if (result.revision === snapshotRef.current?.revision) { snapshotRef.current = result; setSnapshot(result); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '提交改写失败，请重试');
+      if (e instanceof Error && e.message.includes('分析建议已更新')) {
+        try { await refreshHistory(); }
+        catch (refreshError) { setError(refreshError instanceof Error ? refreshError.message : '刷新建议失败，请重试'); }
+      }
+    }
     finally { setBusy(''); }
   }
   useEffect(() => {
@@ -176,7 +214,7 @@ export default function ResumeWorkbenchPage() {
       try {
         const result = await api.version(id, reference.revision);
         if (cancelled) return;
-        setPollError(''); setReference(result);
+        setPollError(''); setReference(row => row && row.revision > result.revision ? row : result);
         if (result.revision === snapshotRef.current?.revision) { snapshotRef.current = result; setSnapshot(result); }
         if (result.rewriteTask?.status === 'COMPLETED') setNotice('改写已生成，请查看修改前后内容后采纳。');
       } catch (e) { if (!cancelled) setPollError(e instanceof Error ? e.message : '获取进度失败，正在重试'); }
@@ -191,6 +229,9 @@ export default function ResumeWorkbenchPage() {
     try {
       const next = applyRewrite(content, suggestion);
       await api.preview(id, next);
+      if (JSON.stringify(draftRef.current.content) !== JSON.stringify(content)) {
+        setNotice('预览期间内容已更新，请重新确认后采纳。'); return;
+      }
       setUndo(items => [...items.slice(-49), content]); setContent(next);
       setAccepted(items => [...new Set([...items, suggestion.id])]);
       setNotice('已采纳，原模板文字已更新。');
@@ -212,8 +253,10 @@ export default function ResumeWorkbenchPage() {
     setBusy('analyze'); setError('');
     try {
       const current = await save(); if (!current) return;
+      if (analyzingRef.current.includes(current.revision)) { setNotice(`版本 ${current.revision} 正在分析，可继续编辑。`); return; }
       await api.analyze(id, current.revision);
-      const result = await api.get(id); snapshotRef.current = result; setSnapshot(result);
+      setAnalyzing(items => [...new Set([...items, current.revision])]);
+      setNotice(`已开始分析版本 ${current.revision}，可以继续修改简历。`);
       setTab('suggestions');
     } catch (e) { setError(e instanceof Error ? e.message : '提交分析失败'); }
     finally { setBusy(''); }
@@ -238,16 +281,16 @@ export default function ResumeWorkbenchPage() {
   const analysisAdvice = reference?.analysis?.suggestions ?? (original?.analyses[0]?.suggestions ?? []) as AnalysisAdvice[];
   const suggestions = analysisAdvice.map((advice, index) => {
     const generated = reference?.suggestions.find(item => item.suggestionIndex === index) ?? reference?.suggestions.find(item => item.suggestionIndex == null && item.issue === advice.issue);
-    return { ...advice, id: generated?.id ?? `advice-${index}`, field: generated?.field ?? (content.documentText != null ? 'documentText' : 'other') as keyof ResumeContent,
+    return { ...advice, id: generated?.id ?? `advice-${reference?.revision ?? 'original'}-${index}`, field: generated?.field ?? (content.documentText != null ? 'documentText' : 'other') as keyof ResumeContent,
       before: generated?.before ?? '', after: generated?.after ?? '', missingInformation: generated?.missingInformation ?? advice.recommendation };
   });
   const unmodified = content.documentText != null && content.documentText === original?.resumeText;
   const isPdf = !!original?.filename.toLowerCase().endsWith('.pdf');
   const suggestion = suggestions[active];
-  const stale = dirty || !snapshot.analysis;
+  const stale = dirty || reference?.revision !== snapshot.revision;
   const rewriteRunning = ['PENDING', 'PROCESSING'].includes(reference?.rewriteTask?.status ?? '');
   const currentRewrite = reference?.rewriteTask?.suggestionIndex === active;
-  const canGenerate = !busy && !saving && !dirty && !rewriteRunning && !!reference?.analysis && reference.revision === snapshot.revision;
+  const canGenerate = !busy && !rewriteRunning && !!reference?.analysis;
   const state = suggestion ? patchState(content, suggestion) : 'missing';
   const adviceModule = suggestion?.category.includes('项目') ? 'projects' : suggestion?.category.includes('技能') ? 'skills' : suggestion?.category.includes('教育') ? 'education' : 'basic';
   return <div className="resume-workbench">
@@ -258,14 +301,14 @@ export default function ResumeWorkbenchPage() {
     <ActionFeedback message={error} onDismiss={() => setError('')}/>
     <ActionFeedback message={saveError} onDismiss={() => setSaveError('')} onRetry={() => void save()}/>
     {saveError && <button className="btn-secondary mb-4" onClick={() => { if (window.confirm('请先复制未保存的内容。重新加载会丢弃当前修改，是否继续？')) { setSaveError(''); void load(); } }}>重新加载服务器版本</button>}
-    <div className="rw-context"><div><Sparkles size={20}/><div><strong>把建议，变成下一份更好的简历。</strong><p>{snapshot.status === 'PENDING' || snapshot.status === 'PROCESSING' ? '该版本正在分析。编辑后需为新版本重新评估。' : stale ? '内容已调整或尚未评估，请重新分析当前版本。' : snapshot.analysis?.summary}</p></div></div><div>{!stale && snapshot.analysis && <span className="rw-score">{snapshot.analysis.overallScore}<small> / 100</small></span>}<button className="btn-secondary" disabled={saving || !!busy} onClick={() => void analyze()}><RefreshCw size={15}/>重新分析</button></div></div>
+    <div className="rw-context"><div><Sparkles size={20}/><div><strong>把建议，变成下一份更好的简历。</strong><p>{analyzing.length ? `版本 ${analyzing.join('、')} 正在分析，可继续修改简历。` : reference ? stale ? `内容已更新，当前建议来自版本 ${reference.revision}。可继续修改，也可随时重新分析。` : reference.analysis?.summary : '尚无分析报告，可以直接编辑，也可分析获取改进建议。'}</p></div></div><div>{reference?.analysis && <span className="rw-score" title={`版本 ${reference.revision} 的评估`} aria-label={`版本 ${reference.revision} ${stale ? '历史' : '当前'}评分 ${reference.analysis.overallScore} 分`}>{reference.analysis.overallScore}<small> / 100{stale ? ' · 历史评分' : ''}</small></span>}<button className="btn-secondary" disabled={!!busy || (!dirty && analyzing.includes(snapshot.revision))} onClick={() => void analyze()}><RefreshCw size={15}/>{!dirty && analyzing.includes(snapshot.revision) ? '正在分析' : '重新分析'}</button></div></div>
     {snapshot.status === 'FAILED' && <div role="alert" className="rw-failure"><span>{snapshot.error || '分析失败，草稿已保留'}</span><button className="btn-secondary" disabled={saving || !!busy} onClick={() => void analyze()}>重试分析</button></div>}
     <div className="rw-workspace"><section className="rw-editor"><div className="rw-tabs">{([['suggestions', 'AI 优化建议', Sparkles], ['edit', '编辑内容', PencilLine], ['original', '校对原文', FileText]] as const).map(([key, title, Icon]) => <button key={key} className={tab === key ? 'is-selected' : ''} onClick={() => setTab(key)}><Icon size={15}/>{title}</button>)}</div><div className="rw-editor-body" tabIndex={0} aria-label="简历编辑滚动区域">
     {tab === 'edit' && <ResumeModuleEditor content={content} active={editModule} onActive={setEditModule} onChange={next => { setUndo(items => [...items.slice(-49), content]); setContent(next); }}/>}
     {tab === 'original' && <><h2>原稿文本</h2><p className="rw-muted">请核对姓名、日期、项目、工作经历和联系方式。原稿未被修改。</p>{<button className="btn-secondary mt-4" disabled={saving || !!busy} onClick={() => void restartOriginal()}>从原稿重新开始</button>}<div className="rw-original">{original?.resumeText || '原稿暂无可用文本'}</div></>}
     {tab === 'suggestions' && <>
       <div className="rw-section-title"><h2>简历分析 · 改进建议</h2><small>{suggestions.length} 条建议</small></div>
-      <p className="rw-muted">{reference ? `建议来自版本 ${reference.revision}，每次只生成一条局部改写。` : '以下建议来自原稿的简历分析。'}</p>
+      <p className="rw-muted">{reference ? `建议来自版本 ${reference.revision}，可基于最新内容连续修改多处，无需每次重新分析。` : '以下建议来自原稿的简历分析。'}</p>
       {!suggestions.length && <div className="rw-empty">暂无改进建议，可重新分析当前版本。</div>}
       {rewriteRunning && <div className="rw-progress" role="status"><Loader2 className="animate-spin" size={16}/><span>正在生成第 {(reference?.rewriteTask?.suggestionIndex ?? 0) + 1} 条建议的改写，可切换查看其他模块；超时会显示重试入口。</span></div>}
       {pollError && <p role="alert" className="rw-muted">{pollError}，系统会继续查询。</p>}
@@ -273,8 +316,8 @@ export default function ResumeWorkbenchPage() {
       <div className="rw-suggestions">{suggestions.map((item, i) => <button key={`${i}-${item.id}`} className={active === i ? 'is-selected' : ''} onClick={() => setActive(i)}><span>{accepted.includes(item.id) ? <Check size={16}/> : String(i + 1).padStart(2, '0')}</span><div><small>{item.category} · {item.priority}</small><strong>{item.issue}</strong></div></button>)}</div>
       {suggestion && <div className="rw-review"><h2>{suggestion.issue}</h2><div className="rw-advice"><small>简历分析的改进建议</small><p>{suggestion.recommendation}</p></div>
         {suggestion.after && <><div className="rw-before"><small>修改前（定位原文片段）</small><p>{suggestion.before}</p></div><div className="rw-after"><small>建议改为</small><p>{suggestion.after}</p></div></>}
-        <p className="rw-muted">{state === 'ready' ? isTerminologyAdvice(suggestion.issue + ' ' + suggestion.missingInformation) ? '采纳后将统一全文相关术语，覆盖各模块的重复出现位置。' : '已定位原文，可以采纳；只替换上面的片段，其他内容保留。' : state === 'applied' ? '此建议已应用，可在编辑内容中继续调整。' : state === 'stale' ? '原文已修改或无法唯一定位，请重新分析后生成改写。' : rewriteRunning && currentRewrite ? '当前建议正在生成改写。' : '尚未生成候选内容，请先生成当前建议的改写；需要补充事实的建议请自行编辑。'}</p>
-        {!canGenerate && !rewriteRunning && state !== 'ready' && <p className="rw-muted">{dirty || reference?.revision !== snapshot.revision ? '内容已变化，请保存并重新分析当前版本后再生成。' : !reference?.analysis ? '请先分析当前版本。' : ''}</p>}
+        <p className="rw-muted">{state === 'ready' ? isTerminologyAdvice(suggestion.issue + ' ' + suggestion.missingInformation) ? '采纳后将统一全文相关术语，覆盖各模块的重复出现位置。' : '已定位原文，可以采纳；只替换上面的片段，其他内容保留。' : state === 'applied' ? '此建议已应用，可在编辑内容中继续调整。' : state === 'stale' ? '相关原文已变化或无法唯一定位，请重新生成当前改写，无需重新分析整份简历。' : rewriteRunning && currentRewrite ? '当前建议正在生成改写。' : '尚未生成候选内容，请先生成当前建议的改写；需要补充事实的建议请自行编辑。'}</p>
+        {!canGenerate && !rewriteRunning && state !== 'ready' && <p className="rw-muted">{!reference?.analysis ? '请先完成一次简历分析；之后可连续修改。' : ''}</p>}
         <div className="rw-rewrite-controls"><button className="btn-secondary" disabled={!canGenerate} onClick={() => void rewrite()}>{rewriteRunning && currentRewrite ? '正在生成…' : suggestion.after ? '重新生成当前改写' : '生成当前建议的改写'}</button></div>
         <div className="rw-review-actions"><button className="btn-secondary" onClick={() => { setEditModule(adviceModule); setTab('edit'); }}>自行编辑</button><button className="btn-primary" disabled={state !== 'ready' || !!busy} onClick={() => void adopt(suggestion)}><Check size={16}/>{state === 'applied' ? '已采纳' : '采纳此建议'}</button></div>
       </div>}

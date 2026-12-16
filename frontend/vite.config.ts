@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       rollupOptions: {
-        input: { main: 'index.html', resumeWorkbench: 'resume-workbench.html' },
+        input: { main: 'index.html', resumeWorkbench: 'resume-workbench.html', knowledgeStudio: 'knowledge-studio.html' },
         output: {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],

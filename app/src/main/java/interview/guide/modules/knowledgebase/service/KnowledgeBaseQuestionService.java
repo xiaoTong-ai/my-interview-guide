@@ -48,6 +48,12 @@ public class KnowledgeBaseQuestionService {
   private final QuestionGenerationStateService questionGenerationStateService;
 
   @Transactional(readOnly = true)
+  public List<KnowledgeBaseQuestionDTO> listWorkspaceQuestions(List<Long> documentIds) {
+    return questionRepository.findWorkspaceQuestions(documentIds, KnowledgeBaseQuestionStatus.ACTIVE)
+        .stream().map(this::toDTO).toList();
+  }
+
+  @Transactional(readOnly = true)
   public List<KnowledgeBaseQuestionDTO> listQuestions(Long knowledgeBaseId,
                                                       KnowledgeBaseQuestionStatus status,
                                                       String category,

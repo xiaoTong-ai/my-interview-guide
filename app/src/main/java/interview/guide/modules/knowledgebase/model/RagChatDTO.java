@@ -68,7 +68,8 @@ public class RagChatDTO {
         Integer messageCount,
         List<String> knowledgeBaseNames,
         LocalDateTime updatedAt,
-        Boolean isPinned
+        Boolean isPinned,
+        List<Long> knowledgeBaseIds
     ) {}
 
     /**

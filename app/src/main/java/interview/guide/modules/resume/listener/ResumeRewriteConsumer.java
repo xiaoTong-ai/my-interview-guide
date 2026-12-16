@@ -43,14 +43,17 @@ public class ResumeRewriteConsumer extends AbstractStreamConsumer<RewriteJobDTO>
   @Override protected String threadName() { return "resume-rewrite-consumer"; }
   @Override protected RewriteJobDTO parsePayload(StreamMessageId id, Map<String, String> data) {
     return new RewriteJobDTO(Long.valueOf(data.get(AsyncTaskStreamConstants.FIELD_REVISION_ID)),
-        data.get(AsyncTaskStreamConstants.FIELD_REWRITE_TOKEN), Integer.parseInt(data.get(AsyncTaskStreamConstants.FIELD_SUGGESTION_INDEX)));
+        data.get(AsyncTaskStreamConstants.FIELD_REWRITE_TOKEN), Integer.parseInt(data.get(AsyncTaskStreamConstants.FIELD_SUGGESTION_INDEX)),
+        data.containsKey("contentId") ? Long.valueOf(data.get("contentId")) : null,
+        data.getOrDefault("analysisJson", "").isBlank() ? null : data.get("analysisJson"));
   }
   @Override protected String payloadIdentifier(RewriteJobDTO task) { return "revisionId=" + task.id(); }
   @Override protected boolean shouldSkip(RewriteJobDTO task) { return store.task(task.id()).isEmpty(); }
   @Override protected void markProcessing(RewriteJobDTO task) { }
   @Override protected boolean tryMarkProcessing(RewriteJobDTO task) { return store.claimRewrite(task); }
   @Override protected void processBusiness(RewriteJobDTO task) {
-    var snapshot = store.task(task.id()); if (snapshot.isEmpty()) return;
+    var snapshot = store.rewriteInput(task);
+    if (snapshot.isEmpty()) { store.finishRewrite(task, null, "编辑版本已不存在，请重新生成"); return; }
     var future = executor.submit(() -> ai.rewriteOne(snapshot.get().content(), snapshot.get().analysis(), task.index()));
     try {
       var suggestion = future.get(Math.max(10, properties.getTimeoutSeconds()), TimeUnit.SECONDS);

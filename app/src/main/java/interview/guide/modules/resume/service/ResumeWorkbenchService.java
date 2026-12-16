@@ -10,6 +10,7 @@ import interview.guide.modules.resume.listener.ResumeRewriteProducer;
 import interview.guide.modules.resume.model.ResumeContentDTO;
 import interview.guide.modules.resume.model.ResumeDraftRequest;
 import interview.guide.modules.resume.model.ResumeWorkbenchResponse;
+import interview.guide.modules.interview.model.ResumeAnalysisResponse.Suggestion;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,10 @@ public class ResumeWorkbenchService {
     return store.save(id, request);
   }
   public ResumeWorkbenchResponse rewrite(Long id, int revision, int index) {
-    var task = store.prepareRewrite(id, revision, index);
+    return rewrite(id, revision, index, revision, null);
+  }
+  public ResumeWorkbenchResponse rewrite(Long id, int revision, int index, int contentRevision, Suggestion expectedAdvice) {
+    var task = store.prepareRewrite(id, revision, index, contentRevision, expectedAdvice);
     if (!rewriteProducer.send(task)) {
       throw new BusinessException(ErrorCode.RESUME_ANALYSIS_FAILED, "改写任务入队失败，请稍后重试");
     }
