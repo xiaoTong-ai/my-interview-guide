@@ -34,3 +34,7 @@ skills-lock.json
 /app/hs_err_pid*.log
 
 /scripts/judge/__pycache__/
+
+
+# 本地生成的演示产物
+/output/
